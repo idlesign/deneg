@@ -2,6 +2,8 @@
 
 A self-hosted web ledger for personal finances.
 
+[Project website](https://idlesign.github.io/deneg/)
+
 ## Features
 
 - Record income, expenses, transfers and opening balances. Account balances are calculated from the journal.
