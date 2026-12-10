@@ -79,10 +79,11 @@
 
     <section class="section" id="install" aria-labelledby="install-heading">
       <h2 id="install-heading">Установка</h2>
-      <p>Для установки с GitHub нужны Linux с systemd, Python 3.12+, <a href="https://docs.astral.sh/uv/">uv</a>, curl, sudo и gettext. По умолчанию используется SQLite, можно подключить PostgreSQL.</p>
+      <p>Для установки нужны Linux с systemd, Python 3.12+, <a href="https://docs.astral.sh/uv/">uv</a>, curl и sudo. По умолчанию используется SQLite, можно подключить PostgreSQL.</p>
       <pre><code>curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh |
-    sh -s -- --from-github</code></pre>
-      <p>Запустите команду от обычного пользователя и задайте пароль. Затем откройте <a href="http://localhost:8000/">localhost:8000</a>.</p>
+    sh -s --</code></pre>
+      <p>Для установки из исходников добавьте <code>--from-github</code>. Для этой опции нужен gettext.</p>
+      <p>Запустите команду от обычного пользователя и следуйте её инструкциям.</p>
       <p><strong>Обновление:</strong> повторите ту же команду. База данных, настройки и пароли сохранятся.</p>
       <p><a href="https://github.com/idlesign/deneg/blob/HEAD/INSTALL.md">Полная инструкция, в том числе запуск без systemd</a></p>
     </section>
