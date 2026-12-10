@@ -1,0 +1,70 @@
+{% extends "deneg/base.html" %}
+{% load deneg_tags i18n %}
+
+{% block title %}{% translate "Accounts" %}{% endblock %}
+
+{% block content %}
+    <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-xl font-semibold">{% translate "Accounts" %}</h1>
+            <a class="btn btn-primary" href="{% url 'deneg:account_create' %}">{% translate "Add account" %}</a>
+        </div>
+        {% if accounts %}
+            <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{% translate "Account" %}</th>
+                            <th scope="col">{% translate "Status" %}</th>
+                            <th scope="col" class="text-right">{% translate "Balance" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for account in accounts %}
+                            <tr class="hover:bg-base-200">
+                                <td>
+                                    <a class="link link-hover font-medium" href="{% url 'deneg:account_edit' account.pk %}">
+                                        {{ account.name }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="badge badge-sm {% if account.is_active %}badge-soft badge-success{% else %}badge-ghost{% endif %}">
+                                        {{ account.get_status_display }}
+                                    </span>
+                                </td>
+                                <td class="text-right tabular-nums">{{ account.balance|amount:account.currency }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="border-t border-base-300 text-base-content">
+                        {% for balance in balance_totals %}
+                            <tr class="report-row bg-accent font-semibold text-accent-content">
+                                <th scope="row" colspan="2">{% translate "Total" %}</th>
+                                <td class="text-right tabular-nums">{{ balance.total_minor|amount:balance.currency }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tfoot>
+                </table>
+            </div>
+            <section id="user-balances" aria-labelledby="user-balances-heading">
+                <h2 id="user-balances-heading" class="mb-2 text-base font-semibold">{% translate "Balances by user" %}</h2>
+                <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
+                    <table class="table">
+                        <tbody>
+                            {% for balance in balance_totals %}
+                                {% for group in balance.groups %}
+                                    <tr class="report-row">
+                                        <th scope="row" class="font-medium">{{ group.label }}</th>
+                                        <td class="text-right tabular-nums">{{ group.amount_minor|amount:balance.currency }}</td>
+                                    </tr>
+                                {% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% else %}
+            <p class="rounded-box border border-base-300 bg-base-100 p-4 text-sm">{% translate "No accounts yet." %}</p>
+        {% endif %}
+    </div>
+{% endblock %}

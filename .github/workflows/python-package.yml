@@ -1,0 +1,36 @@
+name: Python package
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: astral-sh/setup-uv@v10.3.3
+      - name: Install dependencies
+        run: uv sync --locked --group tests
+      - name: Install gettext
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gettext
+      - name: Build UI assets
+        run: python tools/build_ui.py
+      - name: Compile translations
+        working-directory: src
+        run: PYTHON_ENV=testing uv run --locked deneg compilemessages
+      - name: Check migrations
+        run: PYTHON_ENV=testing uv run --locked deneg makemigrations --check --dry-run
+      - name: Test with in-memory SQLite
+        run: uv run --locked --group tests pytest -q
+      - name: Build distributions
+        run: uv build

@@ -1,0 +1,22 @@
+{% load deneg_tags i18n l10n %}
+{% if suggested_choices %}
+    <p class="px-3 py-1.5 text-xs font-medium text-base-content/65">
+        {% if by_category %}{% translate "Categories" %}{% else %}{% translate "Transfers" %}{% endif %}
+    </p>
+    <div class="divide-y divide-base-300">
+        {% for suggestion, path in suggested_choices %}
+            <div class="p-1">
+                <p class="px-2 py-1 text-xs font-medium">{{ path|default:suggestion.account.name }}</p>
+                {% for operation in suggestion.examples %}
+                    <button type="button" class="flex w-full cursor-pointer justify-between gap-2 rounded-field py-1.5 pr-2 pl-4 text-left text-sm hover:bg-base-200 focus:bg-accent"
+                            data-operation-suggestion data-category="{{ suggestion.category.pk|unlocalize }}"
+                            data-account="{% if selected_account %}{{ selected_account.pk|unlocalize }}{% else %}{{ operation.account_id|unlocalize }}{% endif %}"
+                            data-amount="{{ operation.amount_minor|input_amount:operation.currency }}" data-description="{{ operation.description }}">
+                        <span class="min-w-0 wrap-anywhere">{{ operation.description }}</span>
+                        <span class="shrink-0 text-xs tabular-nums">{{ operation.amount_minor|amount:operation.currency }}</span>
+                    </button>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}

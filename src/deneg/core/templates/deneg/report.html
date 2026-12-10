@@ -1,0 +1,9 @@
+{% extends "deneg/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Summary" %}{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4 text-2xl font-semibold">{% translate "Summary" %}</h1>
+    {% include "deneg/partials/report_panel.html" %}
+{% endblock %}

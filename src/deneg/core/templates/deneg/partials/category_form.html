@@ -1,0 +1,16 @@
+{% load i18n %}
+<div class="mb-4 flex items-center justify-between gap-2">
+    <h1{% if dialog %} id="dialog-heading"{% endif %} class="text-lg font-semibold">
+        {% if category %}{% translate "Edit category" %}{% else %}{% translate "Add category" %}{% endif %}
+    </h1>
+    {% if dialog %}{% include "deneg/partials/dialog_close.html" %}{% endif %}
+</div>
+<form method="post" action="{{ action }}"
+      {% if dialog %}hx-post="{{ action }}" hx-target="#action-dialog-content" hx-sync="this:replace"{% endif %}>
+    {% csrf_token %}
+    <div class="grid gap-3">
+        {{ form }}
+    </div>
+    {% translate "Save" as submit_label %}
+    {% include "deneg/partials/form_submit.html" with label=submit_label %}
+</form>

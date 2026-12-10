@@ -1,0 +1,354 @@
+from collections import defaultdict
+from datetime import date
+from json import dumps, loads
+from typing import Any
+
+from django.conf import settings
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
+from django.db.models import Q, QuerySet
+from django.http import Http404, HttpRequest, HttpResponse, QueryDict
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.dateparse import parse_date
+from django.utils.functional import cached_property
+from django.utils.translation import gettext_lazy as _
+
+from ..forms.categories import CategoryForm
+from ..forms.operations import TRANSFER_CHOICE, OperationFilterForm, OperationForm
+from ..models import Account, Category, Operation
+from ..services.ledger import ChartOfAccounts
+from ..services.queries import CategoryNode, LedgerQueries
+from ..services.suggestions import OperationSuggestions
+from .base import LedgerView
+from .operations import OperationEditorView
+
+_OPERATION_COOKIE = "deneg_operation_defaults"
+_OPERATION_COOKIE_SALT = "deneg.operation-defaults"
+
+class CategoryTreeView(OperationEditorView):
+    """Enter and browse operations on one page with the category tree."""
+
+    @cached_property
+    def selected(self) -> CategoryNode | None:
+        """Return the requested branch or reject a category outside this book."""
+        category_id = self.kwargs.get("category_id")
+        selected = self.category_tree.nodes.get(category_id) if category_id is not None else None
+
+        if category_id is not None and selected is None:
+            raise Http404
+
+        return selected
+
+    @cached_property
+    def filter_query(self) -> QueryDict:
+        """Keep list filters separate from pagination and the operation date."""
+        query = self.request.GET.copy()
+        query.pop("page", None)
+        query.pop("posted_on", None)
+        query.pop("operation", None)
+        return query
+
+    @cached_property
+    def list_url(self) -> str:
+        """Return the filtered branch without pagination."""
+        path = self.request.path
+        return f"{path}?{self.filter_query.urlencode()}" if self.filter_query else path
+
+    def get(self, request: HttpRequest, category_id: int | None = None, *, transfers: bool = False) -> HttpResponse:
+        """Show the workspace or replace just its filtered list."""
+
+        if self.is_partial() and request.ajax.target != "operation-panel":
+            response = render(request, "deneg/partials/category_results.html", self._get_list_context())
+            response.headers["HX-Replace-Url"] = request.get_full_path()
+            return response
+
+        accounts = OperationSuggestions.get_operation_accounts(book=self.book, user=request.user)
+        defaults = self._get_saved_defaults(accounts) or {"account": accounts.first()}
+        form = self._get_operation_form(initial={
+            **defaults,
+            "posted_on": self._get_operation_date() or timezone.localdate(),
+            "category": self._get_operation_category() or defaults.get("category"),
+        })
+
+        if self.is_partial():
+            return render(request, "deneg/partials/operation_panel.html", self._get_operation_context(form))
+
+        return self._render_workspace(form)
+
+    def post(self, request: HttpRequest, category_id: int | None = None, *, transfers: bool = False) -> HttpResponse:
+        """Save an operation, keep the operation defaults and refresh the same list."""
+        initial_category = self._get_operation_category()
+        form = self._get_operation_form(data=request.POST)
+
+        if (operation := self._create_operation(form)) is None:
+
+            if self.is_partial():
+                return render(request, "deneg/partials/operation_panel.html", self._get_operation_context(form))
+
+            return self._render_workspace(form)
+
+        defaults = {name: form.cleaned_data.get(name) for name in ("account", "target_account")}
+        notice = _("Operation added.")
+
+        if self.is_partial():
+            empty = self._get_operation_form(initial={
+                **defaults,
+                "posted_on": operation.posted_on,
+                "category": TRANSFER_CHOICE if operation.is_transfer else initial_category,
+            })
+            response = render(request, "deneg/partials/operation_saved.html", {
+                **self._get_list_context(first_page=True),
+                **self._get_operation_context(empty),
+                "notice": notice,
+            })
+            response.headers["HX-Replace-Url"] = self.list_url
+
+        else:
+            messages.success(request, notice)
+            query = self.filter_query.copy()
+            query["posted_on"] = operation.posted_on.isoformat()
+            response = redirect(f"{request.path}?{query.urlencode()}")
+
+        self._remember_operation(response, **defaults)
+        return response
+
+    def _get_list_context(self, *, first_page: bool = False) -> dict[str, Any]:
+        selected = self.selected
+        transfers = self.kwargs.get("transfers", False)
+        form_data = self.filter_query.copy()
+        form_data.setdefault("tolerance", "0")
+        form_data.setdefault("page_size", f"{OperationFilterForm.default_page_size}")
+        filter_form = OperationFilterForm(book=self.book, data=form_data if self.filter_query else None, auto_id="filter_%s")
+        category = selected.category if selected else None
+        page_size = OperationFilterForm.default_page_size
+        account = None
+
+        if not filter_form.is_bound or filter_form.is_valid():
+            filters = filter_form.cleaned_data.copy() if filter_form.is_bound else {}
+            account = filters.get("account")
+            page_size = filters.pop("page_size", None) or page_size
+            operations = LedgerQueries.find_operations(
+                book=self.book, category=category, transfers=transfers, category_tree=self.category_tree, **filters,
+            )
+            operations = operations.order_by("-created_at", "-pk")
+
+        else:
+            operations = self.book.operations.none()
+
+        request = self.request
+        paginator = Paginator(operations, page_size)
+        page = paginator.get_page(1 if first_page else self._get_requested_page(operations, page_size))
+        rows = LedgerQueries.describe_operations(page.object_list, account=account, category_tree=self.category_tree)
+        page_totals: dict[str, int] = defaultdict(int)
+
+        for row in rows:
+            page_totals[row.operation.currency_id] += row.signed_amount_minor
+
+        totals = [
+            (currency, page_totals[currency.code], total)
+            for currency, total in LedgerQueries.get_operation_totals(operations, account=account)
+        ]
+        return_query = self.filter_query.copy()
+
+        if page.number != 1:
+            return_query["page"] = f"{page.number}"
+
+        return_to = request.path
+
+        if return_query:
+            return_to = f"{return_to}?{return_query.urlencode()}"
+
+        return {
+            "filter_form": filter_form,
+            "selected": selected,
+            "transfers": transfers,
+            "show_category": selected is None and not transfers,
+            "rows": rows,
+            "page": page,
+            "page_range": paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1),
+            "page_url": request.path,
+            "query": self.filter_query,
+            "return_to": return_to,
+            "totals": totals,
+            "partial": self.is_partial(),
+        }
+
+    def _render_workspace(self, form: OperationForm) -> HttpResponse:
+        context = self._get_list_context()
+        nodes = self.category_tree.nodes.values()
+        groups = [
+            (heading, branch)
+            for kind, heading in ((Category.Kind.EXPENSE, _("Expenses")), (Category.Kind.INCOME, _("Income")))
+            if (branch := [node for node in nodes if node.category.kind == kind])
+        ]
+        expanded = {node.category.pk for node in nodes if node.depth == 0}
+        ancestors = set()
+        current = self.selected
+
+        while current and current.category.parent_id and current.category.parent_id not in ancestors:
+            ancestors.add(current.category.parent_id)
+            current = self.category_tree.nodes.get(current.category.parent_id)
+
+        context.update(
+            **self._get_operation_context(form),
+            category_groups=groups,
+            expanded_categories=expanded | ancestors,
+            category_parents={node.category.parent_id for node in nodes if node.depth},
+        )
+        return render(self.request, "deneg/categories.html", context)
+
+    def _get_operation_form(self, **kwargs: Any) -> OperationForm:
+        return OperationForm(book=self.book, actor=self.request.user, category_tree=self.category_tree, **kwargs)
+
+    def _get_operation_context(self, form: OperationForm) -> dict[str, Any]:
+        return {"form": form, "action": self.list_url, "quick_operation": True}
+
+    def _get_operation_category(self) -> int | str | None:
+
+        if self.kwargs.get("transfers"):
+            return TRANSFER_CHOICE
+
+        if self.selected is not None and self.selected.category.accepts_operations:
+            return self.selected.category.pk
+
+        return None
+
+    def _get_requested_page(self, operations: QuerySet[Operation], page_size: int) -> str | int:
+
+        if page := self.request.GET.get("page"):
+            return page
+
+        try:
+            operation_id = int(self.request.GET.get("operation", ""))
+
+        except ValueError:
+            return 1
+
+        created_at = operations.filter(pk=operation_id).values_list("created_at", flat=True).first()
+
+        if created_at is None:
+            return 1
+
+        before = operations.filter(Q(created_at__gt=created_at) | Q(created_at=created_at, pk__gt=operation_id))
+        return before.count() // page_size + 1
+
+    def _get_operation_date(self) -> date | None:
+        try:
+            return parse_date(self.request.GET.get("posted_on", ""))
+
+        except ValueError:
+            return None
+
+    def _get_saved_defaults(self, accounts: QuerySet[Account]) -> dict[str, Any] | None:
+        raw = self.request.get_signed_cookie(
+            _OPERATION_COOKIE, default="", salt=_OPERATION_COOKIE_SALT, max_age=settings.SESSION_COOKIE_AGE,
+        )
+
+        if not raw:
+            return None
+
+        try:
+            defaults = loads(raw)
+
+        except ValueError:
+            return None
+
+        if not isinstance(defaults, dict) or defaults.get("user_id") != self.request.user.pk:
+            return None
+
+        account_id = defaults.get("account_id")
+
+        if type(account_id) is not int:
+            return None
+
+        if (account := accounts.filter(pk=account_id).first()) is None:
+            return None
+
+        initial = {"account": account}
+        destination_id = defaults.get("target_account_id")
+
+        if type(destination_id) is int and destination_id != account_id:
+            destination = accounts.filter(pk=destination_id, currency_id=account.currency_id).first()
+
+            if destination is not None:
+                initial.update(category=TRANSFER_CHOICE, target_account=destination)
+
+        return initial
+
+    def _remember_operation(
+        self, response: HttpResponse, *, account: Account, target_account: Account | None,
+    ) -> None:
+        value = dumps({
+            "user_id": self.request.user.pk,
+            "account_id": account.pk,
+            "target_account_id": target_account.pk if target_account is not None else None,
+        }, separators=(",", ":"))
+        response.set_signed_cookie(
+            _OPERATION_COOKIE, value, salt=_OPERATION_COOKIE_SALT, max_age=settings.SESSION_COOKIE_AGE,
+            path=settings.SESSION_COOKIE_PATH, secure=settings.SESSION_COOKIE_SECURE, httponly=True, samesite="Lax",
+        )
+
+class CategoryDetailView(LedgerView):
+    """Create, rename, or reparent a category independently from its operations."""
+
+    http_method_names = ["get", "head", "post"]
+    varies_on_htmx = True
+
+    def get(self, request: HttpRequest, category_id: int | None = None) -> HttpResponse:
+        """Show the creation or edit form."""
+        return self._show_category(category_id=category_id)
+
+    def post(self, request: HttpRequest, category_id: int | None = None) -> HttpResponse:
+        """Save the category or show validation errors."""
+        return self._show_category(category_id=category_id, data=request.POST)
+
+    def _get_category(self, category_id: int) -> Category:
+        return get_object_or_404(self.book.categories, pk=category_id)
+
+    def _show_category(self, *, category_id: int | None, data: QueryDict | None = None) -> HttpResponse:
+        category = None
+        initial: dict[str, Any] = {"kind": Category.Kind.EXPENSE}
+
+        if category_id is not None:
+            category = self._get_category(category_id)
+            initial = {
+                "name": category.name, "kind": category.kind, "parent": category.parent_id,
+                "accepts_operations": category.accepts_operations,
+            }
+
+        elif parent_id := self.request.GET.get("parent"):
+
+            try:
+                parent = self._get_category(int(parent_id))
+
+            except ValueError:
+                raise Http404 from None
+
+            initial = {"kind": parent.kind, "parent": parent.pk}
+
+        form = CategoryForm(book=self.book, category=category, initial=initial, data=data)
+
+        if data is not None and form.is_valid():
+            try:
+                saved = ChartOfAccounts.save_category(book=self.book, category=category, **form.cleaned_data)
+
+            except ValidationError as error:
+                form.add_error(None, error.messages)
+
+            else:
+                target = reverse("deneg:category_branch", args=[saved.pk])
+
+                if self.is_partial():
+                    return HttpResponse(headers={"HX-Redirect": target})
+
+                return redirect(target)
+
+        context = {"form": form, "category": category, "dialog": self.is_partial(), "action": self.request.get_full_path()}
+
+        if self.is_partial():
+            return render(self.request, "deneg/partials/category_form.html", context)
+
+        return render(self.request, "deneg/category_form.html", context)

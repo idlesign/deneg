@@ -1,0 +1,742 @@
+# Russian translations for deneg.
+# This file is distributed under the same license as deneg.
+msgid ""
+msgstr ""
+"Project-Id-Version: deneg\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-10 12:31+0700\n"
+"PO-Revision-Date: 2026-12-09 16:42+0700\n"
+"Last-Translator: deneg contributors\n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
+"(n%100>=11 && n%100<=14)? 2 : 3);\n"
+
+#. Folder navigation in django-admirarchy.
+msgid "Upper level"
+msgstr "Верхний уровень"
+
+#: src/deneg/core/apps.py:8
+msgid "Ledger"
+msgstr "Учёт"
+
+#: src/deneg/core/forms/accounts.py:34 src/deneg/core/forms/categories.py:19
+#: src/deneg/core/models/account.py:13 src/deneg/core/models/category.py:16
+msgid "Name"
+msgstr "Название"
+
+#: src/deneg/core/forms/accounts.py:36
+msgid "Currency"
+msgstr "Валюта"
+
+#: src/deneg/core/forms/accounts.py:39
+#: src/deneg/core/templates/deneg/accounts.html:18
+msgid "Linked users"
+msgstr "Связанные пользователи"
+
+#: src/deneg/core/forms/accounts.py:40
+msgid "Select at least one linked user."
+msgstr "Выберите хотя бы одного связанного пользователя."
+
+#: src/deneg/core/forms/base.py:25
+msgid "Find in options"
+msgstr "Поиск по списку"
+
+#: src/deneg/core/forms/base.py:26
+msgid "No matching options."
+msgstr "Ничего не найдено"
+
+#: src/deneg/core/forms/categories.py:20 src/deneg/core/forms/operations.py:63
+msgid "Type"
+msgstr "Тип"
+
+#: src/deneg/core/forms/categories.py:21
+msgid "Parent category"
+msgstr "Родительская категория"
+
+#: src/deneg/core/forms/categories.py:21
+msgid "No parent (top level)"
+msgstr "Без родителя (верхний уровень)"
+
+#: src/deneg/core/forms/categories.py:41
+msgid "The parent category must be of the same type."
+msgstr "Родительская категория должна быть того же типа."
+
+#: src/deneg/core/forms/operations.py:65 src/deneg/core/forms/operations.py:27
+#: src/deneg/core/templates/deneg/partials/operation_table.html:12
+msgid "Amount"
+msgstr "Сумма"
+
+#: src/deneg/core/forms/operations.py:69 src/deneg/core/forms/operations.py:26
+#: src/deneg/core/templates/deneg/partials/operation_table.html:7
+msgid "Description"
+msgstr "Описание"
+
+#: src/deneg/core/forms/operations.py:72 src/deneg/core/templates/deneg/accounts.html:17
+#: src/deneg/core/templates/deneg/partials/operation_table.html:8
+msgid "Account"
+msgstr "Счёт"
+
+#: src/deneg/core/forms/operations.py:73
+msgid "Destination account"
+msgstr "Счёт назначения"
+
+#: src/deneg/core/forms/operations.py:74 src/deneg/core/models/category.py:22
+#: src/deneg/core/templates/deneg/partials/operation_table.html:10
+msgid "Category"
+msgstr "Категория"
+
+#: src/deneg/core/forms/operations.py:75
+#: src/deneg/core/templates/deneg/partials/operation_table.html:6
+msgid "Date"
+msgstr "Дата"
+
+#: src/deneg/core/forms/operations.py:128 src/deneg/core/services/ledger.py:84
+msgid "Choose an account."
+msgstr "Выберите счёт."
+
+#: src/deneg/core/forms/operations.py:134 src/deneg/core/services/ledger.py:308
+msgid "Choose a category for an income or expense."
+msgstr "Выберите категорию для дохода или расхода."
+
+#: src/deneg/core/forms/operations.py:137 src/deneg/core/services/ledger.py:256
+#: src/deneg/core/services/ledger.py:313
+msgid "The category must match the kind of operation."
+msgstr "Категория должна соответствовать типу операции."
+
+#: src/deneg/core/forms/operations.py:146
+msgid "Choose a destination account."
+msgstr "Выберите счёт назначения."
+
+#: src/deneg/core/forms/operations.py:151 src/deneg/core/services/ledger.py:324
+msgid "Choose distinct accounts for the transfer."
+msgstr "Выберите разные счета для перевода."
+
+#: src/deneg/core/forms/operations.py:154 src/deneg/core/services/ledger.py:327
+msgid "Transfer accounts must have the same currency."
+msgstr "Валюта обоих счетов для перевода должна совпадать."
+
+#: src/deneg/core/forms/operations.py:29
+msgid "Tolerance ±"
+msgstr "Допуск ±"
+
+#: src/deneg/core/forms/operations.py:31 src/deneg/core/forms/report.py:15
+msgid "From"
+msgstr "С"
+
+#: src/deneg/core/forms/operations.py:32 src/deneg/core/forms/report.py:16
+msgid "To"
+msgstr "По"
+
+#: src/deneg/core/forms/operations.py:45
+msgid "The end date must not precede the start date."
+msgstr "Дата окончания не может быть раньше даты начала."
+
+#: src/deneg/core/forms/report.py:17
+msgid "Compare"
+msgstr "Сравнить"
+
+#: src/deneg/core/forms/report.py:18
+msgid "No comparison"
+msgstr "Без сравнения"
+
+#: src/deneg/core/forms/report.py:19
+msgid "Same period last month"
+msgstr "Тот же период прошлого месяца"
+
+#: src/deneg/core/forms/report.py:20
+msgid "Same period last year"
+msgstr "Тот же период прошлого года"
+
+#: src/deneg/core/imports/gnucash.py:66
+msgid "GnuCash XML must not contain DTDs or entity declarations."
+msgstr "XML-документ GnuCash не должен содержать DTD или объявлений сущностей."
+
+#: src/deneg/core/imports/gnucash.py:69
+msgid "Read a valid GnuCash XML or gzip file."
+msgstr "Укажите корректный XML-файл GnuCash, обычный или сжатый gzip."
+
+#: src/deneg/core/imports/gnucash.py:85
+msgid "Import one GnuCash book at a time."
+msgstr "За один раз можно импортировать одну книгу GnuCash."
+
+#: src/deneg/core/imports/gnucash.py:101
+msgid "A GnuCash account identifier is missing or repeated."
+msgstr "Идентификатор счёта GnuCash отсутствует или повторяется."
+
+#: src/deneg/core/imports/gnucash.py:116
+msgid "No GnuCash book was found in the XML document."
+msgstr "В XML-документе нет книги GnuCash."
+
+#: src/deneg/core/imports/gnucash.py:125
+msgid ""
+"The GnuCash book uses an unsupported currency or commodity. Only RUB is "
+"supported."
+msgstr ""
+"В книге GnuCash используется неподдерживаемая валюта или финансовый "
+"инструмент. Поддерживаются только рубли (RUB)."
+
+#: src/deneg/core/imports/gnucash.py:135
+msgid ""
+"The GnuCash posting changes currency or commodity. Only RUB is supported."
+msgstr ""
+"Проводка GnuCash меняет валюту или финансовый инструмент. Поддерживаются "
+"только рубли (RUB)."
+
+#: src/deneg/core/imports/gnucash.py:140
+msgid "A GnuCash operation is not balanced."
+msgstr "Проводки операции GnuCash не сходятся."
+
+#: src/deneg/core/imports/gnucash.py:172
+msgid "A GnuCash operation has an invalid date or time zone."
+msgstr "В операции GnuCash указана недопустимая дата или часовой пояс."
+
+#: src/deneg/core/imports/gnucash.py:184
+msgid "A GnuCash posting has an invalid fractional amount."
+msgstr "В проводке GnuCash указана некорректная дробная сумма."
+
+#: src/deneg/core/imports/gnucash.py:187
+msgid "A GnuCash posting is not an exact number of kopeks."
+msgstr "Сумма проводки GnuCash не выражается целым числом копеек."
+
+#: src/deneg/core/imports/ledger.py:68 src/deneg/core/services/ledger.py:156
+msgid "Choose an existing author."
+msgstr "Выберите существующего автора."
+
+#: src/deneg/core/imports/ledger.py:96
+msgid "GnuCash import is only available in an empty book."
+msgstr "Импорт из GnuCash доступен только в пустую книгу."
+
+#: src/deneg/core/imports/ledger.py:103
+msgid ""
+"The RUB currency must be configured with two decimal places before importing."
+msgstr "Перед импортом настройте для RUB два знака после запятой."
+
+#: src/deneg/core/imports/ledger.py:166
+msgid "The GnuCash account tree contains a cycle."
+msgstr "В дереве счетов GnuCash обнаружен цикл."
+
+#: src/deneg/core/imports/ledger.py:174
+msgid "A GnuCash posting uses a different currency from its operation."
+msgstr "Валюта проводки GnuCash отличается от валюты операции."
+
+#: src/deneg/core/imports/ledger.py:182
+msgid "A GnuCash operation with movement must have two sides."
+msgstr "У операции GnuCash с движением денег должно быть две стороны."
+
+#: src/deneg/core/imports/ledger.py:188
+msgid "A GnuCash posting references a missing account."
+msgstr "Проводка GnuCash ссылается на отсутствующий счёт."
+
+#: src/deneg/core/imports/ledger.py:204
+msgid "A GnuCash operation with nonzero amounts has no monetary account."
+msgstr "В операции GnuCash с ненулевой суммой нет денежного счёта."
+
+#: src/deneg/core/imports/ledger.py:220
+msgid "A GnuCash operation uses an unsupported account kind."
+msgstr "В операции GnuCash используется неподдерживаемый тип счёта."
+
+#: src/deneg/core/imports/ledger.py:242
+msgid "The imported account balances do not match the GnuCash file."
+msgstr "Остатки по импортированным счетам не сходятся с файлом GnuCash."
+
+#: src/deneg/core/imports/ledger.py
+msgid "The GnuCash book has no monetary account for a zero-amount operation."
+msgstr "В книге GnuCash нет денежного счёта для операции с нулевой суммой."
+
+#: src/deneg/core/imports/ledger.py
+msgid "The GnuCash book has no root expense category for a zero-amount operation."
+msgstr "В книге GnuCash нет корневой категории расходов для операции с нулевой суммой."
+
+#: src/deneg/core/models/category.py:12 src/deneg/core/models/operation.py:19
+#: src/deneg/core/views/categories.py:65 src/deneg/core/views/report.py:80
+msgid "Income"
+msgstr "Доход"
+
+#: src/deneg/core/models/category.py:13 src/deneg/core/models/operation.py:20
+msgid "Expense"
+msgstr "Расход"
+
+#: src/deneg/core/models/category.py:17
+msgid "Kind"
+msgstr "Тип"
+
+#: src/deneg/core/models/category.py:23 src/deneg/core/templates/deneg/partials/operation_suggestion.html
+msgid "Categories"
+msgstr "Категории"
+
+#: src/deneg/core/templatetags/deneg_tags.py
+#: src/deneg/core/templates/deneg/base.html src/deneg/core/templates/deneg/categories.html
+msgid "Operations"
+msgstr "Операции"
+
+#: src/deneg/core/models/operation.py:21
+msgid "Transfer"
+msgstr "Перевод"
+
+#: src/deneg/core/models/operation.py
+#: src/deneg/core/templates/deneg/partials/operation_panel.html:14
+msgid "Opening balance"
+msgstr "Начальный остаток"
+
+#: src/deneg/core/models/operation.py:116
+msgid "Enter a whole amount in minor currency units."
+msgstr "Введите целое число в минимальных единицах валюты."
+
+#: src/deneg/core/services/reports.py:100
+msgid "Shared"
+msgstr "Общие"
+
+#: src/deneg/core/services/reports.py:102
+msgid "Unassigned"
+msgstr "Без привязки"
+
+#: src/deneg/core/services/reports.py:168
+msgid "The start date must not be after the end date."
+msgstr "Дата начала не может быть позже даты окончания."
+
+#: src/deneg/core/services/reports.py:177
+msgid "The selected period has no matching earlier period."
+msgstr "Для выбранных дат нет предыдущего периода для сравнения."
+
+#: src/deneg/core/services/ledger.py:16
+msgid "Choose an existing book."
+msgstr "Выберите существующую книгу."
+
+#: src/deneg/core/services/ledger.py:38
+msgid "The currency cannot change once an account has operations."
+msgstr "Нельзя менять валюту счёта, по которому уже есть операции."
+
+#: src/deneg/core/services/ledger.py
+msgid "The account currency has changed. Check the amount and try again."
+msgstr "Валюта счёта изменилась. Проверьте сумму и попробуйте снова."
+
+#: src/deneg/core/services/ledger.py:62 src/deneg/core/services/ledger.py:96
+msgid "Choose an income or expense category."
+msgstr "Выберите категорию доходов или расходов."
+
+#: src/deneg/core/services/ledger.py:67
+msgid "The category kind cannot change."
+msgstr "Тип категории нельзя изменить."
+
+#: src/deneg/core/services/ledger.py:87
+msgid "The account is not in this book."
+msgstr "Счёт не относится к этой книге."
+
+#: src/deneg/core/services/ledger.py:99
+msgid "The category is not in this book."
+msgstr "Категория не относится к этой книге."
+
+#: src/deneg/core/services/ledger.py:108
+msgid "Choose at least one linked user."
+msgstr "Выберите хотя бы одного пользователя."
+
+#: src/deneg/core/services/ledger.py:113
+msgid "Choose existing users."
+msgstr "Выберите существующих пользователей."
+
+#: src/deneg/core/services/ledger.py:125
+msgid "Choose a parent category of the same kind in this book."
+msgstr "Выберите родительскую категорию того же типа в этой книге."
+
+#: src/deneg/core/services/ledger.py:128
+msgid "A category cannot be its own ancestor."
+msgstr "Категория не может быть собственным предком."
+
+#: src/deneg/core/services/ledger.py:210
+msgid "The currency of an existing operation cannot change."
+msgstr "Нельзя менять валюту существующей операции."
+
+#: src/deneg/core/services/ledger.py:219
+msgid "Keep the existing accounts and category for a zero amount."
+msgstr "Для нулевой суммы оставьте прежние счета и категорию."
+
+#: src/deneg/core/services/ledger.py:275
+msgid "The operation is not in this book."
+msgstr "Операция не относится к этой книге."
+
+#: src/deneg/core/services/ledger.py:282
+msgid "Choose a supported kind of operation."
+msgstr "Выберите допустимый тип операции."
+
+#: src/deneg/core/services/ledger.py:291
+msgid "The amount must be positive for a new operation."
+msgstr "Сумма новой операции должна быть больше нуля."
+
+#: src/deneg/core/services/ledger.py:303
+msgid "Only transfers can have a destination account."
+msgstr "Счёт назначения можно указать только для перевода."
+
+#: src/deneg/core/services/ledger.py:318
+msgid "This kind of operation cannot have a category."
+msgstr "Для этого типа операции нельзя указать категорию."
+
+#: src/deneg/core/templates/deneg/category_form.html:5
+#: src/deneg/core/templates/deneg/partials/category_form.html:4
+#: src/deneg/core/templates/deneg/partials/category_tree.html:3
+msgid "Add category"
+msgstr "Добавить категорию"
+
+#: src/deneg/core/templates/deneg/categories.html
+#: src/deneg/core/templates/deneg/category_form.html:5
+#: src/deneg/core/templates/deneg/partials/category_form.html:4
+msgid "Edit category"
+msgstr "Редактировать категорию"
+
+#: src/deneg/core/templatetags/deneg_tags.py src/deneg/core/templates/deneg/report.html:4
+#: src/deneg/core/templates/deneg/report.html:7
+msgid "Summary"
+msgstr "Сводка"
+
+#: src/deneg/core/templatetags/deneg_tags.py src/deneg/core/templates/deneg/accounts.html:4
+#: src/deneg/core/templates/deneg/accounts.html:9
+msgid "Accounts"
+msgstr "Счета"
+
+#: src/deneg/core/templates/deneg/account_detail.html:4
+#: src/deneg/core/templates/deneg/account_detail.html:9
+#: src/deneg/core/templates/deneg/accounts.html:10
+msgid "Add account"
+msgstr "Добавить счёт"
+
+#: src/deneg/core/views/accounts.py:68
+msgid "Account saved."
+msgstr "Счёт сохранён."
+
+#: src/deneg/core/views/categories.py:65 src/deneg/core/views/report.py:74
+msgid "Expenses"
+msgstr "Расходы"
+
+#: src/deneg/core/views/operations.py:193 src/deneg/core/views/operations.py:247
+msgid "Operation added."
+msgstr "Операция добавлена."
+
+#: src/deneg/core/views/operations.py:299
+msgid "Operation updated."
+msgstr "Операция обновлена."
+
+#: src/deneg/core/views/operations.py:327
+msgid "Operation deleted."
+msgstr "Операция удалена."
+
+#: src/deneg/core/views/operations.py:43
+msgid "Operation moved."
+msgstr "Операция перенесена."
+
+#: src/deneg/core/templates/deneg/account_detail.html:4
+#: src/deneg/core/templates/deneg/account_detail.html:9
+msgid "Edit account"
+msgstr "Редактировать счёт"
+
+#: src/deneg/core/templates/deneg/account_detail.html:13
+#: src/deneg/core/templates/deneg/accounts.html:19
+msgid "Balance"
+msgstr "Остаток"
+
+#: src/deneg/core/templates/deneg/accounts.html
+msgid "Balances by user"
+msgstr "Остатки по пользователям"
+
+#: src/deneg/core/templates/deneg/account_detail.html:18
+msgid "Enter an opening balance"
+msgstr "Ввести начальный остаток"
+
+#: src/deneg/core/templates/deneg/account_detail.html:26
+#: src/deneg/core/templates/deneg/partials/category_form.html:14
+#: src/deneg/core/templates/deneg/partials/operation_panel.html:51
+msgid "Save"
+msgstr "Сохранить"
+
+#: src/deneg/core/templates/deneg/accounts.html:42
+msgid "No accounts yet."
+msgstr "Счетов пока нет."
+
+#: src/deneg/core/templates/deneg/base.html:18
+msgid "Skip to content"
+msgstr "Перейти к содержимому"
+
+#: src/deneg/core/templates/deneg/base.html:24
+msgid "Main navigation"
+msgstr "Главная навигация"
+
+#: src/deneg/core/templates/deneg/base.html:30
+msgid "Sign out"
+msgstr "Выйти"
+
+#: src/deneg/core/templates/deneg/categories.html:12
+#: src/deneg/core/templates/deneg/partials/category_tree.html:33
+msgid "All operations"
+msgstr "Все операции"
+
+#: src/deneg/core/templates/deneg/categories.html:16
+msgid "Add subcategory"
+msgstr "Добавить подкатегорию"
+
+#: src/deneg/core/templates/deneg/categories.html:34
+msgid "Search"
+msgstr "Найти"
+
+#: src/deneg/core/templates/deneg/categories.html:35
+msgid "Clear filters"
+msgstr "Сбросить фильтры"
+
+#: src/deneg/core/templates/deneg/categories.html
+msgid "Filters"
+msgstr "Фильтры"
+
+#: src/deneg/core/forms/report.py
+msgid "Part of the name"
+msgstr "Часть названия"
+
+#: src/deneg/core/templates/deneg/partials/category_results.html:13
+msgid "No matching operations."
+msgstr "По заданным условиям операций нет."
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html:2
+msgid "Category tree"
+msgstr "Дерево категорий"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html:4
+msgid "Expand or collapse branch"
+msgstr "Развернуть или свернуть ветку"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html:5
+msgid "Collapse category tree"
+msgstr "Свернуть дерево категорий"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html:6
+msgid "Expand category tree"
+msgstr "Развернуть дерево категорий"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html:7
+msgid "Find category"
+msgstr "Найти категорию"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html:63
+msgid "No categories yet."
+msgstr "Категорий пока нет."
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html:65
+msgid "No matching categories."
+msgstr "Ничего не найдено"
+
+#: src/deneg/core/templates/deneg/partials/dialog_close.html:2
+msgid "Close"
+msgstr "Закрыть"
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html:10
+#: src/deneg/core/templates/deneg/partials/operation_panel.html:49
+#: src/deneg/core/templates/deneg/partials/operation_rows.html:4
+msgid "Delete operation"
+msgstr "Удалить операцию"
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html:12
+msgid "Edit operation"
+msgstr "Редактировать операцию"
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html:16
+msgid "New operation"
+msgstr "Новая операция"
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html:24
+msgid "This will delete the operation. This cannot be undone."
+msgstr "Операция будет удалена. Отменить удаление нельзя."
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html:33
+msgid "This is a reversal. The movement has the opposite sign."
+msgstr "Это обратная операция: движение средств имеет противоположный знак."
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Created:"
+msgstr "Создано:"
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Modified:"
+msgstr "Изменено:"
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "User:"
+msgstr "Пользователь:"
+
+#: src/deneg/core/templates/deneg/accounts.html src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "Total"
+msgstr "Итого"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html:3
+msgid "Operation pages"
+msgstr "Страницы списка операций"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html:8
+msgid "Previous"
+msgstr "Назад"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html:16
+msgid "Next"
+msgstr "Далее"
+
+#: src/deneg/core/templates/deneg/partials/report_amount_row.html:16
+msgid "Selected period"
+msgstr "Выбранный период"
+
+#: src/deneg/core/templates/deneg/partials/report_amount_row.html:20
+msgid "Comparison period"
+msgstr "Период сравнения"
+
+#: src/deneg/core/templates/deneg/partials/report_amount_row.html:21
+msgid "Difference from the selected period"
+msgstr "Разница с выбранным периодом"
+
+#: src/deneg/core/templates/deneg/partials/report_branch_rows.html:12
+msgid "<in category>"
+msgstr "<в категории>"
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html:10
+msgid "Update summary"
+msgstr "Обновить сводку"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html:2
+msgid "Turnover by category"
+msgstr "Обороты по категориям"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html:39
+msgid "Profit"
+msgstr "Прибыль"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html:44
+#: src/deneg/core/templates/deneg/partials/report_tree.html:49
+msgid "No income or expenses to show."
+msgstr "По заданным условиям нет доходов и расходов."
+
+#: src/deneg/core/templates/deneg/partials/signin_form.html:18
+#: src/deneg/core/templates/deneg/signin.html:4
+#: src/deneg/core/templates/deneg/signin.html:9
+msgid "Sign in"
+msgstr "Войти"
+
+#: src/deneg/core/forms/operations.py
+msgid "Choose a category"
+msgstr "Выберите категорию"
+
+#: src/deneg/core/forms/operations.py
+msgid "Enter a number or use +, −, × and ÷."
+msgstr "Введите число или выражение с +, −, × и ÷."
+
+#: src/deneg/core/forms/operations.py
+msgid "All accounts"
+msgstr "Все счета"
+
+#: src/deneg/core/forms/operations.py
+msgid "Rows per page"
+msgstr "Операций на странице"
+
+#: src/deneg/core/templates/deneg/categories.html
+#: src/deneg/core/templates/deneg/partials/category_tree.html
+#: src/deneg/core/templates/deneg/partials/operation_suggestion.html
+msgid "Transfers"
+msgstr "Переводы"
+
+#: src/deneg/core/templates/deneg/partials/form_submit.html
+msgid "Cancel"
+msgstr "Отмена"
+
+#: src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "On this page"
+msgstr "На странице"
+
+#: src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "All matching operations"
+msgstr "По фильтру"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Page"
+msgstr "Страница"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Enter a page number and press Enter"
+msgstr "Введите номер страницы и нажмите Enter"
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Double-click to edit operation"
+msgstr "Двойной клик — редактировать операцию"
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Edit description"
+msgstr "Редактировать описание"
+
+#: src/deneg/core/templates/deneg/partials/operation_branch_anchor.html
+msgid "Double-click to show this operation in its category"
+msgstr "Двойной клик — открыть операцию в категории"
+
+#: src/deneg/core/templates/deneg/partials/category_results.html
+msgid "Could not save the description."
+msgstr "Не удалось сохранить описание."
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "Collapse all"
+msgstr "Свернуть все"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "Expand all"
+msgstr "Развернуть все"
+
+#: src/deneg/core/models/account.py
+msgid "Active"
+msgstr "Активный"
+
+#: src/deneg/core/models/account.py
+msgid "Archived"
+msgstr "Архивный"
+
+#: src/deneg/core/models/account.py
+#: src/deneg/core/forms/accounts.py
+#: src/deneg/core/templates/deneg/accounts.html
+msgid "Status"
+msgstr "Статус"
+
+#: src/deneg/core/models/category.py
+#: src/deneg/core/forms/categories.py
+msgid "Accepts operations"
+msgstr "Принимает операции"
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+#: src/deneg/core/templates/deneg/operation_form.html
+msgid "View operation"
+msgstr "Просмотр операции"
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Double-click to view operation"
+msgstr "Двойной клик — открыть операцию"
+
+#: src/deneg/core/services/ledger.py
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "Editing is unavailable: a required account or category is missing or unavailable."
+msgstr "Правка недоступна: нужного счёта или категории нет либо они закрыты для операций."
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose an active account."
+msgstr "Выберите активный счёт."
+
+#: src/deneg/core/services/ledger.py
+msgid "This category does not accept operations."
+msgstr "Эта категория не принимает операции."
+
+#: src/deneg/core/forms/report.py
+msgid "Amount from"
+msgstr "Сумма от"
+
+#: src/deneg/core/forms/report.py
+msgid "Amount to"
+msgstr "Сумма до"
+
+#: src/deneg/core/forms/report.py
+msgid "The upper amount must be at least the lower amount."
+msgstr "Сумма «до» должна быть не меньше суммы «от»."
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "No categories in this amount range."
+msgstr "В этом диапазоне нет категорий."

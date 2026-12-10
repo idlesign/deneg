@@ -1,0 +1,75 @@
+{% load deneg_tags i18n l10n %}
+<section id="{% if dialog %}dialog-operation-panel{% else %}operation-panel{% endif %}"
+         {% if not dialog %}class="scroll-mt-3 rounded-box border border-base-300 bg-base-100 p-3 sm:p-4"{% endif %}
+         data-operation-mode="{% if confirmation %}delete{% elif row %}edit{% else %}add{% endif %}"
+         {% if row and not confirmation %}data-edit-operation="{{ row.operation.pk|unlocalize }}"{% endif %}
+         {% if form.errors %}data-operation-invalid{% endif %}
+         aria-labelledby="{% if dialog %}dialog-heading{% else %}operation-heading{% endif %}">
+    <div class="mb-2 flex items-center justify-between gap-2">
+        <h1 id="{% if dialog %}dialog-heading{% else %}operation-heading{% endif %}" class="text-lg font-semibold">
+            {% if confirmation %}
+                {% translate "Delete operation" %}
+            {% elif read_only %}
+                {% translate "View operation" %}
+            {% elif row %}
+                {% translate "Edit operation" %}
+            {% elif opening_account %}
+                {% translate "Opening balance" %}
+            {% else %}
+                {% translate "New operation" %}
+            {% endif %}
+        </h1>
+        {% if dialog %}{% include "deneg/partials/dialog_close.html" %}{% endif %}
+    </div>
+    {% if notice %}<p role="status" class="mb-3 text-sm text-primary">{{ notice }}</p>{% endif %}
+    {% if confirmation %}
+        <p class="mb-2">{% translate "This will delete the operation. This cannot be undone." %}</p>
+    {% elif read_only %}
+        <p class="mb-2 text-sm">{% translate "Editing is unavailable: a required account or category is missing or unavailable." %}</p>
+    {% endif %}
+    {% if confirmation or read_only %}
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-sm text-base-content/65">{{ row.operation.posted_on|date:"DATE_FORMAT" }}</p>
+                {% if row.operation.description %}
+                    <p class="wrap-anywhere font-medium">{{ row.operation.description }}</p>
+                {% endif %}
+                {% if read_only and row.account %}
+                    <p class="wrap-anywhere text-sm text-base-content/65">
+                        {{ row.account.name }}{% if row.target_account %} → {{ row.target_account.name }}{% endif %}
+                    </p>
+                {% endif %}
+                {% if read_only and row.category_path %}
+                    <p class="wrap-anywhere text-sm text-base-content/65">{{ row.category_path }}</p>
+                {% endif %}
+            </div>
+            <strong class="ml-auto rounded-field bg-accent px-3 py-1 text-lg whitespace-nowrap text-accent-content tabular-nums">
+                {{ row.signed_amount_minor|amount:row.operation.currency }}
+            </strong>
+        </div>
+    {% elif opening_account %}
+        <p class="mb-3 text-sm">{{ opening_account.name }} · {{ opening_account.currency_id }}</p>
+    {% elif row.operation.is_reversed %}
+        <p class="mb-3 text-sm">{% translate "This is a reversal. The movement has the opposite sign." %}</p>
+    {% endif %}
+    <form method="post" action="{{ action }}" hx-post="{{ action }}" hx-sync="this:drop"{% if form.category %} class="@container"{% endif %}
+          {% if dialog %}hx-target="#action-dialog-content"{% else %}hx-target="#operation-panel" hx-swap="outerHTML"{% endif %}
+          hx-disabled-elt="find button[type='submit']" data-operation-form{% if quick_operation %} data-category-operation{% endif %}>
+        {% csrf_token %}
+        {% if row %}<input type="hidden" name="return_to" value="{{ return_to }}">{% endif %}
+        {% if confirmation %}
+            <input type="hidden" name="confirm" value="yes">
+        {% elif not read_only %}
+            <div class="grid grid-cols-4 gap-x-3 gap-y-1">
+                {{ form }}
+            </div>
+        {% endif %}
+        {% if confirmation %}
+            {% translate "Delete operation" as submit_label %}
+            {% include "deneg/partials/form_submit.html" with label=submit_label error=True %}
+        {% else %}
+            {% translate "Save" as submit_label %}
+            {% include "deneg/partials/form_submit.html" with label=submit_label editing=row %}
+        {% endif %}
+    </form>
+</section>

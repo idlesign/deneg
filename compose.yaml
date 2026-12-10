@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: deneg_dev
+      POSTGRES_USER: deneg
+      POSTGRES_PASSWORD: deneg-dev
+    ports:
+      - "127.0.0.1:54328:5432"
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "deneg", "-d", "deneg_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  database:

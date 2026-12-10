@@ -1,0 +1,36 @@
+{% load i18n l10n %}
+{% if page.has_other_pages %}
+    <nav class="mt-2 flex flex-wrap items-center gap-1 text-sm" aria-label="{% translate 'Operation pages' %}"
+         hx-target="#category-results" hx-swap="outerHTML">
+        {% if page.has_previous %}
+            {% querystring query page=page.previous_page_number as previous %}
+            <a class="btn btn-outline btn-sm" href="{{ page_url }}{{ previous }}" hx-get="{{ page_url }}{{ previous }}"
+               aria-label="{% translate 'Previous' %}">
+                <span aria-hidden="true">‹</span>
+            </a>
+        {% endif %}
+        {% for number in page_range %}
+            {% if number == page.paginator.ELLIPSIS %}
+                <span class="px-1" aria-hidden="true">{{ number }}</span>
+            {% elif number == page.number %}
+                <form class="flex" method="get" action="{{ page_url }}" hx-get="{{ page_url }}">
+                    {% for name, value in query.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+                    <input id="jump-page" type="number" class="input input-sm input-primary w-14 px-1 text-center font-semibold tabular-nums"
+                           name="page" aria-label="{% translate 'Page' %}" aria-current="page" enterkeyhint="go"
+                           title="{% translate 'Enter a page number and press Enter' %}"
+                           min="1" max="{{ page.paginator.num_pages|unlocalize }}" value="{{ page.number|unlocalize }}" required>
+                </form>
+            {% else %}
+                {% querystring query page=number as target %}
+                <a class="btn btn-sm btn-square btn-ghost" href="{{ page_url }}{{ target }}" hx-get="{{ page_url }}{{ target }}">{{ number }}</a>
+            {% endif %}
+        {% endfor %}
+        {% if page.has_next %}
+            {% querystring query page=page.next_page_number as next %}
+            <a class="btn btn-outline btn-sm" href="{{ page_url }}{{ next }}" hx-get="{{ page_url }}{{ next }}"
+               aria-label="{% translate 'Next' %}">
+                <span aria-hidden="true">›</span>
+            </a>
+        {% endif %}
+    </nav>
+{% endif %}

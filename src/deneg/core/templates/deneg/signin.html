@@ -1,0 +1,12 @@
+{% extends "deneg/base.html" %}
+{% load i18n sitegate %}
+
+{% block title %}{% translate "Sign in" %}{% endblock %}
+
+{% block content %}
+    <section class="mx-auto mt-8 max-w-sm rounded-box border border-base-300 bg-base-100 p-6 sm:mt-16"
+             aria-labelledby="signin-heading">
+        <h1 id="signin-heading" class="mb-5 text-2xl font-semibold">{% translate "Sign in" %}</h1>
+        {% sitegate_signin_form for DenegSignin %}
+    </section>
+{% endblock %}

@@ -1,0 +1,206 @@
+from __future__ import annotations
+
+from datetime import date, timedelta
+from typing import TYPE_CHECKING
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+import pytest
+from django.test.html import parse_html
+
+from deneg.core.forms.operations import TRANSFER_CHOICE
+from deneg.core.models import Currency, Operation
+from deneg.core.services.ledger import ChartOfAccounts, Journal
+
+from .support import Markup, get_csrf_fields
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from django.http import HttpResponse
+    from django.test import Client
+
+    from deneg.core.models import Account, Book, Category, User
+
+_HTMX = {"HX-Request": "true"}
+_EDITOR = {**_HTMX, "HX-Target": "operation-panel"}
+_POSTED_ON = date(2025, 6, 11)
+
+def _input_values(response: HttpResponse) -> dict[str, str]:
+    page = parse_html(response.content.decode())
+    attributes = (dict(node.attributes) for node in Markup.iter_elements(page, "input"))
+    return {attrs["name"]: attrs.get("value", "") for attrs in attributes if attrs.get("name")}
+
+def _descriptions(response: HttpResponse) -> set[str]:
+    page = parse_html(response.content.decode())
+    table = next(Markup.iter_elements(page, "tbody"))
+    return {
+        " ".join(Markup.get_operation_description(row).split())
+        for row in Markup.iter_elements(table, "tr")
+    }
+
+@pytest.fixture
+def expense_factory(book: Book, user: User, bank: Account, expense_category: Category) -> Callable[..., Operation]:
+
+    def record_expense(description: str, amount_minor: int = 1250, posted_on: date = _POSTED_ON) -> Operation:
+        return Journal.create_operation(
+            book=book, actor=user, account=bank, category=expense_category, kind=Operation.Kind.EXPENSE,
+            posted_on=posted_on, description=description, amount_minor=amount_minor,
+        )
+
+    return record_expense
+
+@pytest.mark.parametrize(
+    ("tolerance", "matched", "total"),
+    [
+        pytest.param(None, {"exact"}, "-10", id="exact"),
+        pytest.param("0,01", {"exact", "low", "high"}, "-30", id="inclusive-range"),
+    ],
+)
+def test_categories_filter_description_amount_and_period(
+    ledger_client: Client, url_categories: str, expense_factory: Callable[..., Operation],
+    tolerance: str | None, matched: set[str], total: str,
+) -> None:
+    start = _POSTED_ON - timedelta(days=1)
+    end = _POSTED_ON + timedelta(days=1)
+    candidates = {
+        "exact": expense_factory("At the Weekly   Market today", 1000),
+        "low": expense_factory("Weekly Market low boundary", 999, start),
+        "high": expense_factory("Weekly Market high boundary", 1001, end),
+    }
+    expense_factory("Weekly Market below range", 998, start)
+    expense_factory("Weekly Market above range", 1002, end)
+    expense_factory("Weekly Market before period", 1000, start - timedelta(days=1))
+    expense_factory("Weekly Market after period", 1000, end + timedelta(days=1))
+    expense_factory("Other description", 1000)
+    query = {"description": "weekly market", "amount": "10,00", "start": start.isoformat(), "end": end.isoformat()}
+
+    if tolerance is not None:
+        query["tolerance"] = tolerance
+
+    complete = ledger_client.get(url_categories, query)
+    fragment = ledger_client.get(url_categories, query, headers=_HTMX)
+
+    assert complete.status_code == fragment.status_code == 200
+    descriptions = {" ".join(candidates[key].description.split()) for key in matched}
+    assert _descriptions(complete) == _descriptions(fragment) == descriptions
+    assert _input_values(complete)["tolerance"] == (tolerance or "0")
+    assert b"id=\"category-tree\"" in complete.content and b"<footer" in complete.content
+    assert b"id=\"category-tree\"" not in fragment.content and b"<footer" not in fragment.content
+    assert b"id=\"category-results\"" in fragment.content and b"id=\"filter_description\"" not in fragment.content
+    assert fragment.headers["HX-Replace-Url"] == f"{url_categories}?{urlencode(query)}"
+    footer = next(Markup.iter_elements(parse_html(fragment.content.decode()), "tfoot"))
+    assert Markup.get_text(footer).strip() == total
+
+def test_amount_filter_uses_per_currency_precision(
+    ledger_client: Client, url_categories: str, book: Book, user: User, expense_category: Category,
+    expense_factory: Callable[..., Operation],
+) -> None:
+    ruble_entry = expense_factory("Rubles", 10000)
+    yen = Currency.objects.create(code="JPY", minor_digits=0)
+    account = ChartOfAccounts.save_account(book=book, name="Yen account", currency=yen, users=[user])
+
+    for description, amount_minor in (("Yen", 100), ("One more yen", 101), ("Ten thousand yen", 10000)):
+        Journal.create_operation(
+            book=book, actor=user, account=account, category=expense_category, kind=Operation.Kind.EXPENSE,
+            posted_on=_POSTED_ON, description=description, amount_minor=amount_minor,
+        )
+
+    exact = ledger_client.get(url_categories, {"amount": "100"})
+    tolerant = ledger_client.get(url_categories, {"amount": "100", "tolerance": "1"})
+    selected = ledger_client.get(url_categories, {"amount": "100", "account": account.pk})
+
+    assert _descriptions(exact) == {ruble_entry.description, "Yen"}
+    assert _descriptions(tolerant) == {ruble_entry.description, "Yen", "One more yen"}
+    assert _descriptions(selected) == {"Yen"}
+
+def test_row_loads_the_top_editor_and_keeps_the_filters(
+    ledger_client: Client, url_categories: str, url_operation_edit: Callable[[Operation], str],
+    expense_factory: Callable[..., Operation], bank: Account, expense_category: Category,
+) -> None:
+    selected = expense_factory("Train ticket")
+    unselected = expense_factory("Grocery bill")
+    filters = {"description": "ticket", "amount": "12.50", "start": _POSTED_ON.isoformat()}
+    filtered_url = f"{url_categories}?{urlencode(filters)}"
+    filtered = ledger_client.get(filtered_url)
+    page = parse_html(filtered.content.decode())
+    navigation = next(Markup.iter_elements(page, "nav"))
+    menu_link = next(node for node in Markup.iter_elements(navigation, "a") if "Operations" in node)
+    menu_url = dict(menu_link.attributes)["href"]
+    tbody = next(Markup.iter_elements(page, "tbody"))
+    row, = Markup.iter_elements(tbody, "tr")
+    editor_url = dict(row.attributes)["data-edit-url"]
+
+    assert _descriptions(filtered) == {selected.description}
+    assert menu_url == url_categories
+    assert urlsplit(editor_url).path == url_operation_edit(selected)
+    assert parse_qs(urlsplit(editor_url).query) == {"return_to": [filtered_url]}
+
+    editor = ledger_client.get(editor_url, headers=_EDITOR)
+    edited = ledger_client.post(url_operation_edit(selected), {
+        **get_csrf_fields(ledger_client), "account": bank.pk,
+        "category": expense_category.pk, "amount": "12.50", "posted_on": selected.posted_on.isoformat(),
+        "description": "Corrected train ticket", "return_to": _input_values(editor)["return_to"],
+    }, headers=_EDITOR)
+
+    assert b"id=\"operation-panel\"" in editor.content and b"<main " not in editor.content
+    assert b"hx-target=\"#operation-panel\"" in editor.content and b"Delete operation" in editor.content
+    assert edited.status_code == 200
+    assert edited.headers["HX-Redirect"] == filtered_url
+    returned = ledger_client.get(filtered_url)
+    assert _descriptions(returned) == {"Corrected train ticket"}
+    reopened = ledger_client.get(menu_url)
+    assert _descriptions(reopened) == {"Corrected train ticket", unselected.description}
+
+def test_transfer_list_accepts_transfers_and_filters_by_either_account(
+    ledger_client: Client, url_transfers: str, bank: Account, reserve: Account,
+    expense_factory: Callable[..., Operation],
+) -> None:
+    expense_factory("Ordinary expense")
+    response = ledger_client.post(url_transfers, {
+        **get_csrf_fields(ledger_client), "category": TRANSFER_CHOICE, "account": bank.pk, "target_account": reserve.pk,
+        "amount": "50", "posted_on": _POSTED_ON.isoformat(), "description": "Between accounts",
+    }, headers=_HTMX)
+
+    assert response.status_code == 200 and _descriptions(response) == {"Between accounts"}
+    outgoing = ledger_client.get(url_transfers, {"account": bank.pk})
+    incoming = ledger_client.get(url_transfers, {"account": reserve.pk})
+
+    assert _descriptions(outgoing) == _descriptions(incoming) == {"Between accounts"}
+    outgoing_total = next(Markup.iter_elements(parse_html(outgoing.content.decode()), "tfoot"))
+    incoming_total = next(Markup.iter_elements(parse_html(incoming.content.decode()), "tfoot"))
+    assert Markup.get_text(outgoing_total).strip() == "-50"
+    assert Markup.get_text(incoming_total).strip() == "50"
+
+def test_inline_edit_changes_only_the_description_and_updates_the_search(
+    ledger_client: Client, url_categories: str, expense_factory: Callable[..., Operation],
+    url_operation_description: Callable[[Operation], str],
+) -> None:
+    operation = expense_factory("Original label")
+    endpoint = url_operation_description(operation)
+    previous = (operation.account_id, operation.category_id, operation.amount_minor, operation.posted_on, operation.created_at)
+
+    blocked = ledger_client.post(endpoint, {"description": "Missing CSRF"})
+    saved = ledger_client.post(endpoint, {**get_csrf_fields(ledger_client), "description": "Revised label"})
+    operation.refresh_from_db()
+
+    assert blocked.status_code == 403 and saved.status_code == 204
+    assert operation.description == "Revised label" and operation.description_key == "revised label"
+    unchanged = (operation.account_id, operation.category_id, operation.amount_minor, operation.posted_on, operation.created_at)
+    assert unchanged == previous
+    assert operation.updated_at > operation.created_at
+    assert _descriptions(ledger_client.get(url_categories, {"description": "revised"})) == {"Revised label"}
+
+def test_blank_description_stays_blank_and_the_row_has_no_action_buttons(
+    ledger_client: Client, url_categories: str, expense_factory: Callable[..., Operation],
+    url_operation_edit: Callable[[Operation], str],
+) -> None:
+    operation = expense_factory("")
+    response = ledger_client.get(url_categories)
+
+    assert _descriptions(response) == {""}
+    page = parse_html(response.content.decode())
+    table = next(Markup.iter_elements(page, "tbody"))
+    row, = Markup.iter_elements(table, "tr")
+    assert urlsplit(dict(row.attributes)["data-edit-url"]).path == url_operation_edit(operation)
+    assert all("btn" not in dict(link.attributes).get("class", "") for link in Markup.iter_elements(row, "a"))
+    assert "Account" not in next(Markup.iter_elements(page, "thead"))

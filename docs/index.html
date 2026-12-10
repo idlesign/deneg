@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="deneg — веб-журнал доходов, расходов и переводов для самостоятельной установки.">
+  <meta name="theme-color" content="#f8f8f8">
+  <title>deneg — Журнал личных финансов</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script src="language.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#top">К содержанию</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top"><img src="icon.svg" width="28" height="28" alt="">deneg</a>
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a href="#features">Возможности</a>
+        <a href="#install">Установка</a>
+        <a href="https://github.com/idlesign/deneg">GitHub</a>
+        <div class="languages" role="group" aria-label="Язык">
+          <button type="button" data-language="ru">RU</button>
+          <button type="button" data-language="en">EN</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="top">
+    <section class="hero" aria-labelledby="heading">
+      <div>
+        <h1 id="heading">Журнал личных финансов</h1>
+        <p class="intro">deneg — веб-приложение для учёта доходов, расходов и переводов. Устанавливается на ваш компьютер или сервер.</p>
+        <a class="button" href="#install">Установка</a>
+      </div>
+      <figure class="journal">
+        <div class="journal-window">
+          <div class="journal-header">
+            <img src="icon.svg" width="22" height="22" alt="">
+            <span class="active-tab">Операции</span>
+            <span>Счета</span>
+            <span>Сводка</span>
+          </div>
+          <div class="journal-body">
+            <div class="journal-heading"><h2>Последние операции</h2><span>RUB</span></div>
+            <table aria-label="Пример журнала операций">
+              <thead><tr><th scope="col">Дата</th><th scope="col">Описание</th><th scope="col">Сумма</th></tr></thead>
+              <tbody>
+                <tr><td class="number">08.12</td><td>Продукты</td><td class="number expense">−2&nbsp;340</td></tr>
+                <tr><td class="number">07.12</td><td>Оплата работы</td><td class="number income">+28&nbsp;000</td></tr>
+                <tr><td class="number">06.12</td><td>Проезд</td><td class="number expense">−620</td></tr>
+                <tr><td class="number">05.12</td><td>Перевод на накопительный счёт</td><td class="number">5&nbsp;000</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <figcaption>Пример интерфейса с вымышленными данными</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="features" aria-labelledby="features-heading">
+      <h2 id="features-heading">Возможности</h2>
+      <div class="feature-grid">
+        <article>
+          <h3>Операции и категории</h3>
+          <p>Журнал можно фильтровать по описанию, дате, счёту и сумме. Доходы и расходы группируются по вложенным категориям.</p>
+        </article>
+        <article>
+          <h3>Счета и переводы</h3>
+          <p>Двойная запись связывает остатки на счетах с журналом. Переводы между счетами не учитываются в доходах и расходах.</p>
+        </article>
+        <article>
+          <h3>Сводка за период</h3>
+          <p>Суммы по категориям можно сравнить с тем же периодом месяц или год назад.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="install" aria-labelledby="install-heading">
+      <h2 id="install-heading">Установка</h2>
+      <p>Для установки с GitHub нужны Linux с systemd, Python 3.12+, <a href="https://docs.astral.sh/uv/">uv</a>, curl, sudo и gettext. По умолчанию используется SQLite, можно подключить PostgreSQL.</p>
+      <pre><code>curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh |
+    sh -s -- --from-github</code></pre>
+      <p>Запустите команду от обычного пользователя и задайте пароль. Затем откройте <a href="http://localhost:8000/">localhost:8000</a>.</p>
+      <p><strong>Обновление:</strong> повторите ту же команду. База данных, настройки и пароли сохранятся.</p>
+      <p><a href="https://github.com/idlesign/deneg/blob/HEAD/INSTALL.md">Полная инструкция, в том числе запуск без systemd</a></p>
+    </section>
+
+    <section class="section" id="import" aria-labelledby="import-heading">
+      <h2 id="import-heading">Импорт из GnuCash</h2>
+      <p>В пустую книгу можно импортировать учёт в рублях из XML-файла GnuCash, в том числе сжатого gzip. Операции с разбивкой по нескольким категориям не поддерживаются.</p>
+      <p><a href="https://github.com/idlesign/deneg/blob/HEAD/README.md#import-from-gnucash">Инструкция по импорту</a></p>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <span>deneg</span>
+    <a href="https://github.com/idlesign/deneg/blob/HEAD/CONTRIBUTING.md">Участие в разработке</a>
+    <a href="https://github.com/idlesign/deneg/blob/HEAD/LICENSE">BSD 3-Clause</a>
+  </footer>
+</body>
+</html>

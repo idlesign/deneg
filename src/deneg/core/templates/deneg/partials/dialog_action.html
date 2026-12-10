@@ -1,0 +1,5 @@
+<a class="btn btn-outline btn-sm {% if danger %}btn-error mr-auto{% else %}btn-square border-base-content/30{% endif %}"
+   href="{{ href }}" hx-get="{{ href }}" hx-target="#action-dialog-content" hx-swap="innerHTML"
+   hx-sync="#action-dialog:replace"{% if icon %} title="{{ label }}" aria-label="{{ label }}"{% endif %}>
+    {% if icon %}{% include "deneg/partials/icon.html" %}{% else %}{{ label }}{% endif %}
+</a>

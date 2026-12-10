@@ -1,0 +1,26 @@
+{% load deneg_tags i18n l10n %}
+<span class="flex min-w-0 flex-1 items-baseline gap-1"{% if depth is not None %}
+      style="padding-inline-start: min(1.75rem, ({{ depth|unlocalize }} + 1) * 0.375rem)"{% endif %}>
+    {% if disclosure or leaf %}
+        <svg viewBox="0 0 16 16" class="size-3 shrink-0 self-center{% if not disclosure %} text-base-content/45{% endif %}"
+             fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            {% if disclosure %}
+                <path d="m6 4 4 4-4 4" stroke-linecap="round" stroke-linejoin="round" />
+            {% else %}
+                <circle cx="8" cy="8" r="2" />
+            {% endif %}
+        </svg>
+    {% endif %}
+    <span class="break-words">{{ label }}</span>
+</span>
+<span class="w-[29%] max-w-40 break-words text-right tabular-nums">
+    <span class="sr-only">{% translate "Selected period" %}:</span> {{ current|amount_number:currency }}
+</span>
+{% if compare %}
+    <span class="w-[29%] max-w-40 break-words text-right tabular-nums">
+        <span class="sr-only">{% translate "Comparison period" %}:</span> {{ previous|amount_number:currency }}
+        <small class="block text-xs font-normal text-base-content/70" title="{% translate 'Difference from the selected period' %}">
+            {% amount_delta previous current currency %}
+        </small>
+    </span>
+{% endif %}

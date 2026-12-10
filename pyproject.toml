@@ -1,0 +1,95 @@
+[project]
+name = "deneg"
+dynamic = ["version"]
+description = "Double-entry finance ledger"
+authors = [
+    { name = "Igor `idle sign` Starikov", email = "idlesign@yandex.ru" }
+]
+readme = "README.md"
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+]
+
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+
+requires-python = ">=3.12"
+dependencies = [
+    "Django>=5.2,<5.3",
+    "envbox>=2.1,<3",
+    "psycopg[binary]>=3.2,<4",
+    "django-sitegate>=1.5,<2",
+    "django-etc>=1.6,<2",
+    "django-siteforms>=1.4,<2",
+    "django-siteajax>=1.0,<2",
+    "django-admirarchy>=1.2,<2",
+    "defusedxml>=0.7.1,<1",
+    "cheroot>=11.1,<12",
+    "whitenoise>=6.12,<7",
+]
+
+[project.urls]
+Homepage = "https://github.com/idlesign/deneg"
+
+[project.scripts]
+deneg = "deneg.manage:main"
+deneg-bootstrap = "deneg.manage:bootstrap"
+
+[dependency-groups]
+dev = [
+    {include-group = "tests"},
+]
+tests = [
+    "pytest",
+    "pytest-djangoapp>=1.9,<2",
+    "pytest-datafixtures>=1.1,<2",
+    "time-machine>=3,<4",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/deneg/__init__.py"
+
+[tool.hatch.build]
+exclude = [
+    ".env*",
+    "*.dump",
+    "*.sqlite*",
+    "uv.lock",
+    "__pycache__/",
+    "ref/",
+    "tests/",
+    "var/",
+    "/tools/.cache/",
+]
+artifacts = [
+    "/src/deneg/core/locale/ru/LC_MESSAGES/django.mo",
+    "/src/deneg/static/deneg/app.css",
+    "/src/deneg/static/deneg/htmx.min.js",
+    "/src/deneg/static/deneg/licenses/daisyui.txt",
+    "/src/deneg/static/deneg/licenses/htmx.txt",
+    "/src/deneg/static/deneg/licenses/tailwindcss.txt",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/deneg"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src/",
+    "/tools/build_ui.py",
+    "/tools/ui.css",
+    "/tools/ui-assets.lock.json",
+    "/pyproject.toml",
+    "/README.md",
+    "/LICENSE",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

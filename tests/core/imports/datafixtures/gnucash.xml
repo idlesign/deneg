@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gnc-v2
+  xmlns:act="http://www.gnucash.org/XML/act"
+  xmlns:cmdty="http://www.gnucash.org/XML/cmdty"
+  xmlns:gnc="http://www.gnucash.org/XML/gnc"
+  xmlns:slot="http://www.gnucash.org/XML/slot"
+  xmlns:split="http://www.gnucash.org/XML/split"
+  xmlns:trn="http://www.gnucash.org/XML/trn"
+  xmlns:ts="http://www.gnucash.org/XML/ts">
+  <gnc:book version="2.0.0">
+    <gnc:account version="2.0.0">
+      <act:name>Root Account</act:name>
+      <act:id type="guid">00000000000000000000000000000001</act:id>
+      <act:type>ROOT</act:type>
+    </gnc:account>
+    <gnc:account version="2.0.0">
+      <act:name>Cash</act:name>
+      <act:id type="guid">00000000000000000000000000000002</act:id>
+      <act:type>CASH</act:type>
+      <act:commodity>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </act:commodity>
+      <act:parent type="guid">00000000000000000000000000000001</act:parent>
+    </gnc:account>
+    <gnc:account version="2.0.0">
+      <act:name>Bank</act:name>
+      <act:id type="guid">00000000000000000000000000000003</act:id>
+      <act:type>BANK</act:type>
+      <act:commodity>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </act:commodity>
+      <act:parent type="guid">00000000000000000000000000000001</act:parent>
+    </gnc:account>
+    <gnc:account version="2.0.0">
+      <act:name>Reserve</act:name>
+      <act:id type="guid">00000000000000000000000000000004</act:id>
+      <act:type>ASSET</act:type>
+      <act:commodity>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </act:commodity>
+      <act:parent type="guid">00000000000000000000000000000001</act:parent>
+    </gnc:account>
+    <gnc:account version="2.0.0">
+      <act:name>Food</act:name>
+      <act:id type="guid">00000000000000000000000000000005</act:id>
+      <act:type>EXPENSE</act:type>
+      <act:commodity>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </act:commodity>
+      <act:parent type="guid">00000000000000000000000000000001</act:parent>
+      <act:slots>
+        <slot>
+          <slot:key>placeholder</slot:key>
+          <slot:value type="string">true</slot:value>
+        </slot>
+      </act:slots>
+    </gnc:account>
+    <gnc:account version="2.0.0">
+      <act:name>Lunch</act:name>
+      <act:id type="guid">00000000000000000000000000000006</act:id>
+      <act:type>EXPENSE</act:type>
+      <act:commodity>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </act:commodity>
+      <act:parent type="guid">00000000000000000000000000000005</act:parent>
+    </gnc:account>
+    <gnc:account version="2.0.0">
+      <act:name>Salary</act:name>
+      <act:id type="guid">00000000000000000000000000000007</act:id>
+      <act:type>INCOME</act:type>
+      <act:commodity>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </act:commodity>
+      <act:parent type="guid">00000000000000000000000000000001</act:parent>
+    </gnc:account>
+    <gnc:account version="2.0.0">
+      <act:name>Opening</act:name>
+      <act:id type="guid">00000000000000000000000000000008</act:id>
+      <act:type>EQUITY</act:type>
+      <act:commodity>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </act:commodity>
+      <act:parent type="guid">00000000000000000000000000000001</act:parent>
+    </gnc:account>
+    <gnc:transaction version="2.0.0">
+      <trn:id type="guid">00000000000000000000000000000064</trn:id>
+      <trn:currency>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </trn:currency>
+      <trn:date-posted>
+        <ts:date>2025-03-01 01:00:00 +0700</ts:date>
+      </trn:date-posted>
+      <trn:date-entered>
+        <ts:date>2025-03-02 02:00:00 +0700</ts:date>
+      </trn:date-entered>
+      <trn:description>Lunch</trn:description>
+      <trn:splits>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000c8</split:id>
+          <split:value>-1200/100</split:value>
+          <split:quantity>-1200/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000002</split:account>
+        </trn:split>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000c9</split:id>
+          <split:value>1200/100</split:value>
+          <split:quantity>1200/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000006</split:account>
+        </trn:split>
+      </trn:splits>
+    </gnc:transaction>
+    <gnc:transaction version="2.0.0">
+      <trn:id type="guid">00000000000000000000000000000065</trn:id>
+      <trn:currency>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </trn:currency>
+      <trn:date-posted>
+        <ts:date>2025-03-02 01:00:00 +0700</ts:date>
+      </trn:date-posted>
+      <trn:date-entered>
+        <ts:date>2025-03-03 02:00:00 +0700</ts:date>
+      </trn:date-entered>
+      <trn:description>Refund</trn:description>
+      <trn:splits>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000ca</split:id>
+          <split:value>200/100</split:value>
+          <split:quantity>200/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000002</split:account>
+        </trn:split>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000cb</split:id>
+          <split:value>-200/100</split:value>
+          <split:quantity>-200/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000006</split:account>
+        </trn:split>
+      </trn:splits>
+    </gnc:transaction>
+    <gnc:transaction version="2.0.0">
+      <trn:id type="guid">00000000000000000000000000000066</trn:id>
+      <trn:currency>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </trn:currency>
+      <trn:date-posted>
+        <ts:date>2025-03-03 01:00:00 +0700</ts:date>
+      </trn:date-posted>
+      <trn:date-entered>
+        <ts:date>2025-03-04 02:00:00 +0700</ts:date>
+      </trn:date-entered>
+      <trn:description>Initial</trn:description>
+      <trn:splits>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000cc</split:id>
+          <split:value>5000/100</split:value>
+          <split:quantity>5000/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000003</split:account>
+        </trn:split>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000cd</split:id>
+          <split:value>-5000/100</split:value>
+          <split:quantity>-5000/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000008</split:account>
+        </trn:split>
+      </trn:splits>
+    </gnc:transaction>
+    <gnc:transaction version="2.0.0">
+      <trn:id type="guid">00000000000000000000000000000067</trn:id>
+      <trn:currency>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </trn:currency>
+      <trn:date-posted>
+        <ts:date>2025-03-04 01:00:00 +0700</ts:date>
+      </trn:date-posted>
+      <trn:date-entered>
+        <ts:date>2025-03-05 02:00:00 +0700</ts:date>
+      </trn:date-entered>
+      <trn:description>Transfer</trn:description>
+      <trn:splits>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000ce</split:id>
+          <split:value>-1000/100</split:value>
+          <split:quantity>-1000/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000003</split:account>
+        </trn:split>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000cf</split:id>
+          <split:value>1000/100</split:value>
+          <split:quantity>1000/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000004</split:account>
+        </trn:split>
+      </trn:splits>
+    </gnc:transaction>
+    <gnc:transaction version="2.0.0">
+      <trn:id type="guid">00000000000000000000000000000068</trn:id>
+      <trn:currency>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </trn:currency>
+      <trn:date-posted>
+        <ts:date>2025-03-05 01:00:00 +0700</ts:date>
+      </trn:date-posted>
+      <trn:date-entered>
+        <ts:date>2025-03-06 02:00:00 +0700</ts:date>
+      </trn:date-entered>
+      <trn:description>Salary</trn:description>
+      <trn:splits>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000d0</split:id>
+          <split:value>2500/100</split:value>
+          <split:quantity>2500/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000002</split:account>
+        </trn:split>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000d1</split:id>
+          <split:value>-2500/100</split:value>
+          <split:quantity>-2500/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000007</split:account>
+        </trn:split>
+      </trn:splits>
+    </gnc:transaction>
+    <gnc:transaction version="2.0.0">
+      <trn:id type="guid">00000000000000000000000000000069</trn:id>
+      <trn:currency>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </trn:currency>
+      <trn:date-posted>
+        <ts:date>2025-03-06 01:00:00 +0700</ts:date>
+      </trn:date-posted>
+      <trn:date-entered>
+        <ts:date>2025-03-07 02:00:00 +0700</ts:date>
+      </trn:date-entered>
+      <trn:description>Zero correction</trn:description>
+      <trn:splits>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000d2</split:id>
+          <split:value>-300/100</split:value>
+          <split:quantity>-300/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000002</split:account>
+        </trn:split>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000d3</split:id>
+          <split:value>300/100</split:value>
+          <split:quantity>300/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000002</split:account>
+        </trn:split>
+      </trn:splits>
+    </gnc:transaction>
+    <gnc:transaction version="2.0.0">
+      <trn:id type="guid">0000000000000000000000000000006a</trn:id>
+      <trn:currency>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </trn:currency>
+      <trn:date-posted>
+        <ts:date>2025-03-07 01:00:00 +0700</ts:date>
+      </trn:date-posted>
+      <trn:date-entered>
+        <ts:date>2025-03-08 02:00:00 +0700</ts:date>
+      </trn:date-entered>
+      <trn:description>Zero line</trn:description>
+      <trn:splits>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000d4</split:id>
+          <split:value>0/100</split:value>
+          <split:quantity>0/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000003</split:account>
+        </trn:split>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000d6</split:id>
+          <split:value>0/100</split:value>
+          <split:quantity>0/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000006</split:account>
+        </trn:split>
+      </trn:splits>
+    </gnc:transaction>
+    <gnc:transaction version="2.0.0">
+      <trn:id type="guid">0000000000000000000000000000006b</trn:id>
+      <trn:currency>
+        <cmdty:space>CURRENCY</cmdty:space>
+        <cmdty:id>RUB</cmdty:id>
+      </trn:currency>
+      <trn:date-posted>
+        <ts:date>2025-03-08 01:00:00 +0700</ts:date>
+      </trn:date-posted>
+      <trn:date-entered>
+        <ts:date>2025-03-09 02:00:00 +0700</ts:date>
+      </trn:date-entered>
+      <trn:description/>
+      <trn:splits>
+        <trn:split>
+          <split:id type="guid">000000000000000000000000000000d5</split:id>
+          <split:value>0/100</split:value>
+          <split:quantity>0/100</split:quantity>
+          <split:account type="guid">00000000000000000000000000000002</split:account>
+        </trn:split>
+      </trn:splits>
+    </gnc:transaction>
+  </gnc:book>
+</gnc-v2>

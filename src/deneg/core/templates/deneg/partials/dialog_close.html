@@ -1,0 +1,6 @@
+{% load i18n %}
+{% translate "Close" as close_label %}
+<button type="button" class="btn btn-outline btn-sm btn-square border-base-content/30" data-close-dialog
+        title="{{ close_label }}" aria-label="{{ close_label }}">
+    {% include "deneg/partials/icon.html" with icon="close" %}
+</button>

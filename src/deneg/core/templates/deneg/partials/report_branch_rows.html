@@ -1,0 +1,28 @@
+{% load i18n %}
+{% for row, own, depth, close_branches in rows %}
+    {% if own %}
+        <li class="report-row flex items-baseline gap-2 border-t border-base-300 px-3 py-2 text-sm sm:px-4">
+            {% translate "<in category>" as own_label %}
+            {% include "deneg/partials/report_amount_row.html" with label=own_label|force_escape current=row.own_minor previous=row.previous_own_minor depth=depth leaf=True %}
+        </li>
+    {% else %}
+    <li class="border-t border-base-300" data-report-category="{{ row.category.pk }}">
+        {% if row.children %}
+            <details open class="[&[open]>summary_svg]:rotate-90">
+                <summary class="report-row flex cursor-pointer list-none items-baseline gap-2 px-3 py-2 text-sm sm:px-4 [&::-webkit-details-marker]:hidden">
+                    {% include "deneg/partials/report_amount_row.html" with label=row.category.name current=row.amount_minor previous=row.previous_minor depth=depth disclosure=True %}
+                </summary>
+                <ul>
+        {% else %}
+            <div class="report-row flex items-baseline gap-2 px-3 py-2 text-sm sm:px-4">
+                {% include "deneg/partials/report_amount_row.html" with label=row.category.name current=row.amount_minor previous=row.previous_minor depth=depth leaf=True %}
+            </div>
+        </li>
+        {% endif %}
+    {% endif %}
+        {% for branch in close_branches %}
+                    </ul>
+                </details>
+            </li>
+        {% endfor %}
+{% endfor %}

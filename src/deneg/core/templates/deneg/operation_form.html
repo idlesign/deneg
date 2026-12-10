@@ -1,0 +1,15 @@
+{% extends "deneg/base.html" %}
+{% load i18n %}
+
+{% block title %}
+    {% if opening_account %}{% translate "Opening balance" %}
+    {% elif confirmation %}{% translate "Delete operation" %}
+    {% elif read_only %}{% translate "View operation" %}
+    {% else %}{% translate "Edit operation" %}{% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="mx-auto max-w-xl">
+        {% include "deneg/partials/operation_panel.html" %}
+    </div>
+{% endblock %}

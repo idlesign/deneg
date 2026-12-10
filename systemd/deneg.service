@@ -1,0 +1,25 @@
+[Unit]
+Description=Deneg finance ledger
+After=network.target
+ConditionPathExists=/opt/deneg/config/.env.production
+
+[Service]
+Type=notify
+User=deneg
+Group=deneg
+WorkingDirectory=/opt/deneg/config
+Environment=PYTHON_ENV=production
+ExecStartPre=/opt/deneg/bin/deneg migrate --noinput
+ExecStartPre=/opt/deneg/bin/deneg collectstatic --noinput --verbosity 0
+ExecStart=/opt/deneg/bin/deneg serve
+UMask=0077
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/deneg/state
+
+[Install]
+WantedBy=multi-user.target

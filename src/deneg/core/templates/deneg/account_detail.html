@@ -1,0 +1,32 @@
+{% extends "deneg/base.html" %}
+{% load deneg_tags i18n %}
+
+{% block title %}{% if account %}{% translate "Edit account" %}{% else %}{% translate "Add account" %}{% endif %}{% endblock %}
+
+{% block content %}
+    <section class="mx-auto max-w-xl space-y-4 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+        <h1 class="text-xl font-semibold">
+            {% if account %}{% translate "Edit account" %}{% else %}{% translate "Add account" %}{% endif %}
+        </h1>
+        {% if account %}
+            <dl class="flex flex-wrap items-baseline gap-2 text-sm">
+                <dt>{% translate "Balance" %}</dt>
+                <dd class="font-semibold tabular-nums">{{ account.balance|amount:account.currency }}</dd>
+            </dl>
+            {% if account.is_active %}
+                <div class="py-2">
+                    <a class="btn btn-soft btn-primary btn-sm" href="{% url 'deneg:account_opening' account.pk %}">
+                        {% translate "Enter an opening balance" %}
+                    </a>
+                </div>
+            {% endif %}
+        {% endif %}
+        <form method="post" class="space-y-3">
+            {% csrf_token %}
+            {{ form }}
+            <div class="flex flex-wrap gap-2">
+                <button class="btn btn-primary" type="submit">{% translate "Save" %}</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

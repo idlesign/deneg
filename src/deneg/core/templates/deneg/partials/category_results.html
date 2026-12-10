@@ -1,0 +1,13 @@
+{% load i18n %}
+<div id="category-results" class="min-w-0 space-y-2"
+         data-description-error="{% translate 'Could not save the description.' %}"{% if oob %} hx-swap-oob="true"{% endif %}>
+    {% if partial and filter_form.errors %}
+        <div class="alert alert-error" role="alert">{{ filter_form.errors }}</div>
+    {% endif %}
+    {% if rows %}
+        {% include "deneg/partials/operation_table.html" %}
+    {% else %}
+        <p class="rounded-box border border-base-300 bg-base-100 p-4 text-sm">{% translate "No matching operations." %}</p>
+    {% endif %}
+    {% include "deneg/partials/pagination.html" %}
+</div>

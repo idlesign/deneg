@@ -1,0 +1,8 @@
+<div{% if widget.attrs.id %} id="{{ widget.attrs.id }}"{% endif %}
+    class="flex flex-wrap gap-x-4 gap-y-2 py-1 text-sm [&_label]:inline-flex [&_label]:items-center [&_label]:gap-2">
+    {% for group, options, index in widget.optgroups %}
+        {% for option in options %}
+            {% include option.template_name with widget=option %}
+        {% endfor %}
+    {% endfor %}
+</div>

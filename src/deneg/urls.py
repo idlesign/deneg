@@ -1,0 +1,48 @@
+from django.contrib import admin
+from django.urls import include, path
+from django.views.generic import RedirectView
+
+from .core.views.accounts import AccountDetailView, AccountListView
+from .core.views.auth import AuthViews
+from .core.views.categories import CategoryDetailView, CategoryTreeView
+from .core.views.operations import (
+    AccountOpeningView, OperationSuggestionsView, OperationDeleteView, OperationDescriptionView, OperationEditView,
+)
+from .core.views.report import ReportView
+
+app_name = "deneg"
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("", include(([
+        path("", RedirectView.as_view(pattern_name="deneg:categories"), name="home"),
+        path("signin/", AuthViews.sign_in, name="signin"),
+        path("signout/", AuthViews.sign_out, name="signout"),
+        path("operations/", include([
+            path("suggestions/", OperationSuggestionsView.as_view(), name="operation_suggestions"),
+            path("<int:operation_id>/", include([
+                path("edit/", OperationEditView.as_view(), name="operation_edit"),
+                path("description/", OperationDescriptionView.as_view(), name="operation_description"),
+                path("delete/", OperationDeleteView.as_view(), name="operation_delete"),
+            ])),
+        ])),
+        path("categories/", include([
+            path("", CategoryTreeView.as_view(), name="categories"),
+            path("transfers/", CategoryTreeView.as_view(), {"transfers": True}, name="transfers"),
+            path("new/", CategoryDetailView.as_view(), name="category_create"),
+            path("<int:category_id>/", include([
+                path("", CategoryTreeView.as_view(), name="category_branch"),
+                path("edit/", CategoryDetailView.as_view(), name="category_edit"),
+            ])),
+        ])),
+        path("accounts/", include([
+            path("", AccountListView.as_view(), name="accounts"),
+            path("new/", AccountDetailView.as_view(), name="account_create"),
+            path("<int:account_id>/", include([
+                path("", AccountDetailView.as_view(), name="account_edit"),
+                path("opening/", AccountOpeningView.as_view(), name="account_opening"),
+            ])),
+        ])),
+        path("report/", ReportView.as_view(), name="report"),
+    ], app_name))),
+]

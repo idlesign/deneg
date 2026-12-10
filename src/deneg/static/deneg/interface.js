@@ -1,0 +1,364 @@
+(() => {
+    "use strict";
+
+    function normalizeSearch(text) {
+        return text.trim().toLocaleLowerCase().replaceAll("ё", "е");
+    }
+
+    class ActionDialog {
+        constructor(dialog) {
+            this.dialog = dialog;
+            this.content = dialog.querySelector("#action-dialog-content");
+            dialog.addEventListener("click", (event) => {
+                if (event.target === dialog || event.target.closest("[data-close-dialog]")) {
+                    dialog.close();
+                }
+            });
+            dialog.addEventListener("close", () => this.content.replaceChildren());
+        }
+
+        show() {
+            if (this.content.childElementCount && !this.dialog.open) {
+                this.dialog.showModal();
+                const field = this.content.querySelector("input[name='amount']:not(:disabled)")
+                    ?? this.content.querySelector("input:not([type='hidden']):not(:disabled), select:not([hidden]):not(:disabled)");
+                field?.focus();
+            }
+        }
+    }
+
+    class CategoryTree {
+        static storageKey = "deneg.categoryTree";
+
+        constructor(tree) {
+            this.tree = tree;
+            this.toggle = tree.querySelector("[data-toggle-category-tree]");
+            this.heading = tree.querySelector("[data-category-heading]");
+            this.content = tree.querySelector("#category-tree-content");
+            this.search = tree.querySelector("[data-category-search] input");
+            this.items = Array.from(tree.querySelectorAll("[data-tree-item]"));
+            this.byKey = new Map(this.items.map((item) => [item.dataset.treeItem, item]));
+            this.branches = {};
+            this.collapsed = false;
+
+            try {
+                const saved = JSON.parse(localStorage.getItem(CategoryTree.storageKey));
+                this.collapsed = saved?.collapsed === true;
+                this.branches = saved?.branches ?? {};
+            } catch {
+                // Storage may be unavailable in the current browser.
+            }
+
+            this.toggle.hidden = false;
+            this.toggle.addEventListener("click", () => {
+                this.collapsed = !this.collapsed;
+                this.refresh();
+                this.save();
+            });
+            tree.addEventListener("click", (event) => {
+                const branch = event.target.closest("[data-tree-branch]");
+
+                if (branch) {
+                    const item = branch.closest("[data-tree-item]");
+                    this.branches[item.dataset.treeItem] = branch.getAttribute("aria-expanded") !== "true";
+                    this.refresh();
+                    this.save();
+                }
+            });
+            if (this.search) {
+                this.search.parentElement.hidden = false;
+                this.search.addEventListener("input", () => this.refresh());
+            }
+            this.refresh();
+        }
+
+        findBranches(words) {
+            const visible = new Set();
+            const expanded = new Set();
+
+            for (const item of this.items) {
+                const path = normalizeSearch(item.querySelector("[data-tree-link]").getAttribute("aria-label"));
+
+                if (!words.every((word) => path.includes(word))) {
+                    continue;
+                }
+
+                visible.add(item.dataset.treeItem);
+                let parent = this.byKey.get(item.dataset.treeParent);
+
+                while (parent && !expanded.has(parent.dataset.treeItem)) {
+                    const key = parent.dataset.treeItem;
+                    expanded.add(key);
+                    visible.add(key);
+                    parent = this.byKey.get(parent.dataset.treeParent);
+                }
+            }
+
+            return { visible, expanded };
+        }
+
+        refresh() {
+            this.tree.toggleAttribute("data-collapsed", this.collapsed);
+            this.heading.hidden = this.collapsed;
+            this.content.hidden = this.collapsed;
+            this.toggle.setAttribute("aria-expanded", !this.collapsed);
+            const label = this.collapsed ? this.toggle.dataset.expandLabel : this.toggle.dataset.collapseLabel;
+            this.toggle.title = label;
+            this.toggle.setAttribute("aria-label", label);
+
+            const query = normalizeSearch(this.search?.value ?? "");
+            const matches = query ? this.findBranches(query.split(/\s+/)) : null;
+            const hiddenChildren = new Set();
+
+            for (const item of this.items) {
+                const key = item.dataset.treeItem;
+                const expanded = matches ? matches.expanded.has(key) : (
+                    this.branches[key] ?? item.hasAttribute("data-tree-initial-open")
+                );
+                const branch = item.querySelector("[data-tree-branch]");
+                item.hidden = matches ? !matches.visible.has(key) : hiddenChildren.has(item.dataset.treeParent);
+
+                if (branch) {
+                    branch.hidden = false;
+                    branch.disabled = matches !== null;
+                    branch.setAttribute("aria-expanded", expanded);
+                }
+
+                if (item.hidden || !expanded) {
+                    hiddenChildren.add(key);
+                }
+            }
+
+            for (const group of this.tree.querySelectorAll("[data-category-group]")) {
+                group.hidden = !group.querySelector("[data-tree-item]:not([hidden])");
+            }
+
+            this.tree.querySelector("[data-category-empty]").hidden = !matches || matches.visible.size > 0;
+        }
+
+        save() {
+            try {
+                localStorage.setItem(CategoryTree.storageKey, JSON.stringify({
+                    collapsed: this.collapsed, branches: this.branches,
+                }));
+            } catch {
+                // The tree still works without persistent storage.
+            }
+        }
+
+        updateLinks() {
+            const filters = new URLSearchParams(window.location.search);
+            filters.delete("page");
+            filters.delete("posted_on");
+            filters.delete("operation");
+
+            for (const link of this.tree.querySelectorAll("[data-tree-link]")) {
+                link.search = filters.toString();
+            }
+        }
+    }
+
+    class FilteredSelect {
+        constructor(select) {
+            this.select = select;
+            this.kind = select.form.elements.namedItem(select.dataset.filterKind || "");
+            this.wrapper = document.createElement("div");
+            this.wrapper.className = "relative min-w-0";
+            this.search = document.createElement("input");
+            this.search.type = "text";
+            this.search.id = `${select.id}-filter`;
+            this.search.className = "input input-sm w-full pr-8";
+            this.search.placeholder = select.dataset.filterSelect;
+            this.search.autocomplete = "off";
+            this.search.spellcheck = false;
+            this.search.setAttribute("role", "combobox");
+            this.search.setAttribute("aria-autocomplete", "list");
+            this.list = document.createElement("div");
+            this.list.id = `${select.id}-choices`;
+            this.list.dataset.choiceList = "";
+            this.list.className = "absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-box border border-base-content/30 bg-base-100 p-1 shadow-sm";
+            this.list.setAttribute("role", "listbox");
+            this.search.setAttribute("aria-controls", this.list.id);
+            const arrow = document.createElement("span");
+            arrow.className = "pointer-events-none absolute top-2 right-3 text-xs";
+            arrow.setAttribute("aria-hidden", "true");
+            arrow.textContent = "▾";
+
+            const label = select.form.querySelector(`label[for="${CSS.escape(select.id)}"]`);
+            if (label) {
+                label.htmlFor = this.search.id;
+            } else {
+                this.search.setAttribute("aria-label", select.getAttribute("aria-label") ?? select.dataset.filterSelect);
+            }
+
+            for (const attr of ["aria-describedby", "aria-invalid"]) {
+                if (select.hasAttribute(attr)) {
+                    this.search.setAttribute(attr, select.getAttribute(attr));
+                }
+            }
+
+            if (select.required) {
+                this.search.setAttribute("aria-required", "true");
+                select.required = false;
+            }
+
+            select.hidden = true;
+            select.before(this.wrapper);
+            this.wrapper.append(this.search, arrow, this.list, select);
+            this.search.addEventListener("focus", () => {
+                this.search.select();
+                this.renderList("");
+            });
+            this.search.addEventListener("click", () => {
+                if (this.list.hidden) this.renderList("");
+            });
+            this.search.addEventListener("input", () => this.renderList(this.search.value));
+            this.search.addEventListener("change", (event) => event.stopPropagation());
+            this.search.addEventListener("keydown", (event) => this.onKeydown(event));
+            this.list.addEventListener("mousedown", (event) => event.preventDefault());
+            this.list.addEventListener("click", (event) => {
+                const choice = event.target.closest("[data-choice]");
+                if (choice) this.commit(choice);
+            });
+            this.wrapper.addEventListener("focusout", (event) => {
+                if (!this.wrapper.contains(event.relatedTarget)) this.close();
+            });
+            select.addEventListener("change", () => this.close());
+            select.addEventListener("deneg:choices-changed", () => this.close());
+            this.kind?.addEventListener("change", () => this.filterKind());
+            this.filterKind();
+        }
+
+        filterKind() {
+            if (this.kind) {
+                for (const option of this.select.options) {
+                    const wrongKind = Boolean(option.value && option.dataset.categoryKind !== this.kind.value);
+                    option.disabled = wrongKind;
+                    option.hidden = wrongKind;
+                }
+                if (this.select.selectedOptions[0]?.disabled) this.select.value = "";
+            }
+            this.close();
+        }
+
+        renderList(query) {
+            const words = normalizeSearch(query).split(/\s+/);
+            this.list.replaceChildren();
+
+            for (const option of this.select.options) {
+                const name = normalizeSearch(option.label);
+                if (option.disabled || option.hidden || !words.every((word) => name.includes(word))) continue;
+
+                const choice = document.createElement("div");
+                choice.id = `${this.list.id}-${this.list.childElementCount}`;
+                choice.dataset.choice = option.value;
+                choice.className = "cursor-pointer wrap-anywhere rounded-field px-2 py-1.5 text-sm hover:bg-base-200 aria-selected:bg-accent";
+                choice.setAttribute("role", "option");
+                choice.textContent = option.label;
+                this.list.append(choice);
+            }
+
+            this.choices = Array.from(this.list.children);
+            if (!this.choices.length) {
+                const empty = document.createElement("p");
+                empty.className = "px-2 py-1.5 text-sm text-base-content/65";
+                empty.textContent = this.select.dataset.filterEmpty;
+                this.list.append(empty);
+            }
+
+            this.list.hidden = false;
+            this.search.setAttribute("aria-expanded", "true");
+            const current = this.choices.findIndex((choice) => choice.dataset.choice === this.select.value);
+            this.highlight(current < 0 ? 0 : current, current > 0);
+        }
+
+        highlight(index, scroll) {
+            this.active = Math.max(0, Math.min(index, this.choices.length - 1));
+            for (const [position, choice] of this.choices.entries()) {
+                choice.setAttribute("aria-selected", position === this.active);
+            }
+            const choice = this.choices[this.active];
+            if (choice) {
+                this.search.setAttribute("aria-activedescendant", choice.id);
+                if (scroll) choice.scrollIntoView({ block: "nearest" });
+            } else {
+                this.search.removeAttribute("aria-activedescendant");
+            }
+        }
+
+        onKeydown(event) {
+            if (event.isComposing || this.list.hidden && !["ArrowDown", "ArrowUp"].includes(event.key)) return;
+
+            if (event.key === "Escape") {
+                event.preventDefault();
+                this.close();
+            } else if (event.key === "Enter") {
+                event.preventDefault();
+                const choice = this.choices[this.active];
+                if (choice) this.commit(choice);
+            } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                if (this.list.hidden) this.renderList("");
+                else this.highlight(this.active + (event.key === "ArrowDown" ? 1 : -1), true);
+            }
+        }
+
+        commit(choice) {
+            const previous = this.select.value;
+            this.select.value = choice.dataset.choice;
+            this.close();
+            if (previous !== this.select.value) this.select.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+
+        close() {
+            this.list.hidden = true;
+            this.search.setAttribute("aria-expanded", "false");
+            this.search.removeAttribute("aria-activedescendant");
+            this.search.disabled = this.select.disabled;
+            this.search.value = this.select.value ? this.select.selectedOptions[0].label : "";
+        }
+
+        static enhance(root) {
+            for (const select of root.querySelectorAll("select[data-filter-select]:not([data-filter-ready])")) {
+                select.dataset.filterReady = "";
+                new FilteredSelect(select);
+            }
+        }
+    }
+
+    class ReportTree {
+        static enhance(root) {
+            for (const controls of root.querySelectorAll("[data-report-disclosure]")) {
+                controls.hidden = !controls.closest("[data-report-tree]").querySelector("details");
+            }
+        }
+
+        static toggle(event) {
+            const button = event.target.closest("[data-report-open]");
+            if (!button) return;
+
+            const open = button.dataset.reportOpen === "true";
+            for (const branch of button.closest("[data-report-tree]").querySelectorAll("details")) {
+                branch.open = open;
+            }
+        }
+    }
+
+    const dialog = new ActionDialog(document.querySelector("#action-dialog"));
+    const tree = document.querySelector("#category-tree");
+    const categoryTree = tree ? new CategoryTree(tree) : null;
+    FilteredSelect.enhance(document);
+    ReportTree.enhance(document);
+    document.addEventListener("click", ReportTree.toggle);
+
+    document.addEventListener("htmx:afterSettle", ({ target }) => {
+        FilteredSelect.enhance(target);
+        ReportTree.enhance(target);
+
+        if (target === dialog.content) {
+            dialog.show();
+        } else if (target.id === "category-results") {
+            categoryTree?.updateLinks();
+        }
+    });
+})();

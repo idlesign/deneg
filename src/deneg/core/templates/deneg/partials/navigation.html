@@ -1,0 +1,9 @@
+<ul class="flex flex-wrap gap-1">
+    {% for href, label, active, current in links %}
+        <li>
+            <a href="{{ href }}"
+               class="btn btn-ghost btn-sm{% if active %} bg-accent text-accent-content{% endif %}"{% if current %}
+               aria-current="page"{% endif %}>{{ label }}</a>
+        </li>
+    {% endfor %}
+</ul>

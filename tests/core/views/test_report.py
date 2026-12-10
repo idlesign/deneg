@@ -1,0 +1,306 @@
+from __future__ import annotations
+
+from datetime import UTC, date, datetime, timedelta
+from typing import TYPE_CHECKING
+from urllib.parse import urlencode
+
+import pytest
+from django.test.html import Element, parse_html
+from django.urls import reverse
+
+from deneg.core.models import Currency
+from deneg.core.services.ledger import ChartOfAccounts, Journal
+
+from .support import Markup
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from django.test import Client
+    from time_machine import TimeMachineFixture
+
+    from deneg.core.models import Account, Book, Category, Operation, User
+
+def _report_panel(root: Element) -> Element:
+    return next(node for node in Markup.iter_elements(root, "div") if dict(node.attributes).get("id") == "report-panel")
+
+def _report_inputs(panel: Element) -> dict[str, dict[str, str | None]]:
+    return {dict(node.attributes)["name"]: dict(node.attributes) for node in Markup.iter_elements(panel, "input")}
+
+def _report_amounts(row: Element) -> tuple[str, ...]:
+    return tuple(
+        text for cell in row.children if isinstance(cell, Element) and cell.name == "span"
+        for text in cell.children if isinstance(text, str)
+    )
+
+@pytest.fixture
+def url_report() -> str:
+    return reverse("deneg:report")
+
+@pytest.fixture
+def turnover_recorder(book: Book, user: User, bank: Account) -> Callable[[Category, date, int], Operation]:
+
+    def record(category: Category, posted_on: date, amount_minor: int) -> Operation:
+        return Journal.create_operation(
+            book=book, actor=user, account=bank, category=category, kind=category.kind,
+            posted_on=posted_on, amount_minor=amount_minor, description="Report example",
+        )
+
+    return record
+
+def test_report_defaults_to_thirty_days_inclusive(
+    ledger_client: Client, url_report: str, turnover_recorder: Callable[[Category, date, int], Operation],
+    expense_category: Category, time_machine: TimeMachineFixture,
+) -> None:
+    time_machine.move_to(datetime(2025, 5, 30, 18, tzinfo=UTC), tick=False)
+    turnover_recorder(expense_category, date(2025, 5, 1), 890)
+    turnover_recorder(expense_category, date(2025, 5, 2), 130)
+    turnover_recorder(expense_category, date(2025, 5, 31), 250)
+    turnover_recorder(expense_category, date(2025, 6, 1), 910)
+
+    response = ledger_client.get(url_report)
+
+    assert response.status_code == 200
+    panel = _report_panel(parse_html(response.content.decode()))
+    filters = _report_inputs(panel)
+    assert (filters["start"]["value"], filters["end"]["value"]) == ("2025-05-02", "2025-05-31")
+    assert [dict(label.attributes)["for"] for label in Markup.iter_elements(panel, "label")] == [
+        "report_start", "report_end", "report_category", "report_amount_from", "report_amount_to", "report_comparison",
+    ]
+    assert "3.80" in panel
+    assert "Comparison period" not in panel
+    assert "Same period last month" in panel
+    assert "Same period last year" in panel
+
+def test_report_shows_currency_only_in_each_block_heading(
+    ledger_client: Client, url_report: str, book: Book, user: User, bank: Account, expense_category: Category,
+) -> None:
+    euros = Currency.objects.create(code="EUR", minor_digits=2)
+    euro_account = ChartOfAccounts.save_account(book=book, name="Euro account", currency=euros, users=[user])
+    day = date(2025, 6, 2)
+
+    for account in (bank, euro_account):
+        Journal.create_operation(
+            book=book, actor=user, account=account, category=expense_category, kind=expense_category.kind,
+            posted_on=day, amount_minor=12050, description="Report example",
+        )
+
+    response = ledger_client.get(url_report, {"start": day.isoformat(), "end": day.isoformat()})
+
+    assert response.status_code == 200
+    panel = _report_panel(parse_html(response.content.decode()))
+    assert [Markup.get_text(heading) for heading in Markup.iter_elements(panel, "h2")] == ["EUR", "RUB"]
+    assert panel.count("EUR") == panel.count("RUB") == 1
+
+@pytest.mark.parametrize(("comparison", "previous"), [
+    pytest.param("year", date(2024, 6, 2), id="year"),
+    pytest.param("month", date(2025, 5, 2), id="month"),
+])
+def test_report_compares_the_chosen_period_with_a_collapsible_tree(
+    ledger_client: Client, url_report: str, book: Book, expense_category: Category, income_category: Category,
+    turnover_recorder: Callable[[Category, date, int], Operation], comparison: str, previous: date,
+) -> None:
+    market = ChartOfAccounts.save_category(book=book, name="Market", kind=expense_category.kind, parent=expense_category)
+    transport = ChartOfAccounts.save_category(book=book, name="Transport", kind=expense_category.kind)
+    turnover_recorder(expense_category, date(2025, 6, 2), 400)
+    turnover_recorder(market, date(2025, 6, 3), 2200)
+    turnover_recorder(market, previous + timedelta(days=1), 900)
+    turnover_recorder(transport, previous, 1300)
+    turnover_recorder(transport, previous + timedelta(days=2), 9900)
+    turnover_recorder(income_category, date(2025, 6, 3), 5000)
+    filters = {"start": "2025-06-02", "end": "2025-06-03", "comparison": comparison}
+
+    complete = ledger_client.get(url_report, filters)
+    fragment = ledger_client.get(url_report, filters, headers={"HX-Request": "true"})
+
+    assert complete.status_code == fragment.status_code == 200
+    assert b"<footer" in complete.content and b"<footer" not in fragment.content
+    assert fragment.headers["HX-Replace-Url"] == f"{url_report}?{urlencode(filters)}"
+    panel = _report_panel(parse_html(complete.content.decode()))
+    assert parse_html(fragment.content.decode()) == panel
+    tree = next(Markup.iter_elements(panel, "section"))
+    assert tree.count("RUB") == 1
+    buttons = list(Markup.iter_elements(tree, "button"))
+    assert all(not Markup.get_text(button).strip() and list(Markup.iter_elements(button, "svg")) for button in buttons)
+    assert {
+        (attrs["title"], attrs["aria-label"], attrs["data-report-open"])
+        for attrs in (dict(button.attributes) for button in buttons)
+    } == {("Collapse all", "Collapse all", "false"), ("Expand all", "Expand all", "true")}
+    assert [dict(node.attributes)["datetime"] for node in Markup.iter_elements(panel, "time")] == [
+        "2025-06-02", "2025-06-03", previous.isoformat(), (previous + timedelta(days=1)).isoformat(),
+    ]
+    branches = list(Markup.iter_elements(panel, "details"))
+    assert len(branches) == 3 and all("open" in dict(node.attributes) for node in branches)
+    food_branch, = [
+        node for node in branches if expense_category.name in next(Markup.iter_elements(node, "summary"))
+    ]
+    food_summary = next(Markup.iter_elements(food_branch, "summary"))
+    assert expense_category.name in food_summary and _report_amounts(food_summary) == ("26", "9")
+    assert "-17 (-65.4%)" in food_summary
+    assert market.name in food_branch and transport.name not in food_branch
+    own_label = "<in category>"
+    own_row, = [row for row in Markup.iter_elements(food_branch, "li") if own_label in row]
+    assert _report_amounts(own_row) == ("4", "0")
+    assert next(Markup.iter_elements(food_branch, "li")) is own_row
+    transport_row, = [
+        row for row in Markup.iter_elements(tree, "li")
+        if dict(row.attributes).get("data-report-category") == f"{transport.pk}"
+    ]
+    transport_delta, = Markup.iter_elements(transport_row, "small")
+    assert Markup.get_text(transport_delta).strip() == "+13"
+    profit, = [row for row in Markup.iter_elements(tree, "li") if "Profit" in row]
+    assert _report_amounts(profit) == ("24", "-22")
+
+def test_summary_filters_both_periods_without_losing_category_ancestry(
+    ledger_client: Client, url_report: str, book: Book, expense_category: Category, income_category: Category,
+    turnover_recorder: Callable[[Category, date, int], Operation],
+) -> None:
+    branch = ChartOfAccounts.save_category(book=book, name="Ремонт", kind=expense_category.kind, parent=expense_category)
+    child = ChartOfAccounts.save_category(book=book, name="Запчасти", kind=expense_category.kind, parent=branch)
+    nested_match = ChartOfAccounts.save_category(book=book, name="Ремонт двигателя", kind=expense_category.kind, parent=child)
+    other_parent = ChartOfAccounts.save_category(book=book, name="Дом", kind=expense_category.kind)
+    other_match = ChartOfAccounts.save_category(book=book, name="Ремонт", kind=expense_category.kind, parent=other_parent)
+    sibling = ChartOfAccounts.save_category(book=book, name="Мебель", kind=expense_category.kind, parent=other_parent)
+    current = date(2025, 6, 2)
+    previous = date(2025, 5, 2)
+    turnover_recorder(expense_category, current, 25_000)
+    turnover_recorder(income_category, previous, 65_000)
+    turnover_recorder(branch, current, 400)
+    turnover_recorder(child, current, 1_000)
+    turnover_recorder(child, previous, 900)
+    turnover_recorder(nested_match, previous, 100)
+    turnover_recorder(other_match, previous, 200)
+    turnover_recorder(sibling, previous, 800)
+
+    search = "еМоН "
+    response = ledger_client.get(url_report, {
+        "start": current.isoformat(), "end": current.isoformat(), "comparison": "month", "category": search,
+    }, headers={"HX-Request": "true", "Accept-Language": "ru"})
+
+    assert response.status_code == 200
+    panel = _report_panel(parse_html(response.content.decode()))
+    field = _report_inputs(panel)["category"]
+    assert (field["type"], field["value"]) == ("search", search)
+    tree = next(Markup.iter_elements(panel, "section"))
+    assert "<в категории>" in tree
+    category_rows = [
+        (int(attrs["data-report-category"]), row) for row in Markup.iter_elements(tree, "li")
+        if "data-report-category" in (attrs := dict(row.attributes))
+    ]
+    assert [category_id for category_id, _ in category_rows] == [
+        category.pk for category in (expense_category, branch, child, nested_match, other_parent, other_match)
+    ]
+    rows_by_category = dict(category_rows)
+    assert rows_by_category[branch.pk] in Markup.iter_elements(rows_by_category[expense_category.pk], "li")
+    assert rows_by_category[other_match.pk] in Markup.iter_elements(rows_by_category[other_parent.pk], "li")
+    profit, = [row for row in Markup.iter_elements(tree, "li") if "Прибыль" in row]
+    assert _report_amounts(profit) == ("-14", "-12")
+    assert "+2 (+14,3%)" in profit
+
+def test_summary_shows_no_results_for_an_unmatched_name(
+    ledger_client: Client, url_report: str, expense_category: Category,
+    turnover_recorder: Callable[[Category, date, int], Operation],
+) -> None:
+    posted_on = date(2025, 6, 2)
+    turnover_recorder(expense_category, posted_on, 400)
+
+    response = ledger_client.get(url_report, {"start": posted_on.isoformat(), "end": posted_on.isoformat(), "category": "zzzz"})
+
+    assert response.status_code == 200
+    panel = _report_panel(parse_html(response.content.decode()))
+    assert "No income or expenses to show." in panel
+    assert "Profit" not in panel
+
+def test_summary_filters_rows_by_current_category_totals_and_keeps_paths(
+    ledger_client: Client, url_report: str, book: Book, expense_category: Category,
+    turnover_recorder: Callable[[Category, date, int], Operation],
+) -> None:
+    lower, upper, below, above = [
+        ChartOfAccounts.save_category(book=book, name=name, kind=expense_category.kind, parent=expense_category)
+        for name in ("Lower bound", "Upper bound", "Below", "Above")
+    ]
+    other = ChartOfAccounts.save_category(book=book, name="Unrelated", kind=expense_category.kind)
+    current = date(2025, 6, 2)
+    previous = date(2025, 5, 2)
+
+    for category, amount_minor in ((lower, 700), (lower, 1300), (upper, 3050), (below, 1999), (above, 3051), (other, 2500)):
+        turnover_recorder(category, current, amount_minor)
+
+    for category, amount_minor in ((lower, 400), (upper, 9000), (below, 2500)):
+        turnover_recorder(category, previous, amount_minor)
+
+    filters = {
+        "start": current.isoformat(), "end": current.isoformat(), "category": expense_category.name,
+        "comparison": "month", "amount_from": "20", "amount_to": "30,50",
+    }
+    response = ledger_client.get(url_report, filters, headers={"HX-Request": "true"})
+
+    assert response.status_code == 200
+    assert response.headers["HX-Replace-Url"] == f"{url_report}?{urlencode(filters)}"
+    panel = _report_panel(parse_html(response.content.decode()))
+    inputs = _report_inputs(panel)
+    assert (inputs["amount_from"]["value"], inputs["amount_to"]["value"]) == ("20", "30,50")
+    category_rows = [
+        (int(attrs["data-report-category"]), row) for row in Markup.iter_elements(panel, "li")
+        if "data-report-category" in (attrs := dict(row.attributes))
+    ]
+    assert [category_id for category_id, _ in category_rows] == [expense_category.pk, upper.pk, lower.pk]
+    parent_row, upper_row, lower_row = (row for _, row in category_rows)
+    assert lower_row in Markup.iter_elements(parent_row, "li")
+    assert _report_amounts(next(Markup.iter_elements(upper_row, "div"))) == ("30.50", "90")
+    assert _report_amounts(next(Markup.iter_elements(lower_row, "div"))) == ("20", "4")
+    profit, = [row for row in Markup.iter_elements(panel, "li") if "Profit" in row]
+    assert _report_amounts(profit) == ("-101", "-119")
+
+@pytest.mark.parametrize(
+    ("bounds", "visible_amount"),
+    [
+        pytest.param({"amount_from": "120.51"}, "12,050", id="minimum"),
+        pytest.param({"amount_to": "120.50"}, "120.50", id="maximum"),
+    ],
+)
+def test_summary_amount_bounds_follow_currency_precision(
+    ledger_client: Client, url_report: str, book: Book, user: User, bank: Account, expense_category: Category,
+    bounds: dict[str, str], visible_amount: str,
+) -> None:
+    yen = Currency.objects.create(code="JPY", minor_digits=0)
+    yen_account = ChartOfAccounts.save_account(book=book, name="Yen account", currency=yen, users=[user])
+    day = date(2025, 6, 2)
+
+    for account in (bank, yen_account):
+        Journal.create_operation(
+            book=book, actor=user, account=account, category=expense_category, kind=expense_category.kind,
+            posted_on=day, amount_minor=12050, description="Report example",
+        )
+
+    response = ledger_client.get(url_report, {"start": day.isoformat(), "end": day.isoformat(), **bounds})
+
+    assert response.status_code == 200
+    panel = _report_panel(parse_html(response.content.decode()))
+    row, = [node for node in Markup.iter_elements(panel, "li") if "data-report-category" in dict(node.attributes)]
+    assert _report_amounts(next(Markup.iter_elements(row, "div"))) == (visible_amount,)
+    assert "No categories in this amount range." in panel
+
+@pytest.mark.parametrize(
+    "filters,error",
+    [
+        pytest.param({"start": "not a date"}, "Enter a valid date.", id="invalid-date"),
+        pytest.param(
+            {"start": "2025-06-03", "end": "2025-06-02"},
+            "The start date must not be after the end date.", id="inverted-period",
+        ),
+        pytest.param(
+            {"amount_from": "100", "amount_to": "99.99"},
+            "The upper amount must be at least the lower amount.", id="inverted-amount",
+        ),
+    ],
+)
+def test_report_shows_invalid_filters_without_rendering_totals(
+    ledger_client: Client, url_report: str, filters: dict[str, str], error: str,
+) -> None:
+    response = ledger_client.get(url_report, filters)
+
+    assert response.status_code == 200
+    panel = _report_panel(parse_html(response.content.decode()))
+    assert error in panel
+    assert "Profit" not in panel

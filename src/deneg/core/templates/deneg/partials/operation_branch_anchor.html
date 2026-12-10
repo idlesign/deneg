@@ -1,0 +1,4 @@
+{% load i18n %}
+{% querystring query operation=row.operation.pk as target %}
+<a class="block link-hover text-xs text-base-content/65" href="{{ branch_url }}{{ target }}#operation-{{ operation_id }}"
+   data-operation-category title="{% translate 'Double-click to show this operation in its category' %}">{{ label }}</a>

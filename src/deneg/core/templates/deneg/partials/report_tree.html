@@ -1,0 +1,69 @@
+{% load i18n %}
+<section class="space-y-4" aria-label="{% translate 'Turnover by category' %}" data-report-tree>
+    <div class="flex flex-wrap justify-end gap-2" data-report-disclosure hidden>
+        {% translate "Collapse all" as collapse_label %}
+        {% translate "Expand all" as expand_label %}
+        <button type="button" class="btn btn-outline btn-sm btn-square border-base-content/30" data-report-open="false"
+                title="{{ collapse_label }}" aria-label="{{ collapse_label }}">
+            {% include "deneg/partials/icon.html" with icon="collapse-all" %}
+        </button>
+        <button type="button" class="btn btn-outline btn-sm btn-square border-base-content/30" data-report-open="true"
+                title="{{ expand_label }}" aria-label="{{ expand_label }}">
+            {% include "deneg/partials/icon.html" with icon="expand-all" %}
+        </button>
+    </div>
+    {% for report, groups in reports %}
+        {% with currency=report.currency compare=summary.previous_start %}
+            <div class="rounded-box border border-base-300 bg-base-100">
+                <div class="report-row flex items-baseline gap-2 rounded-t-box border-b border-base-300 px-3 py-3 leading-tight sm:px-4">
+                    <h2 class="min-w-0 flex-1 font-semibold">{{ currency.code }}</h2>
+                    <p class="w-[29%] max-w-40 text-right text-xs">
+                        <time datetime="{{ summary.start|date:'Y-m-d' }}">{{ summary.start|date:'SHORT_DATE_FORMAT' }}</time>
+                        – <time datetime="{{ summary.end|date:'Y-m-d' }}">{{ summary.end|date:'SHORT_DATE_FORMAT' }}</time>
+                    </p>
+                    {% if compare %}
+                        <p class="w-[29%] max-w-40 text-right text-xs">
+                            <time datetime="{{ summary.previous_start|date:'Y-m-d' }}">{{ summary.previous_start|date:'SHORT_DATE_FORMAT' }}</time>
+                            – <time datetime="{{ summary.previous_end|date:'Y-m-d' }}">{{ summary.previous_end|date:'SHORT_DATE_FORMAT' }}</time>
+                        </p>
+                    {% endif %}
+                </div>
+                <ul class="divide-y divide-base-300">
+                    {% for group in groups %}
+                        <li>
+                            {% if group.rows %}
+                                <details open class="[&[open]>summary_svg]:rotate-90">
+                                    <summary class="report-row flex cursor-pointer list-none items-baseline gap-2 px-3 py-3 font-semibold sm:px-4 [&::-webkit-details-marker]:hidden">
+                                        {% include "deneg/partials/report_amount_row.html" with label=group.label current=group.total_minor previous=group.previous_total_minor disclosure=True %}
+                                    </summary>
+                                    <ul>
+                                        {% include "deneg/partials/report_branch_rows.html" with rows=group.rows %}
+                                    </ul>
+                                </details>
+                            {% else %}
+                                <div class="report-row flex items-baseline gap-2 px-3 py-3 font-semibold sm:px-4">
+                                    {% include "deneg/partials/report_amount_row.html" with label=group.label current=group.total_minor previous=group.previous_total_minor %}
+                                </div>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                    <li class="report-row flex items-baseline gap-2 rounded-b-box bg-accent px-3 py-3 font-semibold text-accent-content sm:px-4">
+                        {% translate "Profit" as net_label %}
+                        {% include "deneg/partials/report_amount_row.html" with label=net_label current=report.totals.net_minor previous=report.previous_totals.net_minor %}
+                    </li>
+                </ul>
+                {% if not report.rows %}
+                    <p class="px-3 py-3 text-sm sm:px-4">
+                        {% if filter_form.amount_from.value or filter_form.amount_to.value %}
+                            {% translate "No categories in this amount range." %}
+                        {% else %}
+                            {% translate "No income or expenses to show." %}
+                        {% endif %}
+                    </p>
+                {% endif %}
+            </div>
+        {% endwith %}
+    {% empty %}
+        <p class="rounded-box border border-base-300 bg-base-100 p-4 text-sm">{% translate "No income or expenses to show." %}</p>
+    {% endfor %}
+</section>

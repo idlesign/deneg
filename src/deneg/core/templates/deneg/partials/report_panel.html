@@ -1,0 +1,18 @@
+{% load i18n %}
+{% url "deneg:report" as report_url %}
+<div id="report-panel" class="space-y-4">
+    <form method="get" action="{{ report_url }}" class="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5"
+          hx-get="{{ report_url }}" hx-target="#report-panel" hx-swap="outerHTML" hx-sync="this:replace"
+          hx-trigger="submit, change,
+                      input changed delay:320ms from:#report_category,
+                      input changed delay:320ms from:#report_amount_from,
+                      input changed delay:320ms from:#report_amount_to">
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-[repeat(2,minmax(0,1.2fr))_minmax(0,1.5fr)_repeat(2,minmax(0,.8fr))_minmax(0,1.9fr)]">
+            {{ filter_form }}
+        </div>
+        <noscript><button type="submit" class="btn btn-primary btn-sm mt-3">{% translate "Update summary" %}</button></noscript>
+    </form>
+    {% if summary %}
+        {% include "deneg/partials/report_tree.html" %}
+    {% endif %}
+</div>

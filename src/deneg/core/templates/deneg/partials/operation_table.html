@@ -1,0 +1,39 @@
+{% load deneg_tags i18n %}
+<div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
+    <table class="table table-sm">
+        <thead>
+            <tr>
+                <th scope="col" class="w-px">{% translate "Date" %}</th>
+                <th scope="col">{% translate "Description" %}</th>
+                {% if show_category %}
+                    <th scope="col" class="hidden w-1/5 lg:table-cell">{% translate "Category" %}</th>
+                {% endif %}
+                <th scope="col" class="w-px text-right">{% translate "Amount" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% include "deneg/partials/operation_rows.html" %}
+        </tbody>
+        {% if totals %}
+            <tfoot class="bg-base-200 text-base-content">
+                <tr>
+                    <td colspan="2"></td>
+                    {% if show_category %}<td class="hidden lg:table-cell"></td>{% endif %}
+                    <td class="whitespace-nowrap text-right tabular-nums">
+                        {% for currency, page_total, total in totals %}
+                            <div>
+                                {% if totals|length > 1 %}<span class="mr-1 text-xs">{{ currency.code }}</span>{% endif %}
+                                {% if page_total != total %}
+                                    <div><span class="mr-1 text-xs font-normal text-base-content/70">{% translate "On this page" %}</span>{{ page_total|amount_number:currency }}</div>
+                                    <div><span class="mr-1 text-xs font-normal text-base-content/70">{% translate "All matching operations" %}</span>{{ total|amount_number:currency }}</div>
+                                {% else %}
+                                    {{ total|amount_number:currency }}
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </td>
+                </tr>
+            </tfoot>
+        {% endif %}
+    </table>
+</div>
