@@ -9,6 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="stylesheet" href="styles.css">
   <script src="language.js" defer></script>
+  <script src="copy.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#top">К содержанию</a>
@@ -80,8 +81,13 @@
     <section class="section" id="install" aria-labelledby="install-heading">
       <h2 id="install-heading">Установка</h2>
       <p>Для установки нужны Linux с systemd, Python 3.12+, <a href="https://docs.astral.sh/uv/">uv</a>, curl и sudo. По умолчанию используется SQLite, можно подключить PostgreSQL.</p>
-      <pre><code>curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh |
+      <div class="command-block">
+        <pre><code>curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh |
     sh -s --</code></pre>
+        <button class="copy-button" type="button" aria-label="Скопировать команду" title="Скопировать команду"
+                data-copy-success="Команда скопирована." data-copy-error="Не удалось скопировать команду." hidden>⧉</button>
+        <span class="copy-status" role="status"></span>
+      </div>
       <p>Для установки из исходников добавьте <code>--from-github</code>. Для этой опции нужен gettext.</p>
       <p>Запустите команду от обычного пользователя и следуйте её инструкциям.</p>
       <p><strong>Обновление:</strong> повторите ту же команду. База данных, настройки и пароли сохранятся.</p>

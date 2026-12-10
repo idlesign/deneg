@@ -39,6 +39,9 @@
     "Суммы по категориям можно сравнить с тем же периодом месяц или год назад.": "See totals by category and compare them with the same period a month or a year earlier.",
     "Для установки нужны Linux с systemd, Python 3.12+,": "Installation requires Linux with systemd, Python 3.12+,",
     ", curl и sudo. По умолчанию используется SQLite, можно подключить PostgreSQL.": ", curl, and sudo. SQLite is the default; PostgreSQL is optional.",
+    "Скопировать команду": "Copy command",
+    "Команда скопирована.": "Command copied.",
+    "Не удалось скопировать команду.": "Could not copy the command.",
     "Для установки из исходников добавьте": "To install from source, add",
     ". Для этой опции нужен gettext.": ". This option requires gettext.",
     "Запустите команду от обычного пользователя и следуйте её инструкциям.": "Run the command as your regular user and follow its instructions.",
@@ -61,8 +64,10 @@
   }
 
   const attributes = [];
-  document.querySelectorAll("[aria-label], [title]").forEach((element) => {
-    for (const name of ["aria-label", "title"]) {
+  const translatedAttributes = ["aria-label", "title", "data-copy-success", "data-copy-error"];
+  const attributeSelector = translatedAttributes.map((name) => `[${name}]`).join(", ");
+  document.querySelectorAll(attributeSelector).forEach((element) => {
+    for (const name of translatedAttributes) {
       if (element.hasAttribute(name)) {
         attributes.push({ element, name, original: element.getAttribute(name) });
       }
