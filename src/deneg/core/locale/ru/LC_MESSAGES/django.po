@@ -777,3 +777,59 @@ msgstr "Фильтр по сумме скрывает категории, не �
 #: src/deneg/core/templates/deneg/partials/report_chart.html
 msgid "Back"
 msgstr "Назад"
+
+#: src/deneg/core/templates/deneg/base.html
+#: src/deneg/core/templates/deneg/users.html
+msgid "Users"
+msgstr "Пользователи"
+
+#: src/deneg/core/templates/deneg/users.html
+#: src/deneg/core/templates/deneg/user_form.html
+msgid "Add user"
+msgstr "Добавить пользователя"
+
+#: src/deneg/core/templates/deneg/user_form.html
+msgid "Edit user"
+msgstr "Редактирование пользователя"
+
+#: src/deneg/core/forms/users.py
+#: src/deneg/core/templates/deneg/users.html
+#: src/deneg/core/templates/deneg/user_form.html
+msgid "Username"
+msgstr "Логин"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Full name"
+msgstr "Имя и фамилия"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Role"
+msgstr "Роль"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Administrator"
+msgstr "Администратор"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "User"
+msgstr "Пользователь"
+
+#: src/deneg/core/views/users.py
+msgid "User added."
+msgstr "Пользователь добавлен."
+
+#: src/deneg/core/views/users.py
+msgid "User saved."
+msgstr "Изменения сохранены."
+
+#: src/deneg/core/forms/users.py
+msgid "Active account"
+msgstr "Активная учётная запись"
+
+#: src/deneg/core/forms/users.py
+msgid "You cannot deactivate your own account."
+msgstr "Нельзя отключить свою учётную запись."
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Inactive"
+msgstr "Неактивный"

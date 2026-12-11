@@ -1,5 +1,8 @@
 # deneg changelog
 
+### Unreleased
+* ++ Add user management for superusers.
+
 ### v0.2.0 [2026-12-11]
 * ++ Set up local network access over HTTPS with `install.sh --lan`.
 

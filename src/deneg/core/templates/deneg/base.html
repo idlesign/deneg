@@ -30,13 +30,26 @@
                 <nav class="order-last w-full min-[28rem]:order-none min-[28rem]:w-auto" aria-label="{% translate 'Main navigation' %}">
                     {% render_ledger_navigation %}
                 </nav>
-                <form class="ml-auto" method="post" action="{% url 'deneg:signout' %}">
-                    {% csrf_token %}
-                    {% translate "Sign out" as signout_label %}
-                    <button class="btn btn-ghost btn-sm btn-square" type="submit" title="{{ signout_label }}" aria-label="{{ signout_label }}">
-                        {% include "deneg/partials/icon.html" with icon="sign-out" %}
-                    </button>
-                </form>
+                <div class="ml-auto flex items-center gap-2">
+                    {% if user.is_superuser %}
+                        {% translate "Users" as users_label %}
+                        {% with current=request.resolver_match.url_name %}
+                            <a class="btn btn-ghost btn-sm btn-square
+                                      {% if current == 'users' or current == 'user_create' or current == 'user_edit' %}bg-accent text-accent-content{% endif %}"
+                               href="{% url 'deneg:users' %}" title="{{ users_label }}" aria-label="{{ users_label }}"
+                               {% if current == 'users' %}aria-current="page"{% endif %}>
+                                {% include "deneg/partials/icon.html" with icon="users" %}
+                            </a>
+                        {% endwith %}
+                    {% endif %}
+                    <form method="post" action="{% url 'deneg:signout' %}">
+                        {% csrf_token %}
+                        {% translate "Sign out" as signout_label %}
+                        <button class="btn btn-ghost btn-sm btn-square" type="submit" title="{{ signout_label }}" aria-label="{{ signout_label }}">
+                            {% include "deneg/partials/icon.html" with icon="sign-out" %}
+                        </button>
+                    </form>
+                </div>
             {% endif %}
         </div>
     </header>

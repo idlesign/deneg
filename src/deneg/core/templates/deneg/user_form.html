@@ -1,0 +1,23 @@
+{% extends "deneg/base.html" %}
+{% load i18n %}
+
+{% block title %}{% if profile %}{% translate "Edit user" %}{% else %}{% translate "Add user" %}{% endif %}{% endblock %}
+
+{% block content %}
+    <section class="mx-auto max-w-xl space-y-4 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+        <h1 class="text-xl font-semibold">
+            {% if profile %}{% translate "Edit user" %}{% else %}{% translate "Add user" %}{% endif %}
+        </h1>
+        {% if profile %}
+            <p class="text-sm text-base-content/65">{% translate "Username" %}: <strong>{{ profile.username }}</strong></p>
+        {% endif %}
+        <form method="post" class="space-y-3">
+            {% csrf_token %}
+            {{ form }}
+            <div class="flex flex-wrap gap-2">
+                <button class="btn btn-primary" type="submit">{% translate "Save" %}</button>
+                <a class="btn btn-ghost" href="{% url 'deneg:users' %}">{% translate "Cancel" %}</a>
+            </div>
+        </form>
+    </section>
+{% endblock %}

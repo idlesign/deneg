@@ -1,0 +1,51 @@
+{% extends "deneg/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Users" %}{% endblock %}
+
+{% block content %}
+    <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-xl font-semibold">{% translate "Users" %}</h1>
+            <a class="btn btn-primary" href="{% url 'deneg:user_create' %}">{% translate "Add user" %}</a>
+        </div>
+        <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">{% translate "Username" %}</th>
+                        <th scope="col">{% translate "Full name" %}</th>
+                        <th scope="col">{% translate "Role" %}</th>
+                        <th scope="col">{% translate "Status" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for member in members %}
+                        <tr class="hover:bg-base-200">
+                            <th scope="row">
+                                <a class="link link-hover font-medium" href="{% url 'deneg:user_edit' member.pk %}">
+                                    {{ member.username }}
+                                </a>
+                            </th>
+                            <td>{{ member.get_full_name|default:"—" }}</td>
+                            <td>
+                                {% if member.is_superuser %}
+                                    <span class="badge badge-sm badge-soft badge-success">{% translate "Administrator" %}</span>
+                                {% else %}
+                                    <span class="badge badge-sm badge-ghost">{% translate "User" %}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if member.is_active %}
+                                    <span class="badge badge-sm badge-soft badge-success">{% translate "Active" %}</span>
+                                {% else %}
+                                    <span class="badge badge-sm badge-ghost">{% translate "Inactive" %}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

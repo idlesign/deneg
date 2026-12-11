@@ -117,11 +117,14 @@ class LedgerComposer(Daisyui):
         forms.CheckboxInput: """<div class="flex items-center gap-2">{field}</div>""",
     }
 
-class LedgerForm(SiteformsMixin, forms.Form):
-    """Render bound ledger forms as submitted, including their validation feedback."""
+class LedgerFormMixin(SiteformsMixin):
+    """Render bound forms with the ledger layout and validation feedback."""
 
     Composer = LedgerComposer
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.is_submitted = self.is_bound
+
+class LedgerForm(LedgerFormMixin, forms.Form):
+    """Render a plain Django form in the ledger layout."""
