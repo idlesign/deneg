@@ -195,6 +195,7 @@ dependencies = [
     { name = "django-siteforms" },
     { name = "django-sitegate" },
     { name = "envbox" },
+    { name = "packaging" },
     { name = "psycopg", extra = ["binary"] },
     { name = "whitenoise" },
 ]
@@ -224,6 +225,7 @@ requires-dist = [
     { name = "django-siteforms", specifier = ">=1.4,<2" },
     { name = "django-sitegate", specifier = ">=1.5,<2" },
     { name = "envbox", specifier = ">=2.1,<3" },
+    { name = "packaging", specifier = ">=24,<27" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
     { name = "whitenoise", specifier = ">=6.12,<7" },
 ]

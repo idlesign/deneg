@@ -1,0 +1,14 @@
+[Unit]
+Description=Update Deneg from PyPI
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/deneg
+ExecStart=/opt/deneg/bin/deneg-install --web-update
+ExecStopPost=-/bin/sh -c 'echo "$$SERVICE_RESULT" > /opt/deneg/config/update-result'
+ExecStopPost=/usr/bin/rm -f /opt/deneg/state/update.request
+TimeoutStartSec=10min
+UMask=0022
+PrivateTmp=yes
+ProtectHome=yes
+NoNewPrivileges=yes

@@ -36,6 +36,8 @@ _tls_configured = bool(_environment.get("DENEG_TLS_CERT") or _environment.get("D
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = _tls_configured or not _loopback
 
 _storage_dir = Path(_require_env("DENEG_STORAGE_DIR")).expanduser().resolve()
+_update_root = _environment.get("DENEG_UPDATE_ROOT", "")
+DENEG_UPDATE_ROOT = Path(_update_root) if _update_root else None
 TIME_ZONE = _environment.get("DENEG_TIME_ZONE", "UTC")
 STATIC_ROOT = _storage_dir / "staticfiles"
 DATABASES = get_databases(_storage_dir, postgres_defaults={"PORT": "5432"})

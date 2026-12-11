@@ -1,0 +1,5 @@
+[Unit]
+Description=Watch for Deneg update requests
+
+[Path]
+PathExists=/opt/deneg/state/update.request

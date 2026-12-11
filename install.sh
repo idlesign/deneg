@@ -43,6 +43,13 @@ lan_host=
 certificate=
 private_key=
 port_override=
+web_update=0
+
+# Only the installed systemd unit uses this mode. Its request has no arguments.
+if [ "$#" -eq 1 ] && [ "$1" = "--web-update" ]; then
+    web_update=1
+    shift
+fi
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -93,11 +100,15 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 
-[ "$(id -u)" -ne 0 ] || fail "run without sudo; the installer asks for it when needed"
+if [ "$web_update" -eq 1 ]; then
+    [ "$(id -u)" -eq 0 ] || fail "--web-update requires root"
+else
+    [ "$(id -u)" -ne 0 ] || fail "run without sudo; the installer asks for it when needed"
+fi
 [ -d /run/systemd/system ] || fail "a systemd-based Linux installation is required"
 /usr/bin/python3 -I -c "import sys; sys.exit(sys.version_info < (3, 12))" || fail "system Python 3.12+ is required"
 
-for command_name in uv sudo; do
+for command_name in sudo flock; do
     command -v "$command_name" >/dev/null || fail "$command_name is required"
 done
 
@@ -110,6 +121,23 @@ runtime_dir=$bundle_dir/deneg
 bin_dir=$app_dir/bin
 unit=deneg.service
 unit_file=/etc/systemd/system/$unit
+
+if [ "$web_update" -eq 1 ]; then
+    uv_tool=$bin_dir/uv
+    [ -x "$uv_tool" ] && [ -f "$config_file" ] && [ -f "$unit_file" ] && [ -x "$runtime_dir/bin/deneg" ] ||
+        fail "the systemd installation is incomplete"
+else
+    uv_tool=$(command -v uv) || fail "uv is required"
+    uv_tool=$(readlink -f -- "$uv_tool")
+    sudo install -d -o root -g root -m 0755 "$app_dir" "$bundle_dir" "$bin_dir"
+fi
+
+exec 9< "$bundle_dir"
+flock -n 9 || fail "another installation or update is running"
+
+if [ "$web_update" -eq 1 ]; then
+    systemctl is-active --quiet "$unit" || fail "deneg is not running"
+fi
 
 listen_host=127.0.0.1
 listen_port=${port_override:-8000}
@@ -226,7 +254,7 @@ restore_installation() {
         # A failed migration can leave changes even if Django did not record its completion.
         sudo systemctl disable --now "$unit" || return 1
         printf "%s\n" "install.sh: Database migrations may have run. The old service is stopped and disabled." \
-            "Check the database against your backup before starting the previous version." >&2
+            "Check the database before starting the previous version." >&2
         return 1
     fi
 
@@ -267,7 +295,14 @@ if [ "$lan" -eq 1 ] && [ -z "$certificate" ]; then
     generated_tls=1
 fi
 
-uv venv --relocatable --python /usr/bin/python3 "$bundle/venv"
+pypi_requirement=deneg
+if [ "$web_update" -eq 1 ]; then
+    installed_version=$(run_deneg "$runtime_dir/bin/python" -I -c 'from importlib.metadata import version; print(version("deneg"))')
+    pypi_requirement="deneg>$installed_version"
+    export UV_NO_CACHE=1
+fi
+
+"$uv_tool" venv --no-config --relocatable --python /usr/bin/python3 "$bundle/venv"
 if [ "$from_github" -eq 1 ]; then
     command -v curl >/dev/null || fail "curl is required with --from-github"
     command -v msgfmt >/dev/null || fail "gettext (msgfmt) is required with --from-github"
@@ -282,44 +317,47 @@ if [ "$from_github" -eq 1 ]; then
         /usr/bin/python3 tools/build_ui.py
         messages=src/deneg/core/locale/ru/LC_MESSAGES/django
         msgfmt -o "$messages.mo" "$messages.po"
-        UV_PROJECT_ENVIRONMENT="$bundle/venv" uv sync --locked --python /usr/bin/python3 \
+        UV_PROJECT_ENVIRONMENT="$bundle/venv" "$uv_tool" sync --locked --python /usr/bin/python3 \
             --no-dev --no-editable --refresh-package deneg --link-mode copy
     )
-    unit_source=$source_dir/systemd/$unit
 else
-    uv pip install --no-config --default-index https://pypi.org/simple --python "$bundle/venv/bin/python" \
-        --only-binary deneg --refresh-package deneg --link-mode copy deneg \
-        || fail "could not install deneg from PyPI; use --from-github to install from source"
-
-    unit_source=$bundle/$unit
-    case "$0" in
-        install.sh|*/install.sh)
-            script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-            if [ -f "$script_dir/systemd/$unit" ]; then
-                unit_source=$script_dir/systemd/$unit
-            fi
-            ;;
-    esac
-
-    if [ ! -f "$unit_source" ]; then
-        command -v curl >/dev/null || fail "curl is required for installation without a checkout"
-        curl -fsSL --proto "=https" -o "$unit_source" "https://raw.githubusercontent.com/idlesign/deneg/HEAD/systemd/$unit"
+    if ! "$uv_tool" pip install --no-config --default-index https://pypi.org/simple --python "$bundle/venv/bin/python" \
+        --only-binary :all: --prerelease disallow --refresh-package deneg --link-mode copy "$pypi_requirement"; then
+        fail "could not install a matching deneg release from PyPI"
     fi
 fi
 
-[ -f "$unit_source" ] || fail "the systemd unit is missing"
 [ -x "$bundle/venv/bin/deneg" ] && [ -x "$bundle/venv/bin/deneg-bootstrap" ] || fail "the deneg commands are missing"
 
-if ! getent group deneg >/dev/null; then
-    sudo groupadd --system deneg
-fi
-if ! getent passwd deneg >/dev/null; then
-    sudo useradd --system --gid deneg --home-dir "$state_dir" --shell /usr/sbin/nologin deneg
-fi
+if [ "$web_update" -eq 0 ]; then
+    install_source=${source_dir:-}
+    if [ -z "$install_source" ]; then
+        case "$0" in
+            install.sh|*/install.sh)
+                install_source=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+                ;;
+        esac
+    fi
 
-sudo install -d -o root -g root -m 0755 "$app_dir" "$bundle_dir" "$bin_dir"
-sudo install -d -o root -g deneg -m 0750 "$config_dir"
-sudo install -d -o deneg -g deneg -m 0700 "$state_dir"
+    for asset in install.sh "systemd/$unit" systemd/deneg-update.service systemd/deneg-update.path; do
+        if [ -n "$install_source" ] && [ -f "$install_source/$asset" ]; then
+            cp -- "$install_source/$asset" "$bundle/${asset##*/}"
+        else
+            command -v curl >/dev/null || fail "curl is required for installation without a checkout"
+            curl -fsSL --proto "=https" -o "$bundle/${asset##*/}" "https://raw.githubusercontent.com/idlesign/deneg/HEAD/$asset"
+        fi
+    done
+
+    if ! getent group deneg >/dev/null; then
+        sudo groupadd --system deneg
+    fi
+    if ! getent passwd deneg >/dev/null; then
+        sudo useradd --system --gid deneg --home-dir "$state_dir" --shell /usr/sbin/nologin deneg
+    fi
+
+    sudo install -d -o root -g deneg -m 0750 "$config_dir"
+    sudo install -d -o deneg -g deneg -m 0700 "$state_dir"
+fi
 
 first_url=
 if ! sudo test -e "$config_file"; then
@@ -395,18 +433,24 @@ fi
 static_touched=1
 run_deneg "$candidate_bin/deneg" collectstatic --clear --noinput --verbosity 0
 
-for entrypoint in deneg deneg-bootstrap; do
-    sudo ln -sfnT -- "../bundle/deneg/bin/$entrypoint" "$bin_dir/$entrypoint"
-done
-
 if sudo test -e "$runtime_dir"; then
     sudo mv -T -- "$runtime_dir" "$staged_dir/previous"
 fi
 sudo mv -T -- "$staged_dir/deneg" "$runtime_dir"
 
-unit_touched=1
-sudo install -o root -g root -m 0644 "$unit_source" "$unit_file"
-sudo systemctl daemon-reload
+if [ "$web_update" -eq 0 ]; then
+    for entrypoint in deneg deneg-bootstrap; do
+        sudo ln -sfnT -- "../bundle/deneg/bin/$entrypoint" "$bin_dir/$entrypoint"
+    done
+    if [ "$uv_tool" != "$bin_dir/uv" ]; then
+        sudo install -o root -g root -m 0755 "$uv_tool" "$bin_dir/uv"
+    fi
+    sudo install -o root -g root -m 0755 "$bundle/install.sh" "$bin_dir/deneg-install"
+    sudo install -o root -g root -m 0644 "$bundle/deneg-update.service" "$bundle/deneg-update.path" /etc/systemd/system/
+    unit_touched=1
+    sudo install -o root -g root -m 0644 "$bundle/$unit" "$unit_file"
+    sudo systemctl daemon-reload
+fi
 
 if [ "$autostart" -eq 0 ]; then
     enablement_touched=1

@@ -1,6 +1,7 @@
 [Unit]
 Description=Deneg finance ledger
 After=network.target
+Wants=deneg-update.path
 ConditionPathExists=/opt/deneg/config/.env.production
 
 [Service]
@@ -9,6 +10,7 @@ User=deneg
 Group=deneg
 WorkingDirectory=/opt/deneg/config
 Environment=PYTHON_ENV=production
+Environment=DENEG_UPDATE_ROOT=/opt/deneg
 ExecStartPre=/opt/deneg/bin/deneg migrate --noinput
 ExecStartPre=/opt/deneg/bin/deneg collectstatic --noinput --verbosity 0
 ExecStart=/opt/deneg/bin/deneg serve

@@ -1,9 +1,10 @@
 {% extends "deneg/base.html" %}
-{% load deneg_tags i18n static %}
+{% load deneg_tags i18n %}
+{% load staticv from etc_misc %}
 
 {% block title %}{% translate "Operations" %}{% endblock %}
 {% block main_classes %}flex flex-col py-3{% endblock %}
-{% block ledger_scripts %}<script src="{% static 'deneg/operations.js' %}" defer></script>{% endblock %}
+{% block ledger_scripts %}<script src="{% staticv 'deneg/operations.js' %}" defer></script>{% endblock %}
 
 {% block content %}
     <div class="category-layout grid min-h-0 flex-1 items-start gap-4">

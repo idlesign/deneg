@@ -1,15 +1,16 @@
 {% extends "deneg/base.html" %}
-{% load i18n static %}
+{% load i18n %}
+{% load staticv from etc_misc %}
 
 {% block title %}{% translate "Summary" %}{% endblock %}
 
 {% block ledger_styles %}
-    <link rel="stylesheet" href="{% static 'deneg/frappe-charts.min.css' %}">
+    <link rel="stylesheet" href="{% staticv 'deneg/frappe-charts.min.css' %}">
 {% endblock %}
 
 {% block ledger_scripts %}
-    <script src="{% static 'deneg/frappe-charts.min.js' %}" defer></script>
-    <script src="{% static 'deneg/report_charts.js' %}" defer></script>
+    <script src="{% staticv 'deneg/frappe-charts.min.js' %}" defer></script>
+    <script src="{% staticv 'deneg/report_charts.js' %}" defer></script>
 {% endblock %}
 
 {% block content %}

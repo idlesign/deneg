@@ -2,7 +2,7 @@
 
 ## Linux with systemd
 
-Requires systemd, system Python 3.12+, [uv](https://docs.astral.sh/uv/), curl and sudo.
+Requires systemd, system Python 3.12+, [uv](https://docs.astral.sh/uv/), curl, flock and sudo.
 To install from GitHub, also install gettext and run as a regular user:
 
 ```bash
@@ -17,8 +17,15 @@ for everyday use. Open [localhost:8000](http://localhost:8000/) and sign in with
 - `--no-autostart` leaves the service stopped and disabled. To start it and enable autostart, run
   `sudo systemctl enable --now deneg.service`.
 
-To update, back up the database and rerun the installer. It keeps existing network settings
-even if `--port` or `--lan` is passed. The installer does not roll back database changes after a failed update.
+To update from the shell, rerun the installer. It keeps existing network settings even if
+`--port` or `--lan` is passed.
+
+To update from the browser, sign in as a superuser and use **Settings → Update**. The installer adds
+the update service automatically, including when rerun on an existing installation. Deneg
+keeps serving while the new version is being prepared and briefly stops to switch versions.
+After the restart, the page shows the result and the installed version.
+If an update fails, see `sudo journalctl -u deneg-update.service`. Database changes are not
+rolled back after a failed migration.
 
 ### Local network over HTTPS
 

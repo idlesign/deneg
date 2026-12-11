@@ -832,6 +832,55 @@ msgstr "Книги"
 msgid "No books yet."
 msgstr "Книг пока нет."
 
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Update"
+msgstr "Обновление"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Installed version:"
+msgstr "Установленная версия:"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Updating…"
+msgstr "Идёт обновление…"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+#, python-format
+msgid "Available version: %(update_available)s"
+msgstr "Доступна версия %(update_available)s"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "No updates available."
+msgstr "Обновлений нет"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Update complete."
+msgstr "Обновление завершено"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Update failed."
+msgstr "Не удалось обновить"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Install update"
+msgstr "Обновить"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Check for updates"
+msgstr "Проверить обновления"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Run install.sh to enable updates here."
+msgstr "Чтобы включить обновления, запустите install.sh."
+
+#: src/deneg/core/views/settings.py
+msgid "Could not check for updates."
+msgstr "Не удалось проверить обновления"
+
+#: src/deneg/core/views/settings.py
+msgid "Could not request an update."
+msgstr "Не удалось запустить обновление"
+
 #: src/deneg/core/forms/settings.py
 msgid "Book name"
 msgstr "Название книги"

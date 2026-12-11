@@ -166,7 +166,8 @@ def test_report_compares_the_chosen_period_with_a_collapsible_tree(
 
     assert complete.status_code == fragment.status_code == 200
     assert b"<footer" in complete.content and b"<footer" not in fragment.content
-    assert b"frappe-charts.min.css" in complete.content and b"frappe-charts.min.css" not in fragment.content
+    assert b"frappe-charts.min.css?v=" in complete.content and b"frappe-charts.min.css" not in fragment.content
+    assert b"report_charts.js?v=" in complete.content
     assert fragment.headers["HX-Replace-Url"] == f"{url_report}?{urlencode(filters)}"
     panel = _report_panel(parse_html(complete.content.decode()))
     assert parse_html(fragment.content.decode()) == panel

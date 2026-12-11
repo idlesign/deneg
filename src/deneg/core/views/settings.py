@@ -1,21 +1,93 @@
+from http.client import HTTPException
+
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.functional import cached_property
+from django.utils.functional import Promise, cached_property
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
+from ... import VERSION
 from ..forms.settings import BookNameForm, GnuCashImportForm
 from ..imports.ledger import GnuCashImporter
 from ..models import Book
+from ..services.updates import SystemUpdate, find_pypi_update
 from .base import SuperuserView
 
 class SettingsView(SuperuserView):
-    """List the books available for configuration."""
+    """List books and offer updates on managed installations."""
+
+    http_method_names = ["get", "head", "post"]
+    varies_on_htmx = True
+
+    @cached_property
+    def updater(self) -> SystemUpdate | None:
+        """Use the updater only when installed by install.sh."""
+        root = getattr(settings, "DENEG_UPDATE_ROOT", None)
+        return SystemUpdate(root) if root is not None and (root / "bin" / "deneg-install").is_file() else None
 
     def get(self, request: HttpRequest) -> HttpResponse:
-        return render(request, "deneg/settings.html", {"books": Book.objects.order_by("name", "pk")})
+        """Show the current version and update status."""
+        return self._render_page()
+
+    def post(self, request: HttpRequest) -> HttpResponse:
+        """Check PyPI or queue the fixed systemd update."""
+        updater = self.updater
+
+        if updater is None:
+            return HttpResponseBadRequest()
+
+        if updater.is_pending():
+            return self._render_page()
+
+        action = request.POST.get("action")
+
+        if action == "check-update":
+
+            try:
+                release = find_pypi_update()
+
+            except (OSError, ValueError, HTTPException):
+                return self._render_page(error=_("Could not check for updates."))
+
+            return self._render_page(release=release, checked=True)
+
+        if action == "update":
+
+            try:
+                updater.request_update()
+
+            except OSError:
+                return self._render_page(error=_("Could not request an update."))
+
+            return self._render_page() if self.is_partial() else redirect("deneg:settings")
+
+        return HttpResponseBadRequest()
+
+    def _render_page(self, *, release: str | None = None, checked: bool = False, error: str | Promise = "") -> HttpResponse:
+        updater = self.updater
+        context = {
+            "version": VERSION,
+            "can_update": updater is not None,
+            "update_pending": updater is not None and updater.is_pending(),
+            "update_result": updater.get_result() if updater is not None else "",
+            "update_available": release,
+            "update_checked": checked,
+            "update_error": error,
+        }
+
+        if self.is_partial():
+
+            if self.request.method == "GET" and context["update_result"] == "success" and not context["update_pending"]:
+                # The rest of the page and its assets still belong to the previous version.
+                return HttpResponse(headers={"HX-Refresh": "true"})
+
+            return render(self.request, "deneg/partials/settings_update.html", context)
+
+        context["books"] = Book.objects.order_by("name", "pk")
+        return render(self.request, "deneg/settings.html", context)
 
 class BookSettingsView(SuperuserView):
     """Rename a book or import a GnuCash file into it."""

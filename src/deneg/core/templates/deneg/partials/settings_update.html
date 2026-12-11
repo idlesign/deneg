@@ -1,0 +1,40 @@
+{% load i18n %}
+{% url "deneg:settings" as settings_url %}
+<section id="settings-update" class="space-y-3 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6"
+         {% if update_pending %}hx-get="{{ settings_url }}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+    <h2 class="text-base font-semibold">{% translate "Update" %}</h2>
+    <p class="text-sm">{% translate "Installed version:" %} {{ version }}</p>
+    <div class="flex flex-col items-start gap-4">
+        {% if update_pending %}
+            <p class="badge badge-soft badge-info" role="status">{% translate "Updating…" %}</p>
+            <button class="btn btn-primary btn-sm" type="button" disabled>{% translate "Install update" %}</button>
+        {% elif can_update %}
+            {% if update_error %}
+                <p class="badge badge-soft badge-error" role="alert">{{ update_error }}</p>
+            {% elif update_available %}
+                <p class="badge badge-soft badge-info" role="status">
+                    {% blocktranslate %}Available version: {{ update_available }}{% endblocktranslate %}
+                </p>
+            {% elif update_checked %}
+                <p class="badge badge-ghost" role="status">{% translate "No updates available." %}</p>
+            {% elif update_result == "success" %}
+                <p class="badge badge-soft badge-success" role="status">{% translate "Update complete." %}</p>
+            {% elif update_result %}
+                <p class="badge badge-soft badge-error" role="alert">{% translate "Update failed." %}</p>
+            {% endif %}
+            <form method="post" action="{{ settings_url }}" hx-post="{{ settings_url }}"
+                  hx-target="#settings-update" hx-swap="outerHTML" hx-disabled-elt="find button">
+                {% csrf_token %}
+                {% if update_available %}
+                    <input type="hidden" name="action" value="update">
+                    <button class="btn btn-primary btn-sm" type="submit">{% translate "Install update" %}</button>
+                {% else %}
+                    <input type="hidden" name="action" value="check-update">
+                    <button class="btn btn-outline btn-sm" type="submit">{% translate "Check for updates" %}</button>
+                {% endif %}
+            </form>
+        {% else %}
+            <p class="text-sm">{% translate "Run install.sh to enable updates here." %}</p>
+        {% endif %}
+    </div>
+</section>

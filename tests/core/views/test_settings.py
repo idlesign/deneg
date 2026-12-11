@@ -1,21 +1,27 @@
 from __future__ import annotations
 
 from gzip import compress
+from io import BytesIO
+from json import dumps
 from typing import TYPE_CHECKING
+from unittest.mock import Mock
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test.html import parse_html
 from django.urls import reverse
 
+from deneg import VERSION
 from deneg.core.models import Book
 
 from .support import Markup, get_csrf_fields
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from django.test import Client
+    from pytest import MonkeyPatch
     from pytest_djangoapp.fixtures.settings import SettingsProxy
 
     from deneg.core.models import Currency, User
@@ -31,6 +37,15 @@ def url_book_settings() -> Callable[[Book], str]:
 @pytest.fixture
 def settings_client(request_client: Callable[..., Client], user_create: Callable[..., User]) -> Client:
     return request_client(user=user_create(superuser=True), enforce_csrf_checks=True)
+
+@pytest.fixture
+def update_root(settings: SettingsProxy, tmp_path: Path) -> Path:
+    settings.DENEG_UPDATE_ROOT = tmp_path
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "state").mkdir()
+    (tmp_path / "config").mkdir()
+    (tmp_path / "bin" / "deneg-install").touch()
+    return tmp_path
 
 def test_settings_lists_books_and_shows_gear_next_to_users(
     settings_client: Client, book: Book, url_settings: str, url_book_settings: Callable[[Book], str],
@@ -51,6 +66,104 @@ def test_settings_lists_books_and_shows_gear_next_to_users(
         dict(link.attributes)["href"] for link in Markup.iter_elements(page, "a")
     }
 
+def test_settings_checks_for_the_newest_compatible_pypi_release(
+    settings_client: Client, url_settings: str, update_root: Path, monkeypatch: MonkeyPatch,
+) -> None:
+    wheel = "deneg-{}-py3-none-any.whl"
+    files = [
+        {"filename": wheel.format("1.2.0")},
+        {"filename": wheel.format("1.10.0"), "requires-python": ">=3.12"},
+        {"filename": wheel.format("2.0.0"), "requires-python": ">=4"},
+        {"filename": wheel.format("2.1.0rc1")},
+        {"filename": wheel.format("2.2.0"), "yanked": True},
+        {"filename": "deneg-2.3.0.tar.gz"},
+        {"filename": "deneg-2.4.0-cp311-cp311-win_amd64.whl"},
+    ]
+    fetch = Mock(return_value=BytesIO(dumps({"files": files}).encode()))
+    monkeypatch.setattr("deneg.core.services.updates.urlopen", fetch)
+
+    page = settings_client.get(url_settings)
+    fetch.assert_not_called()
+    response = settings_client.post(url_settings, {**get_csrf_fields(settings_client), "action": "check-update"})
+
+    assert page.status_code == response.status_code == 200
+    assert f"Installed version: {VERSION}".encode() in page.content
+    assert b"Available version: 1.10.0" in response.content
+    assert b'class="badge badge-soft badge-info"' in response.content
+    assert b"Install update" in response.content and b"PyPI" not in response.content
+    fetch.assert_called_once()
+    assert fetch.call_args.args[0].full_url == "https://pypi.org/simple/deneg/"
+    assert not (update_root / "state" / "update.request").exists()
+
+def test_settings_reports_when_pypi_is_unavailable(
+    settings_client: Client, url_settings: str, update_root: Path, monkeypatch: MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("deneg.core.services.updates.urlopen", Mock(side_effect=TimeoutError))
+    settings_client.get(url_settings)
+
+    response = settings_client.post(url_settings, {**get_csrf_fields(settings_client), "action": "check-update"})
+
+    assert response.status_code == 200
+    assert b"Could not check for updates." in response.content
+    assert b'class="badge badge-soft badge-error"' in response.content
+    assert b"Install update" not in response.content and b"PyPI" not in response.content
+    assert not (update_root / "state" / "update.request").exists()
+
+@pytest.mark.parametrize(("result", "label", "badge", "installed"), [
+    pytest.param("success", "Update complete.", "badge-success", "0.4.0", id="success"),
+    pytest.param("exit-code", "Update failed.", "badge-error", VERSION, id="failed"),
+])
+def test_settings_disables_a_queued_update_until_its_result(
+    settings_client: Client, url_settings: str, update_root: Path, monkeypatch: MonkeyPatch,
+    result: str, label: str, badge: str, installed: str,
+) -> None:
+    settings_client.get(url_settings)
+    marker = update_root / "state" / "update.request"
+    data = {"action": "update", "version": "2.0.0", "index": "https://example.invalid"}
+    headers = {"HX-Request": "true", "HX-Target": "settings-update"}
+
+    rejected = settings_client.post(url_settings, data)
+    assert rejected.status_code == 403
+    assert not marker.exists()
+
+    data.update(get_csrf_fields(settings_client))
+    queued = settings_client.post(url_settings, data, headers=headers)
+    initial = marker.stat()
+    duplicate = settings_client.post(url_settings, data, headers=headers)
+
+    assert queued.status_code == duplicate.status_code == 200
+
+    for pending in (queued, duplicate):
+        fragment = parse_html(pending.content.decode())
+        button, = Markup.iter_elements(fragment, "button")
+        assert Markup.get_text(button) == "Install update"
+        assert "disabled" in dict(button.attributes)
+        assert "Updating…" in fragment
+        assert b'hx-trigger="every 3s"' in pending.content
+
+    assert initial.st_mtime_ns == marker.stat().st_mtime_ns
+    assert marker.read_bytes() == b""
+
+    (update_root / "config" / "update-result").write_text(f"{result}\n", encoding="utf-8")
+    marker.unlink()
+    monkeypatch.setattr("deneg.core.views.settings.VERSION", installed)
+    completed = settings_client.get(url_settings, headers=headers)
+
+    if result == "success":
+        assert completed.headers["HX-Refresh"] == "true"
+        completed = settings_client.get(url_settings)
+
+    else:
+        assert "HX-Refresh" not in completed.headers
+
+    assert label.encode() in completed.content and badge.encode() in completed.content
+    assert f"Installed version: {installed}".encode() in completed.content
+    fragment = Markup.get_by_id(parse_html(completed.content.decode()), "section", "settings-update")
+    button, = Markup.iter_elements(fragment, "button")
+    assert Markup.get_text(button) == "Check for updates"
+    assert "disabled" not in dict(button.attributes)
+    assert b'hx-trigger="every 3s"' not in completed.content
+
 def test_staff_without_superuser_privileges_cannot_manage_books(
     request_client: Callable[..., Client], user: User, book: Book, url_categories: str,
     url_settings: str, url_book_settings: Callable[[Book], str],
@@ -62,6 +175,7 @@ def test_staff_without_superuser_privileges_cannot_manage_books(
 
     assert url_settings.encode() not in client.get(url_categories).content
     assert client.get(url_settings).status_code == 403
+    assert client.post(url_settings, {"action": "update"}).status_code == 403
     assert client.get(target).status_code == 403
     assert client.post(target, {"action": "rename", "name": "Changed"}).status_code == 403
     assert client.post(target, {"action": "import"}).status_code == 403

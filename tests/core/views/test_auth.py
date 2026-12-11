@@ -38,7 +38,7 @@ def test_home_opens_the_category_workspace(
 
     assert response.status_code == 302 and response.headers["Location"] == url_categories
 
-def test_signin_uses_the_same_icon_for_the_tab_and_header(
+def test_signin_uses_the_same_versioned_icon_for_the_tab_and_header(
     request_client: Callable[..., Client], url_signin: str, url_categories: str,
 ) -> None:
     page = parse_html(request_client().get(url_signin).content.decode())
@@ -50,7 +50,11 @@ def test_signin_uses_the_same_icon_for_the_tab_and_header(
     assert dict(home_link.attributes)["href"] == url_categories
     assert not Markup.get_text(home_link).strip()
     assert dict(icon.attributes)["alt"] == "deneg"
-    assert dict(favicon.attributes)["href"] == dict(icon.attributes)["src"] == static("deneg/icon.svg")
+    icon_url = dict(icon.attributes)["src"]
+    assert dict(favicon.attributes)["href"] == icon_url
+    target = urlsplit(icon_url)
+    assert target.path == static("deneg/icon.svg")
+    assert parse_qs(target.query).get("v")
 
 def test_signin_opens_the_category_workspace(
     request_client: Callable[..., Client], user: User, url_signin: str, url_categories: str, url_admin_user_create: str,

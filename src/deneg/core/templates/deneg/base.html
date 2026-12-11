@@ -1,4 +1,5 @@
-{% load deneg_tags i18n static %}
+{% load deneg_tags i18n %}
+{% load staticv from etc_misc %}
 {% get_current_language as current_language %}
 <!doctype html>
 <html lang="{{ current_language }}" data-theme="honey">
@@ -6,14 +7,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}{% translate "Operations" %}{% endblock %} · deneg</title>
-    <link rel="icon" type="image/svg+xml" href="{% static 'deneg/icon.svg' %}">
-    <link rel="stylesheet" href="{% static 'deneg/app.css' %}">
+    <link rel="icon" type="image/svg+xml" href="{% staticv 'deneg/icon.svg' %}">
+    <link rel="stylesheet" href="{% staticv 'deneg/app.css' %}">
     {% block ledger_styles %}{% endblock %}
-    <script src="{% static 'deneg/toasts.js' %}" defer></script>
+    <script src="{% staticv 'deneg/toasts.js' %}" defer></script>
     {% if user.is_authenticated %}
-        <script src="{% static 'deneg/htmx.min.js' %}" defer></script>
-        <script src="{% static 'deneg/interface.js' %}" defer></script>
-        <script src="{% static 'deneg/operation_editor.js' %}" defer></script>
+        <script src="{% staticv 'deneg/htmx.min.js' %}" defer></script>
+        <script src="{% staticv 'deneg/interface.js' %}" defer></script>
+        <script src="{% staticv 'deneg/operation_editor.js' %}" defer></script>
         {% block ledger_scripts %}{% endblock %}
     {% endif %}
 </head>
@@ -24,7 +25,7 @@
     <header class="border-b border-base-300 bg-base-100">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 sm:gap-x-4 sm:px-6">
             <a class="btn btn-ghost btn-sm btn-square" href="{% url 'deneg:categories' %}">
-                <img src="{% static 'deneg/icon.svg' %}" width="24" height="24" alt="deneg">
+                <img src="{% staticv 'deneg/icon.svg' %}" width="24" height="24" alt="deneg">
             </a>
             {% if user.is_authenticated %}
                 <nav class="order-last w-full min-[28rem]:order-none min-[28rem]:w-auto" aria-label="{% translate 'Main navigation' %}">
