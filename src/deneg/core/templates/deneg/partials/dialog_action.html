@@ -1,5 +1,5 @@
-<a class="btn btn-outline btn-sm {% if danger %}btn-error mr-auto{% else %}btn-square border-base-content/30{% endif %}"
+<a class="btn btn-outline btn-sm{% if icon %} btn-square{% endif %} {% if danger %}btn-error mr-auto{% else %}border-base-content/30{% endif %}"
    href="{{ href }}" hx-get="{{ href }}" hx-target="#action-dialog-content" hx-swap="innerHTML"
-   hx-sync="#action-dialog:replace"{% if icon %} title="{{ label }}" aria-label="{{ label }}"{% endif %}>
+   hx-sync="#action-dialog:replace"{% if icon %} aria-label="{{ label }}"{% if not hide_title %} title="{{ label }}"{% endif %}{% endif %}>
     {% if icon %}{% include "deneg/partials/icon.html" %}{% else %}{{ label }}{% endif %}
 </a>

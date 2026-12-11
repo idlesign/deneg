@@ -4,7 +4,7 @@
         {% translate "Delete operation" as delete_label %}
         {% url "deneg:operation_delete" editing.operation.pk as delete_url %}
         {% with query=return_to|urlencode:'' %}
-            {% include "deneg/partials/dialog_action.html" with href=delete_url|add:"?return_to="|add:query label=delete_label danger=True %}
+            {% include "deneg/partials/dialog_action.html" with href=delete_url|add:"?return_to="|add:query label=delete_label icon="delete" danger=True hide_title=True %}
         {% endwith %}
         <a class="btn btn-ghost btn-sm" href="{{ return_to }}" hx-get="{{ return_to }}" hx-target="#operation-panel" hx-swap="outerHTML">
             {% translate "Cancel" %}

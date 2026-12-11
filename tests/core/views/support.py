@@ -26,6 +26,11 @@ class Markup:
         return "".join(child if isinstance(child, str) else cls.get_text(child) for child in root.children)
 
     @classmethod
+    def get_operation_date_link(cls, row: Element) -> Element:
+        date_cell = next(cls.iter_elements(row, "td"))
+        return next(cls.iter_elements(date_cell, "a"))
+
+    @classmethod
     def get_operation_description(cls, row: Element) -> str:
         """Read the description control rather than decorative text in its row."""
         button = next(node for node in cls.iter_elements(row, "button") if "data-inline-description" in dict(node.attributes))

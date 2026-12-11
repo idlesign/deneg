@@ -3,16 +3,16 @@
 {% for row in rows %}
     {% url "deneg:operation_edit" row.operation.pk as edit_url %}
     {% url "deneg:operation_description" row.operation.pk as description_url %}
-    {% with operation_id=row.operation.pk|unlocalize return_query=return_to|urlencode:'' editable=row.operation.is_editable %}
-        <tr id="operation-{{ operation_id }}" class="group operation-row cursor-pointer touch-manipulation focus-visible:outline data-active:font-semibold data-active:text-primary"
-            tabindex="0" data-operation="{{ operation_id }}" data-edit-url="{{ edit_url }}?return_to={{ return_query }}"
-            data-description-url="{{ description_url }}"
-            title="{% if editable %}{% translate 'Double-click to edit operation' %}{% else %}{% translate 'Double-click to view operation' %}{% endif %}">
+    {% with operation_id=row.operation.pk|unlocalize return_query=return_to|urlencode:'' editable=row.operation.is_editable posted_date=row.operation.posted_on|date:"SHORT_DATE_FORMAT" %}
+        {% if editable %}{% translate "Edit operation" as edit_label %}{% else %}{% translate "View operation" as edit_label %}{% endif %}
+        <tr id="operation-{{ operation_id }}" class="group operation-row touch-manipulation focus-visible:outline data-active:font-semibold data-active:text-primary"
+            tabindex="0" data-operation="{{ operation_id }}" data-description-url="{{ description_url }}">
             <td class="relative ps-7 whitespace-nowrap" title="{% translate 'Created:' %} {{ row.operation.created_at|date:'SHORT_DATETIME_FORMAT' }}&#10;{% translate 'Modified:' %} {{ row.operation.updated_at|date:'SHORT_DATETIME_FORMAT' }}&#10;{% translate 'User:' %} {{ row.operation.created_by.get_username }}">
                 <span class="absolute start-2 top-1/2 hidden -translate-y-1/2 group-data-active:inline-flex">
                     {% include "deneg/partials/icon.html" with icon="edit" %}
                 </span>
-                {{ row.operation.posted_on|date:"SHORT_DATE_FORMAT" }}
+                <a class="link inline-flex min-h-6 items-center" href="{{ edit_url }}?return_to={{ return_query }}"
+                   data-operation-edit-link aria-label="{{ edit_label }}: {{ posted_date }}">{{ posted_date }}</a>
             </td>
             <td class="wrap-anywhere">
                 {% if editable %}
@@ -21,14 +21,12 @@
                 {% else %}
                     <span class="block min-h-5 whitespace-pre-wrap font-medium group-data-active:font-semibold">{{ row.operation.description }}</span>
                 {% endif %}
-                <noscript>
-                    <a class="link text-xs" href="{{ edit_url }}?return_to={{ return_query }}">
-                        {% if editable %}{% translate "Edit operation" %}{% else %}{% translate "View operation" %}{% endif %}
-                    </a>
-                </noscript>
                 {% if row.account or row.operation.is_transfer %}
                     <div class="text-xs text-base-content/45">
-                        {{ row.account.name }}{% if row.operation.is_transfer %} → {{ row.target_account.name }}{% endif %}
+                        {% include "deneg/partials/operation_account_link.html" with account=row.account %}
+                        {% if row.operation.is_transfer %}
+                            → {% include "deneg/partials/operation_account_link.html" with account=row.target_account %}
+                        {% endif %}
                     </div>
                 {% endif %}
                 {% if show_category %}

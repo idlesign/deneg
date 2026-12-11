@@ -239,6 +239,7 @@ def test_historical_operations_with_unavailable_choices_are_read_only(
 
     row = Markup.get_by_id(parse_html(listing.content.decode()), "tr", f"operation-{operation.pk}")
     assert "Historical operation" in row and not list(Markup.iter_elements(row, "button"))
+    assert dict(Markup.get_operation_date_link(row).attributes)["aria-label"].startswith("View operation: ")
 
     for response in (editor, submitted):
         assert response.status_code == 200
@@ -487,16 +488,19 @@ def test_delete_requires_confirmation_and_reverses_the_balance_change(
     endpoint = url_operation_delete(recorded_expense)
     payload = get_csrf_fields(ledger_client)
     editor = ledger_client.get(url_operation_edit(recorded_expense), headers=_EDITOR)
-    trigger = next(
-        dict(link.attributes) for link in Markup.iter_elements(parse_html(editor.content.decode()), "a")
-        if Markup.get_text(link).strip() == "Delete operation"
+    trigger_link = next(
+        link for link in Markup.iter_elements(parse_html(editor.content.decode()), "a")
+        if dict(link.attributes).get("aria-label") == "Delete operation"
     )
+    trigger = dict(trigger_link.attributes)
 
     confirmation = ledger_client.get(trigger["hx-get"], headers=_DIALOG)
     unconfirmed = ledger_client.post(endpoint, payload, headers=_DIALOG)
 
     assert urlsplit(trigger["href"]).path == endpoint
     assert trigger["hx-target"] == "#action-dialog-content" and trigger["hx-swap"] == "innerHTML"
+    assert "title" not in trigger and not Markup.get_text(trigger_link).strip()
+    assert list(Markup.iter_elements(trigger_link, "svg"))
     assert confirmation.status_code == unconfirmed.status_code == 200
     panel = Markup.get_by_id(parse_html(confirmation.content.decode()), "section", "dialog-operation-panel")
     assert dict(panel.attributes)["data-operation-mode"] == "delete"

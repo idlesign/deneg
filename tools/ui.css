@@ -81,6 +81,23 @@
   scroll-margin-block-start: calc(var(--operation-dock-height, 0px) + 1.5rem);
 }
 
+.operation-row:target {
+  background-color: var(--color-accent);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .operation-row:target {
+    animation: operation-target-pulse 1.2s ease-in-out 3;
+  }
+}
+
+@keyframes operation-target-pulse {
+  50% {
+    background-color: color-mix(in srgb, var(--color-primary) 24%, var(--color-base-100));
+  }
+}
+
 @media (height < 36rem) {
   .operation-dock > #operation-panel {
     max-height: 65dvh;
@@ -89,7 +106,7 @@
 }
 
 @media (hover: hover) {
-  .operation-row:not([data-active]):hover,
+  .operation-row:not([data-active], :target):hover,
   .report-row:hover {
     background-color: var(--color-base-200);
   }

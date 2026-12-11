@@ -188,7 +188,7 @@ def test_operation_edit_returns_to_the_same_page_of_the_category(
     assert "Total" not in total
     assert b"21 operations" not in second_page.content
     assert "Original bill" in row
-    assert f"data-edit-url=\"{edit_link}\"".encode() in second_page.content
+    assert dict(Markup.get_operation_date_link(row).attributes)["href"] == edit_link
     assert f"href=\"{return_to}\"".encode() in first_page.content
 
     response = ledger_client.post(edit_url, {
@@ -212,14 +212,17 @@ def test_category_link_opens_the_page_that_contains_the_anchored_operation(
     filters = {"description": "ticket", "page_size": "1"}
     listing = ledger_client.get(url_categories, {**filters, "page": 2})
     row, = _operation_rows(listing)
-    link = next(node for node in Markup.iter_elements(row, "a") if "data-operation-category" in dict(node.attributes))
+    link = next(node for node in Markup.iter_elements(row, "a") if Markup.get_text(node).strip() == "Food / Lunch")
     expected = url_category_branch(lunch, **filters, operation=anchor.pk)
 
     assert dict(link.attributes)["href"] == f"{expected}#operation-{anchor.pk}"
+    assert "title" not in dict(link.attributes)
     branch = ledger_client.get(expected)
     located, = _operation_rows(branch)
     assert dict(located.attributes)["id"] == f"operation-{anchor.pk}"
     assert "Old ticket" in located
+    account_link = next(node for node in Markup.iter_elements(located, "a") if Markup.get_text(node).strip() == "Bank")
+    assert dict(account_link.attributes)["href"] == url_category_branch(lunch, **filters, account=anchor.account_id)
     assert branch.content.index(b"aria-label=\"Previous\"") < branch.content.index(b"id=\"jump-page\"")
     results = Markup.get_by_id(parse_html(branch.content.decode()), "div", "category-results")
     pagination, = Markup.iter_elements(results, "nav")

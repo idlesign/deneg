@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
 from django.test.html import parse_html
+from django.utils.formats import date_format
 
 from deneg.core.forms.operations import TRANSFER_CHOICE
 from deneg.core.models import Currency, Operation
@@ -113,7 +114,7 @@ def test_amount_filter_uses_per_currency_precision(
     assert _descriptions(tolerant) == {ruble_entry.description, "Yen", "One more yen"}
     assert _descriptions(selected) == {"Yen"}
 
-def test_row_loads_the_top_editor_and_keeps_the_filters(
+def test_date_link_opens_the_editor_and_keeps_the_filters(
     ledger_client: Client, url_categories: str, url_operation_edit: Callable[[Operation], str],
     expense_factory: Callable[..., Operation], bank: Account, expense_category: Category,
 ) -> None:
@@ -128,10 +129,15 @@ def test_row_loads_the_top_editor_and_keeps_the_filters(
     menu_url = dict(menu_link.attributes)["href"]
     tbody = next(Markup.iter_elements(page, "tbody"))
     row, = Markup.iter_elements(tbody, "tr")
-    editor_url = dict(row.attributes)["data-edit-url"]
+    date_link = Markup.get_operation_date_link(row)
+    editor_url = dict(date_link.attributes)["href"]
+    displayed_date = date_format(selected.posted_on, "SHORT_DATE_FORMAT")
 
     assert _descriptions(filtered) == {selected.description}
     assert menu_url == url_categories
+    assert "title" not in dict(row.attributes)
+    assert Markup.get_text(date_link).strip() == displayed_date
+    assert dict(date_link.attributes)["aria-label"] == f"Edit operation: {displayed_date}"
     assert urlsplit(editor_url).path == url_operation_edit(selected)
     assert parse_qs(urlsplit(editor_url).query) == {"return_to": [filtered_url]}
 
@@ -162,8 +168,12 @@ def test_transfer_list_accepts_transfers_and_filters_by_either_account(
     }, headers=_HTMX)
 
     assert response.status_code == 200 and _descriptions(response) == {"Between accounts"}
-    outgoing = ledger_client.get(url_transfers, {"account": bank.pk})
-    incoming = ledger_client.get(url_transfers, {"account": reserve.pk})
+    page = parse_html(response.content.decode())
+    row, = Markup.iter_elements(next(Markup.iter_elements(page, "tbody")), "tr")
+    description_cell = list(Markup.iter_elements(row, "td"))[1]
+    outgoing_link, incoming_link = Markup.iter_elements(description_cell, "a")
+    outgoing = ledger_client.get(dict(outgoing_link.attributes)["href"])
+    incoming = ledger_client.get(dict(incoming_link.attributes)["href"])
 
     assert _descriptions(outgoing) == _descriptions(incoming) == {"Between accounts"}
     outgoing_total = next(Markup.iter_elements(parse_html(outgoing.content.decode()), "tfoot"))
@@ -181,14 +191,22 @@ def test_journal_shows_account_names_below_descriptions(
         posted_on=_POSTED_ON, description="To savings", amount_minor=5000,
     )
 
-    response = ledger_client.get(url_categories)
+    start = _POSTED_ON.isoformat()
+    response = ledger_client.get(url_categories, {"start": start, "page": 2})
     page = parse_html(response.content.decode())
 
-    for operation, account_label in ((expense, bank.name), (transfer, f"{bank.name} → {reserve.name}")):
+    for operation, accounts in ((expense, (bank,)), (transfer, (bank, reserve))):
         row = Markup.get_by_id(page, "tr", f"operation-{operation.pk}")
         description_cell = list(Markup.iter_elements(row, "td"))[1]
         account_line = next(Markup.iter_elements(description_cell, "div"))
-        assert Markup.get_text(account_line).strip() == account_label
+        separator = "".join(part for part in account_line.children if isinstance(part, str)).strip()
+        assert separator == ("→" if len(accounts) == 2 else "")
+
+        for account, link in zip(accounts, Markup.iter_elements(account_line, "a"), strict=True):
+            target = urlsplit(dict(link.attributes)["href"])
+            assert Markup.get_text(link).strip() == account.name
+            assert target.path == url_categories
+            assert parse_qs(target.query) == {"start": [start], "account": [str(account.pk)]}
 
 def test_inline_edit_changes_only_the_description_and_updates_the_search(
     ledger_client: Client, url_categories: str, expense_factory: Callable[..., Operation],
@@ -220,6 +238,6 @@ def test_blank_description_stays_blank_and_the_row_has_no_action_buttons(
     page = parse_html(response.content.decode())
     table = next(Markup.iter_elements(page, "tbody"))
     row, = Markup.iter_elements(table, "tr")
-    assert urlsplit(dict(row.attributes)["data-edit-url"]).path == url_operation_edit(operation)
+    assert urlsplit(dict(Markup.get_operation_date_link(row).attributes)["href"]).path == url_operation_edit(operation)
     assert all("btn" not in dict(link.attributes).get("class", "") for link in Markup.iter_elements(row, "a"))
     assert "Account" not in next(Markup.iter_elements(page, "thead"))

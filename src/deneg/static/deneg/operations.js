@@ -18,7 +18,6 @@
             window.addEventListener("resize", scheduleDock);
             new ResizeObserver(scheduleDock).observe(this.dock);
             workspace.addEventListener("click", (event) => this.onClick(event));
-            workspace.addEventListener("dblclick", (event) => this.onDoubleClick(event));
             workspace.addEventListener("keydown", (event) => {
                 if (event.target.matches("[data-operation]") && event.key === "Enter") {
                     event.preventDefault();
@@ -53,36 +52,22 @@
         onClick(event) {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
 
-            if (event.target.closest("[data-operation-category]") && event.detail > 0) {
+            const dateLink = event.target.closest("[data-operation-edit-link]");
+            if (dateLink) {
                 event.preventDefault();
+                if (event.detail < 2) this.loadEditor(dateLink.closest("[data-operation]"));
                 return;
             }
 
             const button = event.target.closest("[data-inline-description]");
-            if (!button) return;
-
-            window.clearTimeout(this.pendingClick);
-            if (event.detail === 0) this.editDescription(button);
-            else if (event.detail === 1) {
-                this.pendingClick = window.setTimeout(() => this.editDescription(button), 280);
-            }
-        }
-
-        onDoubleClick(event) {
-            const row = event.target.closest("[data-operation]");
-            if (!row || event.target.closest("form")) return;
-
-            window.clearTimeout(this.pendingClick);
-            event.preventDefault();
-            const category = event.target.closest("[data-operation-category]");
-            if (category) window.location.assign(category.href);
-            else this.loadEditor(row);
+            if (button) this.editDescription(button);
         }
 
         loadEditor(row) {
             const panel = document.querySelector("#operation-panel");
             if (!panel.querySelector(".htmx-request")) {
-                htmx.ajax("GET", row.dataset.editUrl, { target: panel, swap: "outerHTML" });
+                const link = row.querySelector("[data-operation-edit-link]");
+                htmx.ajax("GET", link.getAttribute("href"), { target: panel, swap: "outerHTML" });
             }
         }
 
