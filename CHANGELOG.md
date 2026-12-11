@@ -1,6 +1,6 @@
 # deneg changelog
 
-### Unreleased
+### v0.3.0 [2026-12-11]
 * ++ Add user management for superusers.
 
 ### v0.2.0 [2026-12-11]
