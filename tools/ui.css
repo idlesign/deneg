@@ -115,3 +115,35 @@
 #action-dialog [data-choice-list] {
   position: static;
 }
+
+.report-chart {
+  --report-chart-current: var(--color-primary);
+  --report-chart-previous: color-mix(in srgb, var(--color-primary) 55%, var(--color-base-100));
+  --charts-label-color: var(--color-base-content);
+  --charts-axis-line-color: color-mix(in srgb, var(--color-base-content) 12%, var(--color-base-100));
+  --charts-grid-dasharray: none;
+  --charts-tooltip-label: var(--color-base-content);
+  --charts-tooltip-value: var(--color-base-content);
+  --charts-tooltip-bg: var(--color-base-100);
+  --charts-tooltip-border: var(--color-base-300);
+}
+
+.report-chart .chart-container {
+  font-family: inherit;
+}
+
+.report-chart-swatch {
+  display: inline-block;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 2px;
+  background-color: var(--report-chart-current);
+}
+
+.report-chart-swatch-previous {
+  background-color: var(--report-chart-previous);
+}
+
+.report-chart-link {
+  cursor: pointer;
+}

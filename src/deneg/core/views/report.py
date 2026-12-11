@@ -18,6 +18,22 @@ class _ReportGroup:
     previous_total_minor: int | None
     rows: tuple[tuple[CategorySummaryRow, bool, int, range], ...]
 
+    @property
+    def chart_data(self) -> tuple[dict[str, str | int | None], ...]:
+        """Describe the visible categories once, keeping the report's totals."""
+        return tuple(
+            {
+                "id": str(row.category.pk),
+                "parent": str(row.category.parent_id) if row.category.parent_id is not None else None,
+                "name": row.category.name,
+                "amount": row.amount_minor,
+                "previous": row.previous_minor,
+                "own": row.own_minor,
+                "previous_own": row.previous_own_minor,
+            }
+            for row, own, _, _ in self.rows if not own
+        )
+
 class ReportView(LedgerView):
     """Show a collapsible category report for the active book and requested dates."""
 

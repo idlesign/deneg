@@ -8,6 +8,7 @@
     <title>{% block title %}{% translate "Operations" %}{% endblock %} · deneg</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'deneg/icon.svg' %}">
     <link rel="stylesheet" href="{% static 'deneg/app.css' %}">
+    {% block ledger_styles %}{% endblock %}
     <script src="{% static 'deneg/toasts.js' %}" defer></script>
     {% if user.is_authenticated %}
         <script src="{% static 'deneg/htmx.min.js' %}" defer></script>

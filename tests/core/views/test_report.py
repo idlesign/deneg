@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING
 from urllib.parse import urlencode
@@ -33,6 +34,13 @@ def _report_amounts(row: Element) -> tuple[str, ...]:
         for text in cell.children if isinstance(text, str)
     )
 
+def _report_charts(panel: Element) -> list[list[dict[str, str | int | None]]]:
+    return [
+        json.loads(Markup.get_text(script))
+        for script in Markup.iter_elements(panel, "script")
+        if dict(script.attributes).get("type") == "application/json"
+    ]
+
 @pytest.fixture
 def url_report() -> str:
     return reverse("deneg:report")
@@ -47,6 +55,20 @@ def turnover_recorder(book: Book, user: User, bank: Account) -> Callable[[Catego
         )
 
     return record
+
+@pytest.mark.parametrize(("language", "label"), (("en", "Statistics"), ("ru", "Статистика")))
+def test_statistics_section_uses_the_same_name_in_navigation_and_title(
+    ledger_client: Client, url_report: str, language: str, label: str,
+) -> None:
+    response = ledger_client.get(url_report, headers={"Accept-Language": language})
+
+    assert response.status_code == 200
+    page = parse_html(response.content.decode())
+    title, = Markup.iter_elements(page, "title")
+    heading, = Markup.iter_elements(page, "h1")
+    link, = (node for node in Markup.iter_elements(page, "a") if dict(node.attributes).get("href") == url_report)
+    assert Markup.get_text(title).strip() == f"{label} · deneg"
+    assert Markup.get_text(heading).strip() == Markup.get_text(link).strip() == label
 
 def test_report_defaults_to_thirty_days_inclusive(
     ledger_client: Client, url_report: str, turnover_recorder: Callable[[Category, date, int], Operation],
@@ -71,6 +93,9 @@ def test_report_defaults_to_thirty_days_inclusive(
     assert "Comparison period" not in panel
     assert "Same period last month" in panel
     assert "Same period last year" in panel
+    chart, = _report_charts(panel)
+    point, = chart
+    assert (point["amount"], point["previous"]) == (380, None)
 
 def test_report_shows_currency_only_in_each_block_heading(
     ledger_client: Client, url_report: str, book: Book, user: User, bank: Account, expense_category: Category,
@@ -100,7 +125,9 @@ def test_report_compares_the_chosen_period_with_a_collapsible_tree(
     ledger_client: Client, url_report: str, book: Book, expense_category: Category, income_category: Category,
     turnover_recorder: Callable[[Category, date, int], Operation], comparison: str, previous: date,
 ) -> None:
-    market = ChartOfAccounts.save_category(book=book, name="Market", kind=expense_category.kind, parent=expense_category)
+    market = ChartOfAccounts.save_category(
+        book=book, name="Market <local> & café", kind=expense_category.kind, parent=expense_category,
+    )
     transport = ChartOfAccounts.save_category(book=book, name="Transport", kind=expense_category.kind)
     turnover_recorder(expense_category, date(2025, 6, 2), 400)
     turnover_recorder(market, date(2025, 6, 3), 2200)
@@ -115,12 +142,22 @@ def test_report_compares_the_chosen_period_with_a_collapsible_tree(
 
     assert complete.status_code == fragment.status_code == 200
     assert b"<footer" in complete.content and b"<footer" not in fragment.content
+    assert b"frappe-charts.min.css" in complete.content and b"frappe-charts.min.css" not in fragment.content
     assert fragment.headers["HX-Replace-Url"] == f"{url_report}?{urlencode(filters)}"
     panel = _report_panel(parse_html(complete.content.decode()))
     assert parse_html(fragment.content.decode()) == panel
     tree = next(Markup.iter_elements(panel, "section"))
     assert tree.count("RUB") == 1
-    buttons = list(Markup.iter_elements(tree, "button"))
+    group_list = next(Markup.iter_elements(tree, "ul"))
+    income_group, expense_group, _ = [node for node in group_list.children if isinstance(node, Element)]
+
+    for group, label in ((income_group, "Income"), (expense_group, "Expenses")):
+        chart, table = [node for node in group.children if isinstance(node, Element)]
+        assert chart.name == "article" and "data-report-chart" in dict(chart.attributes)
+        assert Markup.get_text(next(Markup.iter_elements(chart, "h3"))) == label
+        assert table.name == "details" and label in next(Markup.iter_elements(table, "summary"))
+
+    buttons = [node for node in Markup.iter_elements(tree, "button") if "data-report-open" in dict(node.attributes)]
     assert all(not Markup.get_text(button).strip() and list(Markup.iter_elements(button, "svg")) for button in buttons)
     assert {
         (attrs["title"], attrs["aria-label"], attrs["data-report-open"])
@@ -129,6 +166,17 @@ def test_report_compares_the_chosen_period_with_a_collapsible_tree(
     assert [dict(node.attributes)["datetime"] for node in Markup.iter_elements(panel, "time")] == [
         "2025-06-02", "2025-06-03", previous.isoformat(), (previous + timedelta(days=1)).isoformat(),
     ]
+    income_points, expense_points = _report_charts(panel)
+    assert [(point["id"], point["amount"], point["previous"]) for point in income_points] == [
+        (str(income_category.pk), 5000, 0),
+    ]
+    assert [(point["id"], point["parent"], point["amount"], point["previous"]) for point in expense_points] == [
+        (str(expense_category.pk), None, 2600, 900),
+        (str(market.pk), str(expense_category.pk), 2200, 900),
+        (str(transport.pk), None, 0, 1300),
+    ]
+    parent, child, _ = expense_points
+    assert (parent["own"], parent["previous_own"], child["name"]) == (400, 0, market.name)
     branches = list(Markup.iter_elements(panel, "details"))
     assert len(branches) == 3 and all("open" in dict(node.attributes) for node in branches)
     food_branch, = [
@@ -249,6 +297,12 @@ def test_summary_filters_rows_by_current_category_totals_and_keeps_paths(
     assert lower_row in Markup.iter_elements(parent_row, "li")
     assert _report_amounts(next(Markup.iter_elements(upper_row, "div"))) == ("30.50", "90")
     assert _report_amounts(next(Markup.iter_elements(lower_row, "div"))) == ("20", "4")
+    chart, = _report_charts(panel)
+    assert [(point["id"], point["amount"], point["previous"]) for point in chart] == [
+        (str(expense_category.pk), 10100, 11900),
+        (str(upper.pk), 3050, 9000),
+        (str(lower.pk), 2000, 400),
+    ]
     profit, = [row for row in Markup.iter_elements(panel, "li") if "Profit" in row]
     assert _report_amounts(profit) == ("-101", "-119")
 

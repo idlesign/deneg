@@ -51,5 +51,20 @@
       "url": "https://raw.githubusercontent.com/bigskysoftware/htmx/v2.0.11/LICENSE",
       "sha256": "d3d2456f76414f2456104660ebd65aff1c04cd7966b942bdabd63f3cdb316a38"
     }
+  },
+  "frappe-charts": {
+    "version": "2.3.0",
+    "script": {
+      "url": "https://cdn.jsdelivr.net/npm/frappe-charts@2.3.0/dist/frappe-charts.umd.js",
+      "sha256": "8d490db2722f59e86bc8da22603c445c751f4d8c37eabdde4146a359fcceadcf"
+    },
+    "stylesheet": {
+      "url": "https://cdn.jsdelivr.net/npm/frappe-charts@2.3.0/dist/frappe-charts.min.css",
+      "sha256": "a2576205c45b42387a268e2dde1edff8c037ae98fab565c7c417d09ced698668"
+    },
+    "license": {
+      "url": "https://cdn.jsdelivr.net/npm/frappe-charts@2.3.0/LICENSE",
+      "sha256": "de239831b7e2d2e6e6ce61a232f6494d2e8d581b8cd5f7337950d4ce39172a69"
+    }
   }
 }

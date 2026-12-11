@@ -71,8 +71,11 @@ exclude = [
 artifacts = [
     "/src/deneg/core/locale/ru/LC_MESSAGES/django.mo",
     "/src/deneg/static/deneg/app.css",
+    "/src/deneg/static/deneg/frappe-charts.min.css",
+    "/src/deneg/static/deneg/frappe-charts.min.js",
     "/src/deneg/static/deneg/htmx.min.js",
     "/src/deneg/static/deneg/licenses/daisyui.txt",
+    "/src/deneg/static/deneg/licenses/frappe-charts.txt",
     "/src/deneg/static/deneg/licenses/htmx.txt",
     "/src/deneg/static/deneg/licenses/tailwindcss.txt",
 ]

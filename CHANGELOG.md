@@ -8,6 +8,7 @@
 * ++ Open and filter operations with one click and highlight linked journal rows.
 * ++ Save an edited operation as a new entry.
 * ++ Show account names below operation descriptions.
+* ++ Show interactive income and expense charts with period comparison in Statistics.
 * ++ Show status toasts and refresh the journal in place after editing.
 * ** Exclude reversals from reusable operation suggestions.
 * ** Explain when filters hide a newly added operation.

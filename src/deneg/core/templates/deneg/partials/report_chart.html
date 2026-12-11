@@ -1,0 +1,44 @@
+{% load i18n l10n %}
+{% translate "Selected period" as current_label %}
+{% translate "Comparison period" as previous_label %}
+<article class="report-chart border-b border-base-300 px-3 py-2 sm:px-4"
+         data-report-chart data-minor-digits="{{ currency.minor_digits|unlocalize }}"
+         data-current-label="{{ current_label }}" data-own-label="{% translate 'In this category' %}"
+         {% if compare %}data-previous-label="{{ previous_label }}"{% endif %} hidden>
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div class="flex min-h-7 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 class="text-sm font-semibold">{{ group.label }}</h3>
+            <button class="btn btn-ghost btn-xs" data-chart-back type="button" hidden>
+                <span aria-hidden="true">‹</span> {% translate "Back" %}
+            </button>
+            <span class="min-w-0 break-words text-xs text-base-content/70" data-chart-level aria-live="polite"></span>
+        </div>
+        {% if compare %}
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-base-content/70">
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="report-chart-swatch" aria-hidden="true"></span>
+                    {{ current_label }}
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="report-chart-swatch report-chart-swatch-previous" aria-hidden="true"></span>
+                    {{ previous_label }}
+                </span>
+            </div>
+        {% endif %}
+    </div>
+    {% if filter_form.amount_from.value or filter_form.amount_to.value %}
+        <p class="text-xs text-base-content/70">
+            {% translate "The amount filter hides categories without changing parent totals." %}
+        </p>
+    {% endif %}
+    <div class="min-w-0" data-chart-plot aria-hidden="true"></div>
+    <div class="sr-only flex flex-wrap gap-1 px-1 has-[:focus-visible]:not-sr-only" data-chart-choices></div>
+    {{ group.chart_data|json_script }}
+    <template data-chart-choice>
+        <button class="btn btn-ghost btn-xs h-auto min-h-6 max-w-full whitespace-normal text-primary"
+                type="button">
+            <span class="min-w-0 wrap-anywhere" data-chart-choice-name></span>
+            <span aria-hidden="true">›</span>
+        </button>
+    </template>
+</article>

@@ -389,8 +389,8 @@ msgstr "Редактировать категорию"
 
 #: src/deneg/core/templatetags/deneg_tags.py src/deneg/core/templates/deneg/report.html:4
 #: src/deneg/core/templates/deneg/report.html:7
-msgid "Summary"
-msgstr "Сводка"
+msgid "Statistics"
+msgstr "Статистика"
 
 #: src/deneg/core/templatetags/deneg_tags.py src/deneg/core/templates/deneg/accounts.html:4
 #: src/deneg/core/templates/deneg/accounts.html:9
@@ -765,3 +765,15 @@ msgstr "Сумма «до» должна быть не меньше суммы �
 #: src/deneg/core/templates/deneg/partials/report_tree.html
 msgid "No categories in this amount range."
 msgstr "В этом диапазоне нет категорий."
+
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "In this category"
+msgstr "Напрямую"
+
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "The amount filter hides categories without changing parent totals."
+msgstr "Фильтр по сумме скрывает категории, не меняя итогов их родительских категорий."
+
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "Back"
+msgstr "Назад"

@@ -66,7 +66,7 @@ class UiAssetBuilder:
         return destination
 
     def build(self) -> None:
-        """Compile the stylesheet and publish the local script and licenses."""
+        """Compile the stylesheet and publish the local vendor assets."""
         system_key = self._get_platform_key()
         lock = json.loads((self.tools_dir / "ui-assets.lock.json").read_text(encoding="utf-8"))
         self.cache_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -76,10 +76,14 @@ class UiAssetBuilder:
         for filename, asset in lock["daisyui"]["plugins"].items():
             self._get_asset(filename, asset)
 
-        htmx = self._get_asset("htmx.min.js", lock["htmx"]["script"])
+        scripts = [
+            self._get_asset(f"{library}.min.js", lock[library]["script"])
+            for library in ("htmx", "frappe-charts")
+        ]
+        frappe_css = self._get_asset("frappe-charts.min.css", lock["frappe-charts"]["stylesheet"])
         licenses = {
             library: self._get_asset(f"{library}-license.txt", lock[library]["license"])
-            for library in ("tailwindcss", "daisyui", "htmx")
+            for library in ("tailwindcss", "daisyui", "htmx", "frappe-charts")
         }
 
         with TemporaryDirectory(dir=self.cache_dir) as temp_dir:
@@ -91,7 +95,11 @@ class UiAssetBuilder:
             css.write_bytes(css.read_bytes().rstrip(b"\n") + b"\n")
             css.replace(self.static_dir / css.name)
 
-        shutil.copyfile(htmx, self.static_dir / htmx.name)
+        for script in scripts:
+            shutil.copyfile(script, self.static_dir / script.name)
+
+        (self.static_dir / frappe_css.name).write_bytes(frappe_css.read_bytes().rstrip(b"\n") + b"\n")
+
         license_dir = self.static_dir / "licenses"
         license_dir.mkdir(exist_ok=True)
 

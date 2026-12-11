@@ -14,8 +14,8 @@
     </div>
     {% for report, groups in reports %}
         {% with currency=report.currency compare=summary.previous_start %}
-            <div class="rounded-box border border-base-300 bg-base-100">
-                <div class="report-row flex items-baseline gap-2 rounded-t-box border-b border-base-300 px-3 py-3 leading-tight sm:px-4">
+            <div class="space-y-2">
+                <div class="flex items-baseline gap-2 px-3 py-1 leading-tight sm:px-4">
                     <h2 class="min-w-0 flex-1 font-semibold">{{ currency.code }}</h2>
                     <p class="w-[29%] max-w-40 text-right text-xs">
                         <time datetime="{{ summary.start|date:'Y-m-d' }}">{{ summary.start|date:'SHORT_DATE_FORMAT' }}</time>
@@ -28,10 +28,11 @@
                         </p>
                     {% endif %}
                 </div>
-                <ul class="divide-y divide-base-300">
+                <ul class="space-y-4">
                     {% for group in groups %}
-                        <li>
+                        <li class="rounded-box border border-base-content/15 bg-base-100">
                             {% if group.rows %}
+                                {% include "deneg/partials/report_chart.html" %}
                                 <details open class="[&[open]>summary_svg]:rotate-90">
                                     <summary class="report-row flex cursor-pointer list-none items-baseline gap-2 px-3 py-3 font-semibold sm:px-4 [&::-webkit-details-marker]:hidden">
                                         {% include "deneg/partials/report_amount_row.html" with label=group.label current=group.total_minor previous=group.previous_total_minor disclosure=True %}
@@ -41,19 +42,19 @@
                                     </ul>
                                 </details>
                             {% else %}
-                                <div class="report-row flex items-baseline gap-2 px-3 py-3 font-semibold sm:px-4">
+                                <div class="report-row flex items-baseline gap-2 rounded-box px-3 py-3 font-semibold sm:px-4">
                                     {% include "deneg/partials/report_amount_row.html" with label=group.label current=group.total_minor previous=group.previous_total_minor %}
                                 </div>
                             {% endif %}
                         </li>
                     {% endfor %}
-                    <li class="report-row flex items-baseline gap-2 rounded-b-box bg-accent px-3 py-3 font-semibold text-accent-content sm:px-4">
+                    <li class="report-row flex items-baseline gap-2 rounded-box border border-base-content/15 bg-accent px-3 py-3 font-semibold text-accent-content sm:px-4">
                         {% translate "Profit" as net_label %}
                         {% include "deneg/partials/report_amount_row.html" with label=net_label current=report.totals.net_minor previous=report.previous_totals.net_minor %}
                     </li>
                 </ul>
                 {% if not report.rows %}
-                    <p class="px-3 py-3 text-sm sm:px-4">
+                    <p class="rounded-box border border-base-300 bg-base-100 px-3 py-3 text-sm sm:px-4">
                         {% if filter_form.amount_from.value or filter_form.amount_to.value %}
                             {% translate "No categories in this amount range." %}
                         {% else %}
