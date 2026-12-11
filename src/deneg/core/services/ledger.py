@@ -65,8 +65,9 @@ class ChartOfAccounts:
         parent: Category | None = None,
         category: Category | None = None,
         accepts_operations: bool | None = None,
+        user: User | None = None,
     ) -> Category:
-        """Add or rename a category without breaking its tree."""
+        """Save a category and its optional user link without breaking the tree."""
         require_book(book, for_update=True)
 
         if not isinstance(kind, int) or isinstance(kind, bool) or kind not in _CATEGORY_KINDS:
@@ -83,6 +84,7 @@ class ChartOfAccounts:
 
         stored.name = name.strip()
         stored.parent = parent
+        stored.user = user
 
         if accepts_operations is not None:
             stored.accepts_operations = accepts_operations

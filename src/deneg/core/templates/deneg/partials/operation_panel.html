@@ -40,7 +40,7 @@
                     </p>
                 {% endif %}
                 {% if read_only and row.category_path %}
-                    <p class="wrap-anywhere text-sm text-base-content/65">{{ row.category_path }}</p>
+                    <p class="wrap-anywhere text-sm text-base-content/65">{% category_label row.category user.pk row.category_path %}</p>
                 {% endif %}
             </div>
             <strong class="ml-auto rounded-field bg-accent px-3 py-1 text-lg whitespace-nowrap text-accent-content tabular-nums">

@@ -1,4 +1,4 @@
-{% load i18n l10n %}
+{% load deneg_tags i18n l10n %}
 {% translate "Category tree" as tree_label %}
 {% translate "Add category" as add_label %}
 {% translate "Expand or collapse branch" as branch_label %}
@@ -60,10 +60,11 @@
                                 {% else %}
                                     <span class="w-6 shrink-0"></span>
                                 {% endif %}
+                                {% category_label node.category user.pk node.path as path_label %}
                                 <a href="{% url 'deneg:category_branch' node.category.pk %}{{ filters }}" data-tree-link
-                                   aria-label="{{ node.path }}" title="{{ node.path }}"
+                                   aria-label="{{ path_label }}" title="{{ path_label }}"
                                    class="min-w-0 flex-1 break-words rounded-field px-1.5 py-1 text-xs hover:bg-base-200{% if node.category.pk == selected.category.pk %} bg-accent font-medium text-accent-content{% endif %}"
-                                   {% if node.category.pk == selected.category.pk %}aria-current="page"{% endif %}>{{ node.category.name }}</a>
+                                   {% if node.category.pk == selected.category.pk %}aria-current="page"{% endif %}>{% category_label node.category user.pk %}</a>
                             </div>
                         </li>
                     {% endfor %}

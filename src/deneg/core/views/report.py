@@ -17,6 +17,7 @@ class _ReportGroup:
     total_minor: int
     previous_total_minor: int | None
     rows: tuple[tuple[CategorySummaryRow, bool, int, range], ...]
+    user_id: int
 
     @property
     def chart_data(self) -> tuple[dict[str, str | int | None], ...]:
@@ -25,7 +26,7 @@ class _ReportGroup:
             {
                 "id": str(row.category.pk),
                 "parent": str(row.category.parent_id) if row.category.parent_id is not None else None,
-                "name": row.category.name,
+                "name": row.category.get_display_name(self.user_id),
                 "amount": row.amount_minor,
                 "previous": row.previous_minor,
                 "own": row.own_minor,
@@ -102,18 +103,21 @@ class ReportView(LedgerView):
     def _get_report_groups(self, report: CurrencySummary) -> tuple[_ReportGroup, ...]:
         totals = report.totals
         previous = report.previous_totals
+        user_id = self.request.user.pk
         groups = (
             _ReportGroup(
                 label=_("Expenses"),
                 total_minor=totals.expense_minor,
                 previous_total_minor=previous.expense_minor if previous is not None else None,
                 rows=self._get_report_rows(report, Category.Kind.EXPENSE),
+                user_id=user_id,
             ),
             _ReportGroup(
                 label=_("Income"),
                 total_minor=totals.income_minor,
                 previous_total_minor=previous.income_minor if previous is not None else None,
                 rows=self._get_report_rows(report, Category.Kind.INCOME),
+                user_id=user_id,
             ),
         )
         return tuple(sorted(groups, key=lambda group: group.total_minor, reverse=True))

@@ -103,10 +103,35 @@ def test_branch_includes_descendants_and_can_be_filtered_in_place(
     filtered_row, = _operation_rows(filtered)
     assert "Home meal" in filtered_row
 
+def test_tree_marks_only_categories_linked_to_the_current_user(
+    ledger_client: Client, url_category_branch: Callable[..., str], book: Book, expense_category: Category, lunch: Category,
+    user: User, user_create: Callable[..., User],
+) -> None:
+    expense_category.user = user
+    expense_category.save(update_fields=["user"])
+    other = ChartOfAccounts.save_category(
+        book=book, name="Delivery", kind=expense_category.kind, parent=expense_category, user=user_create(),
+    )
+
+    response = ledger_client.get(url_category_branch(expense_category))
+
+    assert response.status_code == 200
+    page = parse_html(response.content.decode())
+    heading = Markup.get_by_id(page, "h2", "branch-heading")
+    assert Markup.get_text(heading).strip() == "Food ★"
+    tree = Markup.get_by_id(page, "nav", "category-tree")
+    links = {dict(link.attributes)["href"]: Markup.get_text(link).strip() for link in Markup.iter_elements(tree, "a")}
+    assert [links[url_category_branch(category)] for category in (expense_category, lunch, other)] == [
+        "Food ★", "Lunch", "Delivery",
+    ]
+
 def test_subcategory_form_opens_and_saves_in_a_dialog(
     ledger_client: Client, book: Book, expense_category: Category, url_category_create: str,
-    url_category_branch: Callable[..., str],
+    url_category_branch: Callable[..., str], user: User, user_create: Callable[..., User],
 ) -> None:
+    expense_category.user = user
+    expense_category.save(update_fields=["user"])
+    partner = user_create()
     headers = {"HX-Request": "true", "HX-Target": "action-dialog-content"}
     branch = ledger_client.get(url_category_branch(expense_category))
     tree = parse_html(branch.content.decode())
@@ -119,6 +144,7 @@ def test_subcategory_form_opens_and_saves_in_a_dialog(
     saved = ledger_client.post(endpoint, {
         "csrfmiddlewaretoken": ledger_client.cookies["csrftoken"].value,
         "name": "New branch", "kind": expense_category.kind, "parent": expense_category.pk,
+        "user": partner.pk,
         "accepts_operations": "on",
     }, headers=headers)
 
@@ -126,33 +152,48 @@ def test_subcategory_form_opens_and_saves_in_a_dialog(
     assert dict(add_link.attributes)["hx-target"] == "#action-dialog-content"
     assert b"id=\"dialog-heading\"" in form.content and b"<main " not in form.content
     assert b"data-filter-select" in form.content
-    acceptance = Markup.get_by_id(parse_html(form.content.decode()), "input", "id_accepts_operations")
+    form_page = parse_html(form.content.decode())
+    parent = Markup.get_by_id(form_page, "select", "id_parent")
+    assert "Food ★" in parent
+    acceptance = Markup.get_by_id(form_page, "input", "id_accepts_operations")
     assert dict(acceptance.attributes)["type"] == "checkbox" and "checked" in dict(acceptance.attributes)
     created = book.categories.get(name="New branch")
     assert created.parent == expense_category
+    assert created.user_id == partner.pk
     assert created.accepts_operations
     assert saved.headers["HX-Redirect"] == url_category_branch(created)
 
-def test_category_rename_and_disabling_keep_the_amount_and_assignments(
+def test_category_changes_keep_the_amount_and_assignments(
     ledger_client: Client, expense_category: Category, lunch: Category, expense_recorder: Callable[[Category, str], Operation],
-    url_category_edit: Callable[[Category], str], url_category_branch: Callable[..., str],
+    url_category_edit: Callable[[Category], str], url_category_branch: Callable[..., str], user: User,
 ) -> None:
+    lunch.user = user
+    lunch.save(update_fields=["user"])
     operation = expense_recorder(lunch, "Lunch receipt")
     before = (operation.account_id, operation.category_id, operation.amount_minor)
     body = {
         "csrfmiddlewaretoken": ledger_client.cookies["csrftoken"].value,
         "name": "Meals away",
         "parent": expense_category.pk,
+        "user": "",
     }
+    edit_url = url_category_edit(lunch)
 
-    response = ledger_client.post(url_category_edit(lunch), body, follow=True)
+    form = ledger_client.get(edit_url)
+    response = ledger_client.post(edit_url, body, follow=True)
 
+    assert form.status_code == 200
+    users = Markup.get_by_id(parse_html(form.content.decode()), "select", "id_user")
+    assert [
+        attrs["value"] for option in Markup.iter_elements(users, "option") if "selected" in (attrs := dict(option.attributes))
+    ] == [f"{user.pk}"]
     assert response.status_code == 200
     assert response.redirect_chain == [(url_category_branch(lunch), 302)]
     lunch.refresh_from_db()
     operation.refresh_from_db()
     assert lunch.name == "Meals away"
     assert lunch.parent_id == expense_category.pk
+    assert lunch.user_id is None
     assert not lunch.accepts_operations
     assert (operation.account_id, operation.category_id, operation.amount_minor) == before
     row, = _operation_rows(response)

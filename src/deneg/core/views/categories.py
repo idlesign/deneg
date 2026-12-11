@@ -372,7 +372,7 @@ class CategoryTreeView(OperationEditorView):
         )
 
 class CategoryDetailView(LedgerView):
-    """Create, rename, or reparent a category independently from its operations."""
+    """Edit a category and its user link independently from its operations."""
 
     http_method_names = ["get", "head", "post"]
     varies_on_htmx = True
@@ -396,7 +396,7 @@ class CategoryDetailView(LedgerView):
             category = self._get_category(category_id)
             initial = {
                 "name": category.name, "kind": category.kind, "parent": category.parent_id,
-                "accepts_operations": category.accepts_operations,
+                "user": category.user_id, "accepts_operations": category.accepts_operations,
             }
 
         elif parent_id := self.request.GET.get("parent"):
@@ -409,7 +409,7 @@ class CategoryDetailView(LedgerView):
 
             initial = {"kind": parent.kind, "parent": parent.pk}
 
-        form = CategoryForm(book=self.book, category=category, initial=initial, data=data)
+        form = CategoryForm(book=self.book, actor=self.request.user, category=category, initial=initial, data=data)
 
         if data is not None and form.is_valid():
             try:

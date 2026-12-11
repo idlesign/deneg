@@ -258,7 +258,8 @@ class OperationSuggestionsView(LedgerView):
         )
         tree = LedgerQueries.get_category_tree(book=self.book) if any(item.category for item in suggestions) else None
         choices = [
-            (suggestion, tree.get_path(suggestion.category) if tree is not None else "") for suggestion in suggestions
+            (suggestion, tree.get_path(suggestion.category, user_id=request.user.pk) if tree is not None else "")
+            for suggestion in suggestions
         ]
         return render(request, "deneg/partials/operation_suggestion.html", {
             "suggested_choices": choices, "selected_account": selected, "by_category": by_category,

@@ -76,7 +76,7 @@ class OperationForm(LedgerForm):
                 self._categories = {f"{node.category.pk}": node.category for node in nodes}
                 self.fields["category"].choices = [
                     ("", _("Choose a category")), (TRANSFER_CHOICE, _("Transfer")),
-                    *((f"{node.category.pk}", node.path) for node in nodes),
+                    *((f"{node.category.pk}", node.category.get_display_name(actor.pk, path=node.path)) for node in nodes),
                 ]
 
         if operation is None and opening_account is None:

@@ -91,14 +91,15 @@ class CategoryField(forms.ModelChoiceField):
 
     widget = CategorySelect
 
-    def set_book(self, book: Book) -> None:
-        """Limit the choices and their paths to this book."""
+    def set_book(self, book: Book, *, user_id: int) -> None:
+        """Limit the choices to the book and mark the user's categories."""
+        self.user_id = user_id
         self.tree = LedgerQueries.get_category_tree(book=book)
         self.queryset = book.categories.order_by("kind", "name", "pk")
 
     def label_from_instance(self, obj: Category) -> str:
         """Return the full category path when available."""
-        return self.tree.get_path(obj)
+        return self.tree.get_path(obj, user_id=self.user_id)
 
 class LedgerComposer(Daisyui):
     """Render ledger fields without duplicating buttons or their surrounding form."""

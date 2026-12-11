@@ -55,15 +55,17 @@ def test_admin_creates_and_renames_categories(
 ) -> None:
     admin_client.configure(app=Category._meta.app_label, model=Category)
     root, child = category_branch
+    administrator = admin_client.client.user
 
     added = admin_client.call_add({
-        "name": "Dining", "kind": Category.Kind.EXPENSE, "parent": root.pk, "accepts_operations": "on",
+        "name": "Dining", "kind": Category.Kind.EXPENSE, "parent": root.pk, "user": administrator.pk, "accepts_operations": "on",
     }, follow=False)
     changed = admin_client.call_change(root, data={"name": "Meals", "parent": ""}, follow=False)
 
     assert added.status_code == changed.status_code == 302
     dining = Category.objects.get(book_id=root.book_id, parent=root, name="Dining", kind=Category.Kind.EXPENSE)
     assert dining.accepts_operations
+    assert dining.user_id == administrator.pk
     root.refresh_from_db()
     child.refresh_from_db()
     assert root.name == "Meals"

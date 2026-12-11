@@ -86,7 +86,7 @@ class CategoryAdmin(HierarchicalModelAdmin):
 
     hierarchy = ScopedCategoryTree()
     form = AdminCategoryForm
-    fields = ("name", "kind", "parent", "accepts_operations")
+    fields = ("name", "kind", "parent", "user", "accepts_operations")
     list_display = ("name", "kind", "parent")
     search_fields = ("name",)
     list_select_related = ("parent",)
@@ -110,6 +110,7 @@ class CategoryAdmin(HierarchicalModelAdmin):
             parent=obj.parent,
             category=obj if change else None,
             accepts_operations=obj.accepts_operations,
+            user=obj.user,
         )
         obj.pk = saved.pk
         obj.refresh_from_db(using=saved._state.db)

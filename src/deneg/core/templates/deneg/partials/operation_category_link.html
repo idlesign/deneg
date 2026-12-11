@@ -1,7 +1,8 @@
-{% load i18n %}
+{% load deneg_tags %}
 {% if row.category %}
     {% url "deneg:category_branch" row.category.pk as branch_url %}
-    {% include "deneg/partials/operation_branch_anchor.html" with label=row.category_path %}
+    {% category_label row.category user.pk row.category_path as category_path %}
+    {% include "deneg/partials/operation_branch_anchor.html" with label=category_path %}
 {% elif row.operation.is_transfer %}
     {% url "deneg:transfers" as branch_url %}
     {% include "deneg/partials/operation_branch_anchor.html" with label=transfers_label %}

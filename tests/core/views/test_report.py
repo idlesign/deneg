@@ -117,6 +117,30 @@ def test_report_shows_currency_only_in_each_block_heading(
     assert [Markup.get_text(heading) for heading in Markup.iter_elements(panel, "h2")] == ["EUR", "RUB"]
     assert panel.count("EUR") == panel.count("RUB") == 1
 
+def test_summary_marks_only_categories_linked_to_the_current_user(
+    ledger_client: Client, url_report: str, book: Book, expense_category: Category, user: User,
+    user_create: Callable[..., User], turnover_recorder: Callable[[Category, date, int], Operation],
+) -> None:
+    own = ChartOfAccounts.save_category(book=book, name="Travel", kind=expense_category.kind, user=user)
+    other = ChartOfAccounts.save_category(
+        book=book, name="Tickets", kind=expense_category.kind, parent=own, user=user_create(),
+    )
+    day = date(2025, 6, 2)
+
+    for category in (own, other, expense_category):
+        turnover_recorder(category, day, 400)
+
+    response = ledger_client.get(url_report, {"start": day.isoformat(), "end": day.isoformat()}, headers={"HX-Request": "true"})
+
+    assert response.status_code == 200
+    panel = _report_panel(parse_html(response.content.decode()))
+    assert "Travel ★" in panel and "Tickets" in panel and "Food" in panel
+    assert "Tickets ★" not in panel and "Food ★" not in panel
+    chart, = _report_charts(panel)
+    assert {point["id"]: point["name"] for point in chart} == {
+        f"{own.pk}": "Travel ★", f"{other.pk}": "Tickets", f"{expense_category.pk}": "Food",
+    }
+
 @pytest.mark.parametrize(("comparison", "previous"), [
     pytest.param("year", date(2024, 6, 2), id="year"),
     pytest.param("month", date(2025, 5, 2), id="month"),

@@ -6,7 +6,7 @@ from django.utils.formats import number_format
 from django.utils.translation import gettext as _
 
 from ... import VERSION
-from ..models import Currency
+from ..models import Category, Currency
 from ..services.amounts import MoneyAmounts
 
 register = Library()
@@ -27,6 +27,11 @@ def render_ledger_navigation(context: Context) -> dict[str, list[tuple[str, str,
         for view_name, label, sections in routes
     ]
     return {"links": links}
+
+@register.simple_tag(name="category_label")
+def format_category_label(category: Category, user_id: int | None, path: str | None = None) -> str:
+    """Render a category label with the current user's star."""
+    return category.get_display_name(user_id, path=path)
 
 @register.filter("amount_number")
 def format_amount_number(value: int | None, currency: Currency | None) -> str:

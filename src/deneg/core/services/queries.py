@@ -74,14 +74,14 @@ class CategoryTree:
 
         return branch
 
-    def get_path(self, category: Category | None) -> str:
-        """Return the full path, or the category name if it is not in the snapshot."""
+    def get_path(self, category: Category | None, *, user_id: int | None = None) -> str:
+        """Return the path, with a star if the category is linked to the given user."""
 
         if category is None:
             return ""
 
         node = self.nodes.get(category.pk)
-        return node.path if node is not None else category.name
+        return category.get_display_name(user_id, path=node.path if node is not None else None)
 
 @dataclass(frozen=True, slots=True)
 class OperationDetails:

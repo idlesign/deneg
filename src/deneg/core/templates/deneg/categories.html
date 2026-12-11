@@ -1,5 +1,5 @@
 {% extends "deneg/base.html" %}
-{% load i18n static %}
+{% load deneg_tags i18n static %}
 
 {% block title %}{% translate "Operations" %}{% endblock %}
 {% block main_classes %}flex flex-col py-3{% endblock %}
@@ -14,7 +14,7 @@
             <section id="branch-operations" class="min-w-0 space-y-3" aria-labelledby="branch-heading">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 id="branch-heading" class="min-w-0 break-words text-base font-semibold">
-                        {% if selected %}{{ selected.path }}{% elif transfers %}{% translate "Transfers" %}{% else %}{% translate "All operations" %}{% endif %}
+                        {% if selected %}{% category_label selected.category user.pk selected.path %}{% elif transfers %}{% translate "Transfers" %}{% else %}{% translate "All operations" %}{% endif %}
                     </h2>
                     {% if selected %}
                         <div class="flex gap-1">

@@ -114,6 +114,8 @@ def test_suggests_each_category_with_its_reusable_descriptions(
     ledger_client: Client, url_operation_suggestions: str, book: Book, user: User, bank: Account, reserve: Account,
     expense_category: Category, income_category: Category, recorded_expense: Operation,
 ) -> None:
+    expense_category.user = user
+    expense_category.save(update_fields=["user"])
     coffee = "A grocery receipt and a coffee"
     refund = "A grocery receipt refund"
 
@@ -135,6 +137,7 @@ def test_suggests_each_category_with_its_reusable_descriptions(
     result = parse_html(response.content.decode())
     buttons = [dict(button.attributes) for button in Markup.iter_elements(result, "button")]
     assert "Categories" in result
+    assert "Food ★" in result
     assert [(button["data-category"], button["data-description"], button["data-amount"]) for button in buttons] == [
         (f"{expense_category.pk}", recorded_expense.description, "1"),
         (f"{expense_category.pk}", coffee, "1"),
@@ -185,13 +188,16 @@ def test_operation_places_category_after_amount_and_uses_searchable_choices(ledg
 def test_operation_forms_offer_only_active_accounts_and_categories_accepting_operations(
     ledger_client: Client, url_category_branch: Callable[..., str], url_operation_edit: Callable[[Operation], str],
     book: Book, bank: Account, reserve: Account, expense_category: Category, recorded_expense: Operation,
+    user: User, user_create: Callable[..., User],
 ) -> None:
     reserve.status = Account.Status.ARCHIVED
     reserve.save(update_fields=["status"])
+    expense_category.user = user_create()
+    expense_category.save(update_fields=["user"])
     parent = ChartOfAccounts.save_category(
         book=book, name="Expenses group", kind=expense_category.kind, accepts_operations=False,
     )
-    child = ChartOfAccounts.save_category(book=book, name="Groceries", kind=parent.kind, parent=parent)
+    child = ChartOfAccounts.save_category(book=book, name="Groceries", kind=parent.kind, parent=parent, user=user)
 
     workspace = ledger_client.get(url_category_branch(parent))
     editor = ledger_client.get(url_operation_edit(recorded_expense), headers=_EDITOR)
@@ -208,7 +214,8 @@ def test_operation_forms_offer_only_active_accounts_and_categories_accepting_ope
         }
         assert set(options["account"]) == set(options["target_account"]) == {"", f"{bank.pk}"}
         assert set(options["category"]) == {"", TRANSFER_CHOICE, f"{expense_category.pk}", f"{child.pk}"}
-        assert options["category"][f"{child.pk}"] == "Expenses group / Groceries"
+        assert options["category"][f"{child.pk}"] == "Expenses group / Groceries ★"
+        assert options["category"][f"{expense_category.pk}"] == "Food"
 
 @pytest.mark.parametrize("blocked_field", ["account", "target_account", "category"])
 def test_new_operation_rejects_unavailable_choices(
