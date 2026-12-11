@@ -49,14 +49,14 @@ def format_input_amount(value: int, currency: Currency) -> str:
     return MoneyAmounts.format_amount_minor(value, currency.minor_digits, grouped=False)
 
 @register.simple_tag(name="amount_delta")
-def format_amount_delta(previous: int, current: int, currency: Currency) -> str:
-    """Show a signed amount without the currency code and, where defined, a percentage."""
-    change = previous - current
+def format_amount_delta(current: int, previous: int, currency: Currency) -> str:
+    """Show the change from the comparison period."""
+    change = current - previous
     sign = "+" if change > 0 else ""
     difference = f"{sign}{format_amount_number(change, currency)}"
 
-    if current:
-        percent = round(Decimal(change * 100) / abs(current), 1).normalize()
+    if previous:
+        percent = round(Decimal(change * 100) / abs(previous), 1).normalize()
         percent_sign = sign if percent else ""
         difference += f" ({percent_sign}{number_format(percent or 0)}%)"
 

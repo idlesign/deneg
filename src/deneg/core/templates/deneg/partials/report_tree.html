@@ -17,16 +17,16 @@
             <div class="space-y-2">
                 <div class="flex items-baseline gap-2 px-3 py-1 leading-tight sm:px-4">
                     <h2 class="min-w-0 flex-1 font-semibold">{{ currency.code }}</h2>
-                    <p class="w-[29%] max-w-40 text-right text-xs">
-                        <time datetime="{{ summary.start|date:'Y-m-d' }}">{{ summary.start|date:'SHORT_DATE_FORMAT' }}</time>
-                        – <time datetime="{{ summary.end|date:'Y-m-d' }}">{{ summary.end|date:'SHORT_DATE_FORMAT' }}</time>
-                    </p>
                     {% if compare %}
-                        <p class="w-[29%] max-w-40 text-right text-xs">
+                        <p class="w-[29%] max-w-40 text-right text-xs text-base-content/70">
                             <time datetime="{{ summary.previous_start|date:'Y-m-d' }}">{{ summary.previous_start|date:'SHORT_DATE_FORMAT' }}</time>
                             – <time datetime="{{ summary.previous_end|date:'Y-m-d' }}">{{ summary.previous_end|date:'SHORT_DATE_FORMAT' }}</time>
                         </p>
                     {% endif %}
+                    <p class="w-[29%] max-w-40 text-right text-xs">
+                        <time datetime="{{ summary.start|date:'Y-m-d' }}">{{ summary.start|date:'SHORT_DATE_FORMAT' }}</time>
+                        – <time datetime="{{ summary.end|date:'Y-m-d' }}">{{ summary.end|date:'SHORT_DATE_FORMAT' }}</time>
+                    </p>
                 </div>
                 <ul class="space-y-4">
                     {% for group in groups %}

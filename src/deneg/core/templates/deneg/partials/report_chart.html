@@ -16,12 +16,12 @@
         {% if compare %}
             <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-base-content/70">
                 <span class="inline-flex items-center gap-1.5">
-                    <span class="report-chart-swatch" aria-hidden="true"></span>
-                    {{ current_label }}
-                </span>
-                <span class="inline-flex items-center gap-1.5">
                     <span class="report-chart-swatch report-chart-swatch-previous" aria-hidden="true"></span>
                     {{ previous_label }}
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="report-chart-swatch" aria-hidden="true"></span>
+                    {{ current_label }}
                 </span>
             </div>
         {% endif %}

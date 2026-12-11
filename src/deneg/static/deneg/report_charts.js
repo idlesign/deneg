@@ -14,7 +14,10 @@
             this.level = card.querySelector("[data-chart-level]");
             this.choices = card.querySelector("[data-chart-choices]");
             this.choiceTemplate = card.querySelector("[data-chart-choice]");
-            this.periods = [card.dataset.currentLabel, card.dataset.previousLabel].filter(Boolean);
+            this.periods = [
+                { name: card.dataset.previousLabel, field: "previous", color: "var(--report-chart-previous)" },
+                { name: card.dataset.currentLabel, field: "amount", color: "var(--report-chart-current)" },
+            ].filter(({ name }) => name);
             this.ownLabel = card.dataset.ownLabel;
             const minorDigits = Number(card.dataset.minorDigits);
             this.divisor = 10 ** minorDigits;
@@ -41,7 +44,28 @@
                 target.classList.toggle("report-chart-link", this.hasChildren(this.getPoint(target)));
             });
 
+            this.labelObserver = new MutationObserver((changes) => {
+                if (changes.some(({ addedNodes }) => Array.from(addedNodes).some((node) => node instanceof SVGElement))) {
+                    this.fitLabels();
+                }
+            });
+            this.labelObserver.observe(this.plot, { childList: true, subtree: true });
+
             this.render();
+        }
+
+        fitLabels() {
+            for (const label of this.plot.querySelectorAll(".dataset-bars .data-point-value")) {
+                const bar = label.previousElementSibling;
+                if (bar && label.getComputedTextLength() + 2 > bar.getBBox().width) {
+                    label.setAttribute("visibility", "hidden");
+                }
+            }
+        }
+
+        destroy() {
+            this.labelObserver.disconnect();
+            this.chart.destroy();
         }
 
         getPoint(target) {
@@ -77,9 +101,9 @@
 
             const data = {
                 labels: this.points.map((point) => this.hasChildren(point) ? `${point.name} ›` : point.name),
-                datasets: this.periods.map((name, period) => ({
+                datasets: this.periods.map(({ name, field }) => ({
                     name,
-                    values: this.points.map((point) => point[period ? "previous" : "amount"] / this.divisor),
+                    values: this.points.map((point) => point[field] / this.divisor),
                 })),
             };
 
@@ -90,9 +114,9 @@
                     type: "bar",
                     height: 190,
                     data,
-                    colors: ["var(--report-chart-current)", "var(--report-chart-previous)"],
+                    colors: this.periods.map(({ color }) => color),
                     axisOptions: { yAxisMode: "span", numberFormatter: this.formatAmount },
-                    barOptions: { radius: 2 },
+                    barOptions: { radius: 2, maxWidth: 64, gap: 8 },
                     tooltipOptions: {
                         formatTooltipX: (label, index) => this.points[index]?.name ?? label,
                         formatTooltipY: this.formatAmount,
@@ -130,7 +154,7 @@
     mountCharts(document);
     document.addEventListener("htmx:afterSettle", ({ target }) => mountCharts(target));
     document.addEventListener("htmx:beforeCleanupElement", ({ target }) => {
-        charts.get(target)?.chart.destroy();
+        charts.get(target)?.destroy();
         charts.delete(target);
     });
 })();

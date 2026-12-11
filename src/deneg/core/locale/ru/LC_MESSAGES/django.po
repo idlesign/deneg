@@ -584,8 +584,8 @@ msgid "Comparison period"
 msgstr "Период сравнения"
 
 #: src/deneg/core/templates/deneg/partials/report_amount_row.html:21
-msgid "Difference from the selected period"
-msgstr "Разница с выбранным периодом"
+msgid "Difference from the comparison period"
+msgstr "Разница с периодом сравнения"
 
 #: src/deneg/core/templates/deneg/partials/report_branch_rows.html:12
 msgid "<in category>"

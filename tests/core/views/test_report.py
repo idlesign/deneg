@@ -155,6 +155,11 @@ def test_report_compares_the_chosen_period_with_a_collapsible_tree(
         chart, table = [node for node in group.children if isinstance(node, Element)]
         assert chart.name == "article" and "data-report-chart" in dict(chart.attributes)
         assert Markup.get_text(next(Markup.iter_elements(chart, "h3"))) == label
+        legend = [
+            Markup.get_text(item).strip() for item in Markup.iter_elements(chart, "span")
+            if "inline-flex" in dict(item.attributes).get("class", "").split()
+        ]
+        assert legend == ["Comparison period", "Selected period"]
         assert table.name == "details" and label in next(Markup.iter_elements(table, "summary"))
 
     buttons = [node for node in Markup.iter_elements(tree, "button") if "data-report-open" in dict(node.attributes)]
@@ -164,7 +169,7 @@ def test_report_compares_the_chosen_period_with_a_collapsible_tree(
         for attrs in (dict(button.attributes) for button in buttons)
     } == {("Collapse all", "Collapse all", "false"), ("Expand all", "Expand all", "true")}
     assert [dict(node.attributes)["datetime"] for node in Markup.iter_elements(panel, "time")] == [
-        "2025-06-02", "2025-06-03", previous.isoformat(), (previous + timedelta(days=1)).isoformat(),
+        previous.isoformat(), (previous + timedelta(days=1)).isoformat(), "2025-06-02", "2025-06-03",
     ]
     income_points, expense_points = _report_charts(panel)
     assert [(point["id"], point["amount"], point["previous"]) for point in income_points] == [
@@ -183,21 +188,22 @@ def test_report_compares_the_chosen_period_with_a_collapsible_tree(
         node for node in branches if expense_category.name in next(Markup.iter_elements(node, "summary"))
     ]
     food_summary = next(Markup.iter_elements(food_branch, "summary"))
-    assert expense_category.name in food_summary and _report_amounts(food_summary) == ("26", "9")
-    assert "-17 (-65.4%)" in food_summary
+    assert expense_category.name in food_summary and _report_amounts(food_summary) == ("9", "26")
+    assert "+17 (+188.9%)" in food_summary
     assert market.name in food_branch and transport.name not in food_branch
     own_label = "<in category>"
     own_row, = [row for row in Markup.iter_elements(food_branch, "li") if own_label in row]
-    assert _report_amounts(own_row) == ("4", "0")
+    assert _report_amounts(own_row) == ("0", "4")
+    assert Markup.get_text(next(Markup.iter_elements(own_row, "small"))).strip() == "+4"
     assert next(Markup.iter_elements(food_branch, "li")) is own_row
     transport_row, = [
         row for row in Markup.iter_elements(tree, "li")
         if dict(row.attributes).get("data-report-category") == f"{transport.pk}"
     ]
     transport_delta, = Markup.iter_elements(transport_row, "small")
-    assert Markup.get_text(transport_delta).strip() == "+13"
+    assert Markup.get_text(transport_delta).strip() == "-13 (-100%)"
     profit, = [row for row in Markup.iter_elements(tree, "li") if "Profit" in row]
-    assert _report_amounts(profit) == ("24", "-22")
+    assert _report_amounts(profit) == ("-22", "24")
 
 def test_summary_filters_both_periods_without_losing_category_ancestry(
     ledger_client: Client, url_report: str, book: Book, expense_category: Category, income_category: Category,
@@ -242,8 +248,8 @@ def test_summary_filters_both_periods_without_losing_category_ancestry(
     assert rows_by_category[branch.pk] in Markup.iter_elements(rows_by_category[expense_category.pk], "li")
     assert rows_by_category[other_match.pk] in Markup.iter_elements(rows_by_category[other_parent.pk], "li")
     profit, = [row for row in Markup.iter_elements(tree, "li") if "Прибыль" in row]
-    assert _report_amounts(profit) == ("-14", "-12")
-    assert "+2 (+14,3%)" in profit
+    assert _report_amounts(profit) == ("-12", "-14")
+    assert "-2 (-16,7%)" in profit
 
 def test_summary_shows_no_results_for_an_unmatched_name(
     ledger_client: Client, url_report: str, expense_category: Category,
@@ -295,8 +301,8 @@ def test_summary_filters_rows_by_current_category_totals_and_keeps_paths(
     assert [category_id for category_id, _ in category_rows] == [expense_category.pk, upper.pk, lower.pk]
     parent_row, upper_row, lower_row = (row for _, row in category_rows)
     assert lower_row in Markup.iter_elements(parent_row, "li")
-    assert _report_amounts(next(Markup.iter_elements(upper_row, "div"))) == ("30.50", "90")
-    assert _report_amounts(next(Markup.iter_elements(lower_row, "div"))) == ("20", "4")
+    assert _report_amounts(next(Markup.iter_elements(upper_row, "div"))) == ("90", "30.50")
+    assert _report_amounts(next(Markup.iter_elements(lower_row, "div"))) == ("4", "20")
     chart, = _report_charts(panel)
     assert [(point["id"], point["amount"], point["previous"]) for point in chart] == [
         (str(expense_category.pk), 10100, 11900),
@@ -304,7 +310,7 @@ def test_summary_filters_rows_by_current_category_totals_and_keeps_paths(
         (str(lower.pk), 2000, 400),
     ]
     profit, = [row for row in Markup.iter_elements(panel, "li") if "Profit" in row]
-    assert _report_amounts(profit) == ("-101", "-119")
+    assert _report_amounts(profit) == ("-119", "-101")
 
 @pytest.mark.parametrize(
     ("bounds", "visible_amount"),

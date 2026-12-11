@@ -2,6 +2,7 @@
 
 ### Unreleased
 * ++ Add book settings and multi-currency GnuCash import in the browser.
+* ** Fix comparison period order and chart labels.
 
 ### v0.3.0 [2026-12-11]
 * ++ Add user management for superusers.

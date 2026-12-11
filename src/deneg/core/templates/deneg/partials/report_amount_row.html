@@ -13,14 +13,16 @@
     {% endif %}
     <span class="break-words">{{ label }}</span>
 </span>
-<span class="w-[29%] max-w-40 break-words text-right tabular-nums">
-    <span class="sr-only">{% translate "Selected period" %}:</span> {{ current|amount_number:currency }}
-</span>
 {% if compare %}
-    <span class="w-[29%] max-w-40 break-words text-right tabular-nums">
+    <span class="w-[29%] max-w-40 break-words text-right tabular-nums text-base-content/70">
         <span class="sr-only">{% translate "Comparison period" %}:</span> {{ previous|amount_number:currency }}
-        <small class="block text-xs font-normal text-base-content/70" title="{% translate 'Difference from the selected period' %}">
-            {% amount_delta previous current currency %}
-        </small>
     </span>
 {% endif %}
+<span class="w-[29%] max-w-40 break-words text-right tabular-nums">
+    <span class="sr-only">{% translate "Selected period" %}:</span> {{ current|amount_number:currency }}
+    {% if compare %}
+        <small class="block text-xs font-normal text-base-content/70" title="{% translate 'Difference from the comparison period' %}">
+            {% amount_delta current previous currency %}
+        </small>
+    {% endif %}
+</span>
