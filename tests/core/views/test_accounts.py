@@ -100,7 +100,7 @@ def test_accounts_show_status_and_keep_archived_balances(
     tbody, = Markup.iter_elements(accounts, "tbody")
     rows = Markup.iter_elements(tbody, "tr")
     assert [tuple(Markup.get_text(cell) for cell in Markup.iter_elements(row, "td")) for row in rows] == [
-        ("Bank", "Active", "123.45\u00a0RUB"), ("второй", "Archived", "6.78\u00a0EUR"), ("Новый", "Active", "0\u00a0RUB"),
+        ("Bank ★", "Active", "123.45\u00a0RUB"), ("второй", "Archived", "6.78\u00a0EUR"), ("Новый ★", "Active", "0\u00a0RUB"),
     ]
     assert _account_balances(response) == (
         {("Total", "123.45\u00a0RUB"), ("Total", "6.78\u00a0EUR")},
@@ -257,6 +257,8 @@ def test_superusers_stay_hidden_in_accounts_without_removing_existing_links(
 
     assert account_list.status_code == create_form.status_code == edit_form.status_code == 200
     assert administrator.username.encode() not in account_list.content
+    tbody = next(Markup.iter_elements(parse_html(account_list.content.decode()), "tbody"))
+    assert [Markup.get_text(link) for link in Markup.iter_elements(tbody, "a")] == ["Bank ★", "Legacy account ★"]
     assert _account_balances(account_list) == (
         {("Total", "55\u00a0RUB")}, {(user.username, "40\u00a0RUB"), ("Unassigned", "15\u00a0RUB")},
     )

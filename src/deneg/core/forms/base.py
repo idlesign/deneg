@@ -62,13 +62,14 @@ class AccountSelect(SearchableSelect):
         return option
 
 class MonetaryAccountField(forms.ModelChoiceField):
-    """Label monetary choices with their currency."""
+    """Label account choices with their currency and a star for the user's accounts."""
 
     widget = AccountSelect
 
     def label_from_instance(self, obj: Account) -> str:
-        """Display the account name and currency."""
-        return f"{obj.name} · {obj.currency_id}"
+        """Display the account name and currency, marking linked accounts."""
+        suffix = " ★" if getattr(obj, "linked_to_user", False) else ""
+        return f"{obj.name}{suffix} · {obj.currency_id}"
 
 class CategorySelect(SearchableSelect):
     """Identify the category type so the editor can narrow the options."""

@@ -19,7 +19,7 @@ def render_ledger_navigation(context: Context) -> dict[str, list[tuple[str, str,
     current_view = match.view_name if match else ""
     routes = (
         ("deneg:categories", _("Operations"), ("categories", "operations")),
-        ("deneg:report", _("Statistics"), ("report",)),
+        ("deneg:report", _("Summary"), ("report",)),
         ("deneg:accounts", _("Accounts"), ("accounts",)),
     )
     links = [

@@ -372,9 +372,9 @@ msgid "Edit category"
 msgstr "Редактировать категорию"
 
 #: src/deneg/core/templatetags/deneg_tags.py src/deneg/core/templates/deneg/report.html:4
-#: src/deneg/core/templates/deneg/report.html:7
-msgid "Statistics"
-msgstr "Статистика"
+#: src/deneg/core/templates/deneg/report.html:16
+msgid "Summary"
+msgstr "Сводка"
 
 #: src/deneg/core/templatetags/deneg_tags.py src/deneg/core/templates/deneg/accounts.html:4
 #: src/deneg/core/templates/deneg/accounts.html:9

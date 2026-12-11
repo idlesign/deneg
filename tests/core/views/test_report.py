@@ -56,8 +56,8 @@ def turnover_recorder(book: Book, user: User, bank: Account) -> Callable[[Catego
 
     return record
 
-@pytest.mark.parametrize(("language", "label"), (("en", "Statistics"), ("ru", "Статистика")))
-def test_statistics_section_uses_the_same_name_in_navigation_and_title(
+@pytest.mark.parametrize(("language", "label"), (("en", "Summary"), ("ru", "Сводка")))
+def test_summary_section_uses_the_same_name_in_navigation_and_title(
     ledger_client: Client, url_report: str, language: str, label: str,
 ) -> None:
     response = ledger_client.get(url_report, headers={"Accept-Language": language})

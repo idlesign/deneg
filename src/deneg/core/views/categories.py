@@ -171,7 +171,9 @@ class CategoryTreeView(OperationEditorView):
         form_data.setdefault("tolerance", "0")
         form_data.setdefault("sort", OperationOrder.ADDED)
         form_data.setdefault("page_size", f"{OperationFilterForm.default_page_size}")
-        filter_form = OperationFilterForm(book=self.book, data=form_data if self.filter_query else None, auto_id="filter_%s")
+        filter_form = OperationFilterForm(
+            book=self.book, actor=self.request.user, data=form_data if self.filter_query else None, auto_id="filter_%s",
+        )
         category = selected.category if selected else None
         page_size = OperationFilterForm.default_page_size
         account = None
@@ -212,12 +214,14 @@ class CategoryTreeView(OperationEditorView):
             (currency, page_totals[currency.code], total)
             for currency, total in LedgerQueries.get_operation_totals(operations, account=account)
         ]
+        links = request.user.account_links.filter(account__book=self.book)
         return {
             "filter_form": selection.form,
             "selected": selected,
             "transfers": transfers,
             "show_category": selected is None and not transfers,
             "rows": rows,
+            "linked_account_ids": set(links.values_list("account_id", flat=True)) if rows else set(),
             "page": page,
             "page_range": paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1),
             "page_url": request.path,

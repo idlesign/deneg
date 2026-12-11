@@ -1,4 +1,4 @@
 {% if account %}
     {% querystring query account=account.pk as account_query %}
-    <a class="link-hover" href="{{ page_url }}{{ account_query }}">{{ account.name }}</a>
+    <a class="link-hover" href="{{ page_url }}{{ account_query }}">{{ account.name }}{% if account.pk in linked_account_ids %} ★{% endif %}</a>
 {% endif %}

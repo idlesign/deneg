@@ -5,9 +5,9 @@ from datetime import date
 from decimal import Decimal
 from itertools import chain
 
-from django.db.models import BigIntegerField, Case, F, Q, QuerySet, Sum, When, prefetch_related_objects
+from django.db.models import BigIntegerField, Case, Exists, F, OuterRef, Q, QuerySet, Sum, When, prefetch_related_objects
 
-from ..models import Account, Book, Category, Currency, Operation
+from ..models import Account, AccountUser, Book, Category, Currency, Operation, User
 from .amounts import MoneyAmounts
 
 _OPERATION_RELATIONS = ("created_by", "currency", "account", "target_account", "category")
@@ -101,6 +101,12 @@ class LedgerQueries:
     def get_book() -> Book:
         """Return the only configured book without concealing an ambiguous configuration."""
         return Book.objects.get()
+
+    @staticmethod
+    def annotate_account_links(accounts: QuerySet[Account], *, user: User) -> QuerySet[Account]:
+        """Mark the user's linked accounts without hiding any accounts."""
+        links = AccountUser.objects.filter(account_id=OuterRef("pk"), user_id=user.pk)
+        return accounts.annotate(linked_to_user=Exists(links))
 
     @staticmethod
     def _get_categories() -> QuerySet[Category]:

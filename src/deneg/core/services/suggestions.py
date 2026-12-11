@@ -4,9 +4,10 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from itertools import chain
 
-from django.db.models import Exists, OuterRef, Q, QuerySet
+from django.db.models import Q, QuerySet
 
-from ..models import Account, AccountUser, Book, Category, Operation, User
+from ..models import Account, Book, Category, Operation, User
+from .queries import LedgerQueries
 
 _WORD = re.compile(r"[^\W_]+")
 
@@ -24,13 +25,8 @@ class OperationSuggestions:
     @staticmethod
     def get_operation_accounts(*, book: Book, user: User) -> QuerySet[Account]:
         """List active accounts with linked ones first."""
-        links = AccountUser.objects.filter(account_id=OuterRef("pk"), user_id=user.pk)
-        return (
-            Account.objects.filter(book=book, status=Account.Status.ACTIVE)
-            .select_related("currency")
-            .annotate(linked_to_user=Exists(links))
-            .order_by("-linked_to_user", "name", "pk")
-        )
+        accounts = Account.objects.filter(book=book, status=Account.Status.ACTIVE).select_related("currency")
+        return LedgerQueries.annotate_account_links(accounts, user=user).order_by("-linked_to_user", "name", "pk")
 
     @staticmethod
     def _get_matching_operations(

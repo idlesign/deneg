@@ -183,9 +183,10 @@ class OperationFilterForm(LedgerForm):
         label=_("Rows per page"), min_value=1, max_value=100, required=False, initial=default_page_size,
     )
 
-    def __init__(self, *, book: Book, **kwargs: Any) -> None:
+    def __init__(self, *, book: Book, actor: User, **kwargs: Any) -> None:
         super().__init__(**kwargs)
-        self.fields["account"].queryset = book.accounts.select_related("currency").order_by("name", "pk")
+        accounts = book.accounts.select_related("currency").order_by("name", "pk")
+        self.fields["account"].queryset = LedgerQueries.annotate_account_links(accounts, user=actor)
 
     def clean(self) -> dict[str, Any]:
         """Validate the inclusive date range."""

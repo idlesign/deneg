@@ -68,6 +68,32 @@ def recorded_expense(book: Book, user: User, bank: Account, expense_category: Ca
         posted_on=_POSTED_ON, description="A grocery receipt", amount_minor=2530,
     )
 
+def test_account_pickers_mark_only_links_to_the_current_user(
+    ledger_client: Client, url_categories: str, user_create: Callable[..., User], book: Book, user: User,
+    rub: Currency, bank: Account,
+) -> None:
+    partner = user_create()
+    shared = ChartOfAccounts.save_account(book=book, name="Shared", currency=rub, users=[user, partner])
+    other = ChartOfAccounts.save_account(book=book, name="Other account", currency=rub, users=[partner])
+
+    response = ledger_client.get(url_categories, headers={"Accept-Language": "en"})
+
+    assert response.status_code == 200
+    page = parse_html(response.content.decode())
+    fields = {
+        attrs["id"]: {
+            dict(option.attributes)["value"]: Markup.get_text(option) for option in Markup.iter_elements(field, "option")
+        }
+        for field in Markup.iter_elements(page, "select")
+        if (attrs := dict(field.attributes)).get("name") in {"account", "target_account"}
+    }
+    assert set(fields) == {"id_account", "id_target_account", "filter_account"}
+
+    for options in fields.values():
+        assert options[f"{bank.pk}"] == "Bank ★ · RUB"
+        assert options[f"{shared.pk}"] == "Shared ★ · RUB"
+        assert options[f"{other.pk}"] == "Other account · RUB"
+
 def test_suggests_account_when_current_choice_is_a_default(
     ledger_client: Client, url_operation_suggestions: str, bank: Account, reserve: Account,
     expense_category: Category, recorded_expense: Operation,

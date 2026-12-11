@@ -2,6 +2,7 @@
 
 ### Unreleased
 * ++ Add book settings and multi-currency GnuCash import in the browser.
+* ++ Mark linked accounts with a star and rename Statistics to Summary.
 * ** Fix comparison period order and chart labels.
 
 ### v0.3.0 [2026-12-11]

@@ -24,7 +24,7 @@
                             <tr class="hover:bg-base-200">
                                 <td>
                                     <a class="link link-hover font-medium" href="{% url 'deneg:account_edit' account.pk %}">
-                                        {{ account.name }}
+                                        {{ account.name }}{% if account.linked_to_user %} ★{% endif %}
                                     </a>
                                 </td>
                                 <td>

@@ -63,6 +63,7 @@ LOGOUT_REDIRECT_URL = "deneg:signin"
 SITEGATE_SIGNUP_ENABLED = False
 LANGUAGE_CODE = "en"
 LANGUAGES = [("en", "English"), ("ru", "Русский")]
+LOCALE_PATHS = [PACKAGE_DIR / "core" / "locale"]
 USE_I18N = True
 USE_TZ = True
 STATIC_URL = "/static/"

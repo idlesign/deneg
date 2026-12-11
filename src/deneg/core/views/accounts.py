@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy as _
 from ..forms.accounts import AccountForm
 from ..models import User
 from ..services.ledger import ChartOfAccounts
+from ..services.queries import LedgerQueries
 from ..services.reports import LedgerReports
 from .base import LedgerView
 
@@ -18,8 +19,10 @@ class AccountListView(LedgerView):
 
     def get(self, request: HttpRequest) -> HttpResponse:
         """Render the accounts and totals from the same balances."""
+        balances = LedgerReports.get_accounts_with_balances(book=self.book)
         accounts = sorted(
-            LedgerReports.get_accounts_with_balances(book=self.book), key=lambda account: (account.name.casefold(), account.pk),
+            LedgerQueries.annotate_account_links(balances, user=request.user),
+            key=lambda account: (account.name.casefold(), account.pk),
         )
         return render(request, "deneg/accounts.html", {
             "accounts": accounts,

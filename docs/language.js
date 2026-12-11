@@ -13,7 +13,7 @@
     "deneg — веб-приложение для учёта доходов, расходов и переводов. Устанавливается на ваш компьютер или сервер.": "deneg is a web app for recording income, expenses, and transfers. It runs on your own computer or server.",
     "Операции": "Operations",
     "Счета": "Accounts",
-    "Статистика": "Statistics",
+    "Сводка": "Summary",
     "Последние операции": "Recent operations",
     "Пример журнала операций": "Example ledger",
     "Дата": "Date",

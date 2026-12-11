@@ -231,7 +231,7 @@ def test_category_link_opens_the_page_that_contains_the_anchored_operation(
     located, = _operation_rows(branch)
     assert dict(located.attributes)["id"] == f"operation-{anchor.pk}"
     assert "Old ticket" in located
-    account_link = next(node for node in Markup.iter_elements(located, "a") if Markup.get_text(node).strip() == "Bank")
+    account_link = next(node for node in Markup.iter_elements(located, "a") if Markup.get_text(node).strip() == "Bank ★")
     assert dict(account_link.attributes)["href"] == url_category_branch(lunch, **filters, account=anchor.account_id)
     assert branch.content.index(b"aria-label=\"Previous\"") < branch.content.index(b"id=\"jump-page\"")
     results = Markup.get_by_id(parse_html(branch.content.decode()), "div", "category-results")

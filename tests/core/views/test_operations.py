@@ -239,6 +239,7 @@ def test_transfer_list_accepts_transfers_and_filters_by_either_account(
     row, = Markup.iter_elements(next(Markup.iter_elements(page, "tbody")), "tr")
     description_cell = list(Markup.iter_elements(row, "td"))[1]
     outgoing_link, incoming_link = Markup.iter_elements(description_cell, "a")
+    assert (Markup.get_text(outgoing_link), Markup.get_text(incoming_link)) == ("Bank ★", "Reserve ★")
     outgoing = ledger_client.get(dict(outgoing_link.attributes)["href"])
     incoming = ledger_client.get(dict(incoming_link.attributes)["href"])
 
@@ -248,30 +249,40 @@ def test_transfer_list_accepts_transfers_and_filters_by_either_account(
     assert Markup.get_text(outgoing_total).strip() == "-50"
     assert Markup.get_text(incoming_total).strip() == "50"
 
-def test_journal_shows_account_names_below_descriptions(
+def test_journal_shows_account_names_below_descriptions_and_marks_linked_accounts(
     ledger_client: Client, url_categories: str, expense_factory: Callable[..., Operation],
-    book: Book, user: User, bank: Account, reserve: Account,
+    book: Book, user_create: Callable[..., User], bank: Account,
 ) -> None:
+    partner = user_create()
+    other = ChartOfAccounts.save_account(book=book, name="Other account", currency=bank.currency, users=[partner])
     expense = expense_factory("Train ticket")
-    transfer = Journal.create_operation(
-        book=book, actor=user, account=bank, target_account=reserve, kind=Operation.Kind.TRANSFER,
-        posted_on=_POSTED_ON, description="To savings", amount_minor=5000,
+    outgoing = Journal.create_operation(
+        book=book, actor=partner, account=bank, target_account=other, kind=Operation.Kind.TRANSFER,
+        posted_on=_POSTED_ON, description="Outgoing transfer", amount_minor=5000,
+    )
+    incoming = Journal.create_operation(
+        book=book, actor=partner, account=other, target_account=bank, kind=Operation.Kind.TRANSFER,
+        posted_on=_POSTED_ON, description="Incoming transfer", amount_minor=5000,
     )
 
     start = _POSTED_ON.isoformat()
     response = ledger_client.get(url_categories, {"start": start, "page": 2})
-    page = parse_html(response.content.decode())
 
-    for operation, accounts in ((expense, (bank,)), (transfer, (bank, reserve))):
+    assert response.status_code == 200
+    page = parse_html(response.content.decode())
+    linked = (bank, "Bank ★")
+    unrelated = (other, "Other account")
+
+    for operation, accounts in ((expense, (linked,)), (outgoing, (linked, unrelated)), (incoming, (unrelated, linked))):
         row = Markup.get_by_id(page, "tr", f"operation-{operation.pk}")
         description_cell = list(Markup.iter_elements(row, "td"))[1]
         account_line = next(Markup.iter_elements(description_cell, "div"))
         separator = "".join(part for part in account_line.children if isinstance(part, str)).strip()
         assert separator == ("→" if len(accounts) == 2 else "")
 
-        for account, link in zip(accounts, Markup.iter_elements(account_line, "a"), strict=True):
+        for (account, label), link in zip(accounts, Markup.iter_elements(account_line, "a"), strict=True):
             target = urlsplit(dict(link.attributes)["href"])
-            assert Markup.get_text(link).strip() == account.name
+            assert Markup.get_text(link).strip() == label
             assert target.path == url_categories
             assert parse_qs(target.query) == {"start": [start], "account": [str(account.pk)]}
 
