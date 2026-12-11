@@ -9,7 +9,8 @@ Usage: install.sh [--from-github] [--port PORT] [--no-autostart]
 
 Install or update deneg on Linux with systemd. The default source is PyPI.
 --from-github builds the current GitHub source instead and requires gettext.
-Run as a regular user with sudo access. First-time setup prompts for a ledger password.
+Run as a regular user with sudo access. First-time setup prompts for the admin password,
+then the regular user's username and password.
 The default port is 8000 on loopback or 8443 with --lan. Use --port to override it.
 --lan serves HTTPS on all IPv4 interfaces. It detects local IPv4 addresses if HOST is omitted.
 It generates a local CA and server certificate with OpenSSL 3 unless both TLS files are supplied.
@@ -76,10 +77,8 @@ while [ "$#" -gt 0 ]; do
                     case "${2-}" in
                         ""|-*) fail "supply both CERTIFICATE and PRIVATE_KEY with --lan HOST" ;;
                     esac
-                    [ -f "$1" ] && [ -r "$1" ] || fail "certificate is not readable"
-                    [ -f "$2" ] && [ -r "$2" ] || fail "private key is not readable"
-                    certificate=$(readlink -f -- "$1")
-                    private_key=$(readlink -f -- "$2")
+                    certificate=$1
+                    private_key=$2
                     shift 2
                     ;;
             esac
@@ -127,8 +126,9 @@ fi
 
 if sudo test -e "$config_file"; then
     if [ "$lan" -eq 1 ] || [ -n "$port_override" ]; then
-        fail "configuration already exists; edit $config_file to change network settings"
+        printf "Keeping %s; --lan and --port only apply to new configurations.\n" "$config_file" >&2
     fi
+    lan=0
 elif [ "$autostart" -eq 1 ]; then
     if ! /usr/bin/python3 -I - "$listen_host" "$listen_port" <<"PY"
 import socket
@@ -152,6 +152,11 @@ PY
 fi
 
 if [ "$lan" -eq 1 ]; then
+    if [ -n "$certificate" ]; then
+        [ -f "$certificate" ] && [ -r "$certificate" ] || fail "certificate is not readable"
+        [ -f "$private_key" ] && [ -r "$private_key" ] || fail "private key is not readable"
+    fi
+
     if [ -n "$lan_host" ]; then
         lan_host=${lan_host%.}
         case "$lan_host" in
@@ -191,7 +196,7 @@ start_attempted=0
 schema_may_have_changed=0
 
 run_deneg() {
-    sudo --preserve-env=DENEG_INIT_PASSWORD -u deneg sh -eu -c '
+    sudo --preserve-env=DENEG_ADMIN_PASSWORD,DENEG_INIT_USERNAME,DENEG_INIT_PASSWORD -u deneg sh -eu -c '
         cd "$1"
         shift
         umask 077
@@ -351,7 +356,7 @@ sudo chmod 0755 "$staged_dir"
 sudo cp -a --no-preserve=ownership -- "$bundle/venv" "$staged_dir/deneg"
 
 start_service=$autostart
-if sudo test -e "$unit_file"; then
+if sudo test -e "$unit_file" && sudo test -x "$runtime_dir/bin/deneg"; then
     updating=1
     sudo cp -a -- "$unit_file" "$staged_dir/previous.service"
     run_deneg "$candidate_bin/deneg" check
@@ -376,7 +381,7 @@ if sudo test -e "$unit_file"; then
             ;;
     esac
 else
-    # When piped to sh, stdin carries the installer, not the password prompt.
+    # When piped to sh, stdin carries the installer, not the setup prompts.
     prompt_input=/dev/null
     if [ -t 0 ]; then
         prompt_input=/dev/stdin

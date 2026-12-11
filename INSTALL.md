@@ -10,14 +10,15 @@ curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh | sh
 ```
 
 To install a PyPI release, use the installer from the matching Git tag without `--from-github`.
-Set a password for `user` and open [localhost:8000](http://localhost:8000/).
+Set the password for `admin` (the Django superuser), then choose a username and password
+for everyday use. Open [localhost:8000](http://localhost:8000/) and sign in with the regular account.
 
 - `--port PORT` sets the port on first install.
 - `--no-autostart` leaves the service stopped and disabled. To start it and enable autostart, run
   `sudo systemctl enable --now deneg.service`.
 
-To update, back up the database and rerun the installer without `--port` or `--lan`.
-The installer does not roll back database changes after a failed update.
+To update, back up the database and rerun the installer. It keeps existing network settings
+even if `--port` or `--lan` is passed. The installer does not roll back database changes after a failed update.
 
 ### Local network over HTTPS
 
@@ -49,8 +50,10 @@ deneg-bootstrap
 deneg serve
 ```
 
-Open [localhost:8000](http://localhost:8000/). Use `DENEG_INIT_PASSWORD` for noninteractive setup;
-do not save it in the runtime configuration.
+Open [localhost:8000](http://localhost:8000/). For noninteractive setup, pass
+`DENEG_ADMIN_PASSWORD`, `DENEG_INIT_USERNAME` and `DENEG_INIT_PASSWORD` in the environment.
+When running `deneg-bootstrap` directly, `--username` can replace `DENEG_INIT_USERNAME`.
+Do not save these passwords in the runtime configuration.
 
 ## Configuration
 

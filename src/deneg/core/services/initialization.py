@@ -9,14 +9,14 @@ from ..models import Book, Currency, User
 class LedgerInitialization:
     """Prepare the database and create first-use ledger records."""
 
-    def __init__(self, *, username: str, currency_code: str) -> None:
+    ADMIN_USERNAME = "admin"
+
+    def __init__(self, *, currency_code: str) -> None:
         currency_code = currency_code.strip()
 
         if len(currency_code) != 3 or not (currency_code.isalpha() and currency_code.isascii()):
             raise ValidationError("Use a three-letter currency code, for example RUB.")
 
-        self._user = User(username=User.normalize_username(username))
-        self._user.clean_fields(exclude=["password"])
         self._currency_code = currency_code.upper()
 
     @staticmethod
@@ -49,11 +49,42 @@ class LedgerInitialization:
 
         Currency.objects.get_or_create(code=self._currency_code)
 
-    def has_user(self) -> bool:
-        """Check whether the chosen username already exists."""
-        return User.objects.filter(username=self._user.username).exists()
+    def needs_admin(self) -> bool:
+        """Check whether the administrator needs to be created."""
+        admin = User.objects.filter(username=self.ADMIN_USERNAME).first()
 
-    def create_user(self, *, password: str) -> None:
-        """Validate the password and create a regular user."""
-        validate_password(password, self._user)
-        User.objects.create_user(username=self._user.username, password=password)
+        if admin is not None and not (admin.is_staff and admin.is_superuser):
+            raise ValidationError("The username admin already belongs to a non-administrator.")
+
+        return admin is None
+
+    def prepare_user(self, username: str) -> User:
+        """Return the existing regular user or validate their chosen username."""
+        username = User.normalize_username(username.strip())
+
+        if not username:
+            raise ValidationError("Enter a nonempty username for the regular user.")
+
+        if username.casefold() == self.ADMIN_USERNAME:
+            raise ValidationError("The username admin is reserved for the administrator.")
+
+        user = User(username=username)
+        user.clean_fields(exclude=["password"])
+        existing = User.objects.filter(username=username).first()
+
+        if existing is not None and (existing.is_staff or existing.is_superuser):
+            raise ValidationError("Choose a username for a regular user, not an administrator.")
+
+        return existing if existing is not None else user
+
+    @transaction.atomic
+    def create_users(self, *, admin_password: str | None, user: User, user_password: str | None) -> None:
+        """Create missing accounts together without changing existing credentials."""
+
+        if admin_password is not None:
+            validate_password(admin_password, User(username=self.ADMIN_USERNAME))
+            User.objects.create_superuser(username=self.ADMIN_USERNAME, password=admin_password)
+
+        if user_password is not None:
+            validate_password(user_password, user)
+            User.objects.create_user(username=user.username, password=user_password)

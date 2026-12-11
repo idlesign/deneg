@@ -13,53 +13,81 @@ from envbox import Environment
 from ...services.initialization import LedgerInitialization
 
 class Command(BaseCommand):
-    help = "Apply migrations and create the initial book, currency, and regular user."
+    help = "Apply migrations and create the initial book, currency, administrator, and regular user."
 
     def add_arguments(self, parser: ArgumentParser) -> None:
         """Choose the currency and initial regular user's username."""
-        parser.add_argument("--username", default="user", help="Username for the regular user. Defaults to user.")
+        parser.add_argument("--username", help="Username for the regular user. Prompt if not configured.")
         parser.add_argument(
             "--currency", default=settings.DEFAULT_CURRENCY, help="Currency code. Defaults to DENEG_DEFAULT_CURRENCY or RUB.",
         )
 
     @no_translations
     def handle(self, *args: Any, **options: Any) -> None:
-        """Initialize the ledger without changing an existing user's password or privileges."""
+        """Initialize the ledger without changing existing credentials or privileges."""
 
         try:
-            initialization = LedgerInitialization(username=options["username"], currency_code=options["currency"])
+            initialization = LedgerInitialization(currency_code=options["currency"])
             initialization.prepare_storage()
             call_command(
                 "migrate", interactive=False, verbosity=options["verbosity"], stdout=self.stdout, stderr=self.stderr,
             )
             initialization.ensure_defaults()
 
-            if initialization.has_user():
-                self.stdout.write("The user already exists and was left unchanged.")
-                return
+            admin_username = initialization.ADMIN_USERNAME
+            admin_password = None
 
-            initialization.create_user(password=self._read_password())
+            if initialization.needs_admin():
+                admin_password = self._read_password(admin_username, "DENEG_ADMIN_PASSWORD")
+
+            username = options["username"] or Environment().get("DENEG_INIT_USERNAME") or self._read_username()
+            user = initialization.prepare_user(username)
+            user_password = None
+
+            if user.pk is None:
+                user_password = self._read_password(user.username, "DENEG_INIT_PASSWORD")
+
+            initialization.create_users(admin_password=admin_password, user=user, user_password=user_password)
 
         except ValidationError as error:
             raise CommandError(" ".join(error.messages)) from None
 
-        self.stdout.write(self.style.SUCCESS("Regular user created."))
+        if admin_password is not None:
+            self.stdout.write(self.style.SUCCESS(f"Administrator {admin_username} created."))
+
+        if user_password is not None:
+            self.stdout.write(self.style.SUCCESS(f"Regular user {user.username} created."))
+
+        else:
+            self.stdout.write(f"Regular user {user.username} already exists and was left unchanged.")
 
     @staticmethod
-    def _read_password() -> str:
+    def _read_username() -> str:
+
+        if not sys.stdin.isatty():
+            raise CommandError("Set DENEG_INIT_USERNAME or pass --username for noninteractive setup.")
+
+        try:
+            return input("Username for the regular user: ")
+
+        except (EOFError, KeyboardInterrupt, OSError):
+            raise CommandError("Could not read the regular username.") from None
+
+    @staticmethod
+    def _read_password(username: str, variable: str) -> str:
         # Envbox loads runtime env files when the settings module is selected.
-        if password := Environment().get("DENEG_INIT_PASSWORD", ""):
+        if password := Environment().get(variable, ""):
             return password
 
         if not sys.stdin.isatty():
-            raise CommandError("Set DENEG_INIT_PASSWORD or run deneg-bootstrap in an interactive terminal.")
+            raise CommandError(f"Set {variable} or run deneg-bootstrap in an interactive terminal.")
 
         try:
 
             with catch_warnings():
                 simplefilter("error", GetPassWarning)
-                password = getpass("Password: ")
-                repeated = getpass("Repeat password: ")
+                password = getpass(f"Password for {username}: ")
+                repeated = getpass(f"Repeat password for {username}: ")
 
         except (EOFError, GetPassWarning, KeyboardInterrupt, OSError):
             raise CommandError("Could not securely read the password.") from None
