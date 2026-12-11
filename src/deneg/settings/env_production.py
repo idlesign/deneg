@@ -1,3 +1,4 @@
+from ipaddress import ip_address
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -25,9 +26,14 @@ ALLOWED_HOSTS = [host.strip() for host in _require_env("DENEG_ALLOWED_HOSTS").sp
 if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
     raise ImproperlyConfigured("DENEG_ALLOWED_HOSTS must name explicit hosts.")
 
-if _environment.get("DENEG_LOCAL_HTTP") == "1":
-    SESSION_COOKIE_SECURE = False
-    CSRF_COOKIE_SECURE = False
+try:
+    _loopback = ip_address(_environment.get("DENEG_HOST", "127.0.0.1")).is_loopback
+
+except ValueError:
+    _loopback = False
+
+_tls_configured = bool(_environment.get("DENEG_TLS_CERT") or _environment.get("DENEG_TLS_KEY"))
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = _tls_configured or not _loopback
 
 _storage_dir = Path(_require_env("DENEG_STORAGE_DIR")).expanduser().resolve()
 TIME_ZONE = _environment.get("DENEG_TIME_ZONE", "UTC")

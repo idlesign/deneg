@@ -5,13 +5,14 @@ umask 022
 usage() {
     cat <<"USAGE"
 Usage: install.sh [--from-github] [--port PORT] [--no-autostart]
-                  [--lan HOST CERTIFICATE PRIVATE_KEY]
+                  [--lan [HOST [CERTIFICATE PRIVATE_KEY]]]
 
 Install or update deneg on Linux with systemd. The default source is PyPI.
 --from-github builds the current GitHub source instead and requires gettext.
 Run as a regular user with sudo access. First-time setup prompts for a ledger password.
 The default port is 8000 on loopback or 8443 with --lan. Use --port to override it.
---lan serves HTTPS with a certificate trusted by your clients.
+--lan serves HTTPS on all IPv4 interfaces. It detects local IPv4 addresses if HOST is omitted.
+It generates a local CA and server certificate with OpenSSL 3 unless both TLS files are supplied.
 --no-autostart installs the service without enabling or starting it.
 USAGE
 }
@@ -21,9 +22,25 @@ fail() {
     exit 1
 }
 
+generate_lan_tls() (
+    umask 077
+    openssl req -new -x509 -config /dev/null -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 \
+        -noenc -sha256 -days 3650 -subj "/CN=Deneg LAN CA" \
+        -addext "basicConstraints=critical,CA:TRUE,pathlen:0" -addext "keyUsage=critical,keyCertSign,cRLSign" \
+        -addext "subjectKeyIdentifier=hash" -keyout "$bundle/tls-ca.key" -out "$bundle/tls-ca.crt" || exit 1
+    openssl req -new -x509 -config /dev/null -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 \
+        -noenc -sha256 -days 365 -subj "/CN=Deneg LAN" -CA "$bundle/tls-ca.crt" -CAkey "$bundle/tls-ca.key" \
+        -addext "basicConstraints=critical,CA:FALSE" -addext "keyUsage=critical,digitalSignature" \
+        -addext "extendedKeyUsage=serverAuth" -addext "subjectAltName=$lan_san" \
+        -keyout "$bundle/tls-key.pem" -out "$bundle/tls-cert.pem"
+)
+
 autostart=1
 from_github=0
+lan=0
 lan_host=
+certificate=
+private_key=
 port_override=
 
 while [ "$#" -gt 0 ]; do
@@ -46,16 +63,26 @@ while [ "$#" -gt 0 ]; do
             shift 2
             ;;
         --lan)
-            [ "$#" -ge 4 ] || fail "--lan requires HOST CERTIFICATE PRIVATE_KEY"
-            lan_host=$2
-            case "$lan_host" in
-                ""|.*|*[!a-zA-Z0-9.-]*) fail "use a hostname or IPv4 address for HOST" ;;
+            [ "$lan" -eq 0 ] || fail "--lan can only be used once"
+            lan=1
+            shift
+            case "${1-}" in
+                ""|-*) ;;
+                *) lan_host=$1; shift ;;
             esac
-            [ -f "$3" ] && [ -r "$3" ] || fail "certificate is not readable"
-            [ -f "$4" ] && [ -r "$4" ] || fail "private key is not readable"
-            certificate=$(readlink -f -- "$3")
-            private_key=$(readlink -f -- "$4")
-            shift 4
+            case "${1-}" in
+                ""|-*) ;;
+                *)
+                    case "${2-}" in
+                        ""|-*) fail "supply both CERTIFICATE and PRIVATE_KEY with --lan HOST" ;;
+                    esac
+                    [ -f "$1" ] && [ -r "$1" ] || fail "certificate is not readable"
+                    [ -f "$2" ] && [ -r "$2" ] || fail "private key is not readable"
+                    certificate=$(readlink -f -- "$1")
+                    private_key=$(readlink -f -- "$2")
+                    shift 2
+                    ;;
+            esac
             ;;
         --help|-h)
             usage
@@ -87,7 +114,7 @@ unit_file=/etc/systemd/system/$unit
 
 listen_host=127.0.0.1
 listen_port=${port_override:-8000}
-if [ -n "$lan_host" ]; then
+if [ "$lan" -eq 1 ]; then
     listen_host=0.0.0.0
     listen_port=${port_override:-8443}
 fi
@@ -99,7 +126,7 @@ if { ! sudo test -e "$config_file" && sudo test -e /etc/deneg/.env.production; }
 fi
 
 if sudo test -e "$config_file"; then
-    if [ -n "$lan_host" ] || [ -n "$port_override" ]; then
+    if [ "$lan" -eq 1 ] || [ -n "$port_override" ]; then
         fail "configuration already exists; edit $config_file to change network settings"
     fi
 elif [ "$autostart" -eq 1 ]; then
@@ -121,6 +148,33 @@ except OSError as error:
 PY
     then
         fail "cannot listen on $listen_host:$listen_port; choose another port with --port PORT"
+    fi
+fi
+
+if [ "$lan" -eq 1 ]; then
+    if [ -n "$lan_host" ]; then
+        lan_host=${lan_host%.}
+        case "$lan_host" in
+            ""|0.0.0.0|.*|*[!a-zA-Z0-9.-]*) fail "use a hostname or reachable IPv4 address for HOST" ;;
+            *[!0-9.]*) lan_san=DNS:$lan_host ;;
+            *) lan_san=IP:$lan_host ;;
+        esac
+        lan_hosts=$lan_host
+    else
+        addresses=$(hostname -I) || fail "cannot list local IP addresses; pass --lan HOST"
+        lan_hosts=
+        lan_san=
+        for address in $addresses; do
+            case "$address" in
+                0.0.0.0|127.*|*[!0-9.]*) continue ;;
+            esac
+            case ",$lan_hosts," in
+                *",$address,"*) continue ;;
+            esac
+            lan_hosts=${lan_hosts:+$lan_hosts,}$address
+            lan_san=${lan_san:+$lan_san,}IP:$address
+        done
+        [ -n "$lan_hosts" ] || fail "no LAN IPv4 addresses found; pass --lan HOST"
     fi
 fi
 
@@ -199,6 +253,15 @@ cleanup() {
 trap cleanup EXIT
 trap "exit 1" HUP INT TERM
 
+generated_tls=0
+if [ "$lan" -eq 1 ] && [ -z "$certificate" ]; then
+    command -v openssl >/dev/null || fail "OpenSSL 3 is required for automatic LAN HTTPS"
+    generate_lan_tls || fail "could not generate LAN TLS files; automatic LAN HTTPS requires OpenSSL 3"
+    certificate=$bundle/tls-cert.pem
+    private_key=$bundle/tls-key.pem
+    generated_tls=1
+fi
+
 uv venv --relocatable --python /usr/bin/python3 "$bundle/venv"
 if [ "$from_github" -eq 1 ]; then
     command -v curl >/dev/null || fail "curl is required with --from-github"
@@ -260,18 +323,21 @@ if ! sudo test -e "$config_file"; then
         printf "DENEG_SECRET_KEY=%s\nDENEG_STORAGE_DIR=%s\n" "$secret" "$state_dir"
         printf "DENEG_HOST=%s\nDENEG_PORT=%s\n" "$listen_host" "$listen_port"
 
-        if [ -n "$lan_host" ]; then
-            printf "DENEG_ALLOWED_HOSTS=%s\n" "$lan_host"
+        if [ "$lan" -eq 1 ]; then
+            printf "DENEG_ALLOWED_HOSTS=%s\n" "$lan_hosts"
             printf "DENEG_TLS_CERT=%s/tls-cert.pem\nDENEG_TLS_KEY=%s/tls-key.pem\n" "$config_dir" "$config_dir"
         else
-            printf "DENEG_ALLOWED_HOSTS=localhost,127.0.0.1\nDENEG_LOCAL_HTTP=1\n"
+            printf "DENEG_ALLOWED_HOSTS=localhost,127.0.0.1\n"
         fi
     } > "$bundle/config"
 
-    if [ -n "$lan_host" ]; then
+    if [ "$lan" -eq 1 ]; then
         sudo install -o root -g deneg -m 0640 "$certificate" "$config_dir/tls-cert.pem"
         sudo install -o root -g deneg -m 0640 "$private_key" "$config_dir/tls-key.pem"
-        first_url=https://$lan_host:$listen_port/
+        if [ "$generated_tls" -eq 1 ]; then
+            sudo install -o root -g root -m 0600 "$bundle/tls-ca.key" "$config_dir/tls-ca.key"
+            sudo install -o root -g root -m 0644 "$bundle/tls-ca.crt" "$config_dir/tls-ca.crt"
+        fi
     else
         first_url=http://localhost:$listen_port/
     fi
@@ -363,6 +429,17 @@ fi
 
 if [ "$start_service" -eq 0 ]; then
     printf "%s\n" "The service was not started. See INSTALL.md for the foreground command."
-elif [ -n "$first_url" ]; then
+fi
+if [ -n "$first_url" ]; then
     printf "Open: %s\n" "$first_url"
+elif [ "$lan" -eq 1 ]; then
+    (
+        IFS=,
+        for host in $lan_hosts; do
+            printf "Open: https://%s:%s/\n" "$host" "$listen_port"
+        done
+    )
+fi
+if [ "$generated_tls" -eq 1 ]; then
+    printf "Trust %s/tls-ca.crt on each client before opening this URL. Do not copy private keys.\n" "$config_dir"
 fi

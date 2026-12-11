@@ -2,6 +2,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 def run_settings_check(tmp_path: Path, code: str, **environment: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, "-c", "from django.conf import settings\n" + code],
@@ -75,17 +77,44 @@ def test_production_requires_secret_before_starting(tmp_path: Path) -> None:
 def test_production_loads_configuration_without_enabling_debug(tmp_path: Path) -> None:
     (tmp_path / ".env.production").write_text(
         "DENEG_SECRET_KEY=" + "x" * 50 + "\n"
-        "DENEG_ALLOWED_HOSTS=ledger.example.test\n"
+        "DENEG_ALLOWED_HOSTS=ledger.example.test,192.168.10.17\n"
+        "DENEG_TLS_CERT=cert.pem\nDENEG_TLS_KEY=key.pem\n"
         "DENEG_DB_NAME=fixture\nDENEG_DB_USER=fixture\nDENEG_DB_PASSWORD=fixture\n"
         "DENEG_DB_HOST=postgres.example.test\nDENEG_STORAGE_DIR=storage\n"
     )
 
     result = run_settings_check(tmp_path, """
+from django.http import HttpRequest
+
 assert not settings.DEBUG
 assert settings.CSRF_COOKIE_SECURE and settings.SESSION_COOKIE_SECURE
-assert settings.ALLOWED_HOSTS == ["ledger.example.test"]
+request = HttpRequest()
+request.META["HTTP_HOST"] = "192.168.10.17:8443"
+assert request.get_host() == "192.168.10.17:8443"
 assert settings.DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql"
 assert settings.DATABASES["default"]["HOST"] == "postgres.example.test"
+""", PYTHON_ENV="production")
+
+    assert result.returncode == 0, result.stderr
+
+@pytest.mark.parametrize(("configuration", "secure"), [
+    pytest.param("", False, id="default-loopback"),
+    pytest.param("DENEG_HOST=::1\n", False, id="ipv6-loopback"),
+    pytest.param("DENEG_HOST=0.0.0.0\n", True, id="non-loopback"),
+    pytest.param("DENEG_TLS_CERT=cert.pem\n", True, id="partial-tls-configuration"),
+])
+def test_production_only_disables_secure_cookies_for_loopback_http(
+    tmp_path: Path, configuration: str, secure: bool,
+) -> None:
+    (tmp_path / ".env.production").write_text(
+        "DENEG_SECRET_KEY=" + "x" * 50 + "\n"
+        "DENEG_ALLOWED_HOSTS=localhost\nDENEG_STORAGE_DIR=storage\n"
+        + configuration
+    )
+
+    result = run_settings_check(tmp_path, f"""
+assert settings.SESSION_COOKIE_SECURE is {secure}
+assert settings.CSRF_COOKIE_SECURE is {secure}
 """, PYTHON_ENV="production")
 
     assert result.returncode == 0, result.stderr

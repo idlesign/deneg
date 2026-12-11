@@ -9,17 +9,35 @@ To install from GitHub, also install gettext and run as a regular user:
 curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh | sh -s -- --from-github
 ```
 
-Omit `--from-github` to install a PyPI release. Set a password for `user` and open
-[localhost:8000](http://localhost:8000/).
+To install a PyPI release, use the installer from the matching Git tag without `--from-github`.
+Set a password for `user` and open [localhost:8000](http://localhost:8000/).
 
 - `--port PORT` sets the port on first install.
-- `--lan HOST CERTIFICATE PRIVATE_KEY` enables HTTPS on port 8443 by default. Use a certificate
-  that matches `HOST` and is trusted by your clients. Open `https://HOST:8443/` or use the chosen port.
 - `--no-autostart` leaves the service stopped and disabled. To start it and enable autostart, run
   `sudo systemctl enable --now deneg.service`.
 
 To update, back up the database and rerun the installer without `--port` or `--lan`.
 The installer does not roll back database changes after a failed update.
+
+### Local network over HTTPS
+
+Install OpenSSL 3 and add `--lan` on first install:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh | sh -s -- --from-github --lan
+```
+
+Deneg listens on all IPv4 interfaces. The installer uses the machine's non-loopback
+IPv4 addresses in the certificate and in Django's allowed hosts. Use `--lan HOST` to
+specify a different IPv4 address or a stable name that resolves via your local DNS.
+
+Open one of the printed HTTPS URLs (port 8443 by default) after adding the public CA certificate
+`/opt/deneg/config/tls-ca.crt` to the trusted roots on each client. Copy only the CA certificate,
+never either private key. Restrict incoming connections to your local network in the firewall.
+Updates preserve the TLS files. Renew the server certificate before it expires after one year.
+
+To supply a matching, already trusted certificate and key instead, use
+`--lan HOST CERTIFICATE PRIVATE_KEY`; this does not require OpenSSL.
 
 ## Without systemd
 
@@ -40,7 +58,7 @@ For the Linux service, edit `/opt/deneg/config/.env.production` and run `sudo sy
 For a standalone installation, use `.env.development` in the directory where you run the commands.
 
 - `DENEG_HOST` is the bind IP and `DENEG_PORT` is the port. The defaults are `127.0.0.1` and `8000`.
-- Use `--lan` for network access. To configure HTTPS manually, set `DENEG_ALLOWED_HOSTS`,
-  `DENEG_TLS_CERT` and `DENEG_TLS_KEY`, and remove `DENEG_LOCAL_HTTP` if set.
+- HTTP is allowed only on loopback. For network access, set the bind IP and
+  `DENEG_ALLOWED_HOSTS`, `DENEG_TLS_CERT` and `DENEG_TLS_KEY`.
 - SQLite is the default. For PostgreSQL, set `DENEG_DB_NAME`, `DENEG_DB_HOST`, `DENEG_DB_USER`
   and `DENEG_DB_PASSWORD`. Set `DENEG_DB_PORT` if it differs from `5432`.

@@ -46,7 +46,7 @@ class LedgerServer:
             raise ServerConfigurationError("Network access requires HTTPS, DEBUG off, and secure session and CSRF cookies.")
 
         if not certificate and (session_cookie_secure or csrf_cookie_secure):
-            raise ServerConfigurationError("Configure HTTPS, or set DENEG_LOCAL_HTTP=1 for loopback HTTP.")
+            raise ServerConfigurationError("Configure HTTPS when secure session or CSRF cookies are enabled.")
 
         self._host = address
         self._port = port_number
