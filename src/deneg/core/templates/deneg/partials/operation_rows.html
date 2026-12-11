@@ -26,8 +26,10 @@
                         {% if editable %}{% translate "Edit operation" %}{% else %}{% translate "View operation" %}{% endif %}
                     </a>
                 </noscript>
-                {% if row.operation.is_transfer %}
-                    <div class="text-xs text-base-content/65">{{ row.account.name }} → {{ row.target_account.name }}</div>
+                {% if row.account or row.operation.is_transfer %}
+                    <div class="text-xs text-base-content/45">
+                        {{ row.account.name }}{% if row.operation.is_transfer %} → {{ row.target_account.name }}{% endif %}
+                    </div>
                 {% endif %}
                 {% if show_category %}
                     <div class="lg:hidden">{% include "deneg/partials/operation_category_link.html" %}</div>

@@ -171,6 +171,25 @@ def test_transfer_list_accepts_transfers_and_filters_by_either_account(
     assert Markup.get_text(outgoing_total).strip() == "-50"
     assert Markup.get_text(incoming_total).strip() == "50"
 
+def test_journal_shows_account_names_below_descriptions(
+    ledger_client: Client, url_categories: str, expense_factory: Callable[..., Operation],
+    book: Book, user: User, bank: Account, reserve: Account,
+) -> None:
+    expense = expense_factory("Train ticket")
+    transfer = Journal.create_operation(
+        book=book, actor=user, account=bank, target_account=reserve, kind=Operation.Kind.TRANSFER,
+        posted_on=_POSTED_ON, description="To savings", amount_minor=5000,
+    )
+
+    response = ledger_client.get(url_categories)
+    page = parse_html(response.content.decode())
+
+    for operation, account_label in ((expense, bank.name), (transfer, f"{bank.name} → {reserve.name}")):
+        row = Markup.get_by_id(page, "tr", f"operation-{operation.pk}")
+        description_cell = list(Markup.iter_elements(row, "td"))[1]
+        account_line = next(Markup.iter_elements(description_cell, "div"))
+        assert Markup.get_text(account_line).strip() == account_label
+
 def test_inline_edit_changes_only_the_description_and_updates_the_search(
     ledger_client: Client, url_categories: str, expense_factory: Callable[..., Operation],
     url_operation_description: Callable[[Operation], str],
