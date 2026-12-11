@@ -15,6 +15,7 @@
                 }
             });
             dialog.addEventListener("close", () => this.content.replaceChildren());
+            document.addEventListener("deneg:close-action-dialog", () => dialog.close());
         }
 
         show() {

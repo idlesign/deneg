@@ -68,25 +68,33 @@ class OperationEditorView(LedgerView):
 
         return render(self.request, "deneg/operation_form.html", context)
 
-    def _finish_edit(self, target: str, notice: str | Promise, *, refresh_journal: bool = False) -> HttpResponse:
+    def _finish_operation(self, target: str, notice: str | Promise, *, refresh_journal: bool = False) -> HttpResponse:
         messages.success(self.request, notice)
 
         if self.is_partial():
 
-            if refresh_journal and self._is_journal_editor(target):
+            if refresh_journal and self._is_journal_request(target):
                 location = {"path": target, "target": "#operation-dock", "swap": "innerHTML", "push": "false"}
-                return HttpResponse(headers={"HX-Location": dumps(location)})
+                headers = {"HX-Location": dumps(location)}
+
+                if self.is_dialog():
+                    headers["HX-Trigger"] = "deneg:close-action-dialog"
+
+                return HttpResponse(headers=headers)
 
             return HttpResponse(headers={"HX-Redirect": target})
 
         return redirect(target)
 
-    def _is_journal_editor(self, target: str) -> bool:
-        # A standalone editor uses the same panel ID but has no journal to refresh.
+    def _is_journal_request(self, target: str) -> bool:
+        """Check that the operation was submitted from an open journal."""
         ajax = self.request.ajax
 
         try:
-            return ajax.target == "operation-panel" and urlsplit(ajax.url).path == urlsplit(target).path
+            return (
+                ajax.target in {"operation-panel", "action-dialog-content"}
+                and urlsplit(ajax.url).path == urlsplit(target).path
+            )
 
         except ValueError:
             return False
@@ -110,7 +118,7 @@ class AccountOpeningView(OperationEditorView):
         )
 
         if data is not None and self._create_operation(form) is not None:
-            return self._finish_edit(reverse("deneg:account_edit", args=[account.pk]), _("Operation added."))
+            return self._finish_operation(reverse("deneg:account_edit", args=[account.pk]), _("Operation added."))
 
         return self._render_editor(
             form=form, opening_account=account, action=reverse("deneg:account_opening", args=[account.pk]),
@@ -160,7 +168,7 @@ class OperationEditView(OperationEditorView):
                 form.add_error(None, error)
 
             else:
-                return self._finish_edit(target, _("Operation updated."), refresh_journal=True)
+                return self._finish_operation(target, _("Operation updated."), refresh_journal=True)
 
         return self._render_editor(form=form, row=row, return_to=target, action=action)
 
@@ -210,7 +218,7 @@ class OperationDeleteView(OperationEditorView):
                 notice = error.messages[0]
 
             else:
-                return self._finish_edit(target, _("Operation deleted."))
+                return self._finish_operation(target, _("Operation deleted."), refresh_journal=True)
 
         return self._render_editor(
             row=row, return_to=target, action=reverse("deneg:operation_delete", args=[operation_id]),

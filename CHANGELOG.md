@@ -3,6 +3,7 @@
 ### Unreleased
 * ++ Add sorting by operation date in the journal.
 * ++ Basic functionality.
+* ++ Delete operations in the journal without reloading the page.
 * ++ Linux service installer, standalone server and database bootstrap command.
 * ++ Open and filter operations with one click and highlight linked journal rows.
 * ++ Save an edited operation as a new entry.

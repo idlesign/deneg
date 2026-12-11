@@ -92,7 +92,7 @@ class CategoryTreeView(OperationEditorView):
         })
 
         if ajax_target == "operation-dock":
-            return self._render_saved_operation(form, replace_url=request.get_full_path(), refresh_filters=True)
+            return self._render_journal_update(form, refresh_filters=True)
 
         if partial:
             return render(request, "deneg/partials/operation_panel.html", self._get_operation_context(form))
@@ -136,16 +136,13 @@ class CategoryTreeView(OperationEditorView):
 
         page_number = operation_page or 1
 
-        if partial and (source is None or self._is_journal_editor(self._get_list_url())):
+        if partial and (source is None or self._is_journal_request(self._get_list_url())):
             empty = self._get_operation_form(initial={
                 **defaults,
                 "posted_on": operation.posted_on,
                 "category": TRANSFER_CHOICE if operation.is_transfer else initial_category,
             })
-            response = self._render_saved_operation(
-                empty, replace_url=self._get_list_url(page_number=page_number),
-                page_number=page_number, refresh_filters=source is not None,
-            )
+            response = self._render_journal_update(empty, page_number=page_number, refresh_filters=source is not None)
 
         else:
             query = self._get_page_query(page_number)
@@ -156,15 +153,13 @@ class CategoryTreeView(OperationEditorView):
         self._remember_operation(response, **defaults)
         return response
 
-    def _render_saved_operation(
-        self, form: OperationForm, *, replace_url: str, page_number: int | None = None, refresh_filters: bool = False,
+    def _render_journal_update(
+        self, form: OperationForm, *, page_number: int | None = None, refresh_filters: bool = False,
     ) -> HttpResponse:
-        response = render(self.request, "deneg/partials/operation_saved.html", {
-            **self._get_list_context(page_number=page_number),
-            **self._get_operation_context(form),
-            "refresh_filters": refresh_filters,
-        })
-        response.headers["HX-Replace-Url"] = replace_url
+        context = self._get_list_context(page_number=page_number)
+        context.update(self._get_operation_context(form), refresh_filters=refresh_filters)
+        response = render(self.request, "deneg/partials/operation_update.html", context)
+        response.headers["HX-Replace-Url"] = context["return_to"]
         return response
 
     @cached_property

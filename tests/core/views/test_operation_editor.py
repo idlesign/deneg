@@ -12,7 +12,7 @@ from deneg.core.models import Account, Category, Operation
 from deneg.core.services.ledger import ChartOfAccounts, Journal
 from deneg.core.services.reports import LedgerReports
 
-from .support import Markup, get_csrf_fields
+from .support import Markup, follow_hx_location, get_csrf_fields
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -618,25 +618,28 @@ def test_correcting_an_expense_to_zero_keeps_its_kind_and_sides(
 
 def test_delete_requires_confirmation_and_reverses_the_balance_change(
     ledger_client: Client, recorded_expense: Operation, url_operation_delete: Callable[[Operation], str],
-    url_operation_edit: Callable[[Operation], str],
+    url_operation_edit: Callable[[Operation], str], url_categories: str,
 ) -> None:
     endpoint = url_operation_delete(recorded_expense)
-    payload = get_csrf_fields(ledger_client)
-    editor = ledger_client.get(url_operation_edit(recorded_expense), headers=_EDITOR)
+    journal_url = f"{url_categories}?account={recorded_expense.account_id}&sort={OperationOrder.POSTED}"
+    headers = {**_DIALOG, "HX-Current-URL": f"http://testserver{journal_url}"}
+    payload = {**get_csrf_fields(ledger_client), "return_to": journal_url}
+    editor = ledger_client.get(url_operation_edit(recorded_expense), {"return_to": journal_url}, headers=_EDITOR)
     trigger_link = next(
         link for link in Markup.iter_elements(parse_html(editor.content.decode()), "a")
         if dict(link.attributes).get("aria-label") == "Delete operation"
     )
     trigger = dict(trigger_link.attributes)
 
-    confirmation = ledger_client.get(trigger["hx-get"], headers=_DIALOG)
-    unconfirmed = ledger_client.post(endpoint, payload, headers=_DIALOG)
+    confirmation = ledger_client.get(trigger["hx-get"], headers=headers)
+    unconfirmed = ledger_client.post(endpoint, payload, headers=headers)
 
     assert urlsplit(trigger["href"]).path == endpoint
     assert trigger["hx-target"] == "#action-dialog-content" and trigger["hx-swap"] == "innerHTML"
     assert "title" not in trigger and not Markup.get_text(trigger_link).strip()
     assert list(Markup.iter_elements(trigger_link, "svg"))
     assert confirmation.status_code == unconfirmed.status_code == 200
+    assert "HX-Location" not in unconfirmed.headers and "HX-Trigger" not in unconfirmed.headers
     panel = Markup.get_by_id(parse_html(confirmation.content.decode()), "section", "dialog-operation-panel")
     assert dict(panel.attributes)["data-operation-mode"] == "delete"
     assert recorded_expense.description in panel
@@ -645,15 +648,63 @@ def test_delete_requires_confirmation_and_reverses_the_balance_change(
     assert "-25.30\u00a0RUB" in amount
     assert Operation.objects.filter(pk=recorded_expense.pk).exists()
 
-    confirmed = ledger_client.post(endpoint, {**payload, "confirm": "yes"}, headers=_DIALOG)
+    confirmed = ledger_client.post(endpoint, {**payload, "confirm": "yes"}, headers=headers)
 
     assert confirmed.status_code == 200
+    assert "HX-Redirect" not in confirmed.headers
+    assert confirmed.headers["HX-Trigger"] == "deneg:close-action-dialog"
     assert not Operation.objects.filter(pk=recorded_expense.pk).exists()
-    page = parse_html(ledger_client.get(confirmed.headers["HX-Redirect"]).content.decode())
+    refreshed = follow_hx_location(ledger_client, confirmed)
+    assert refreshed.headers["HX-Replace-Url"] == journal_url
+    page = parse_html(refreshed.content.decode())
     recent = Markup.get_by_id(page, "div", "category-results")
     assert recorded_expense.description not in recent
+    assert "Operation deleted." in Markup.get_by_id(page, "div", "status-toasts")
     balances = LedgerReports.get_accounts_with_balances(book=recorded_expense.book)
     assert balances.get(pk=recorded_expense.account_id).balance == 0
+
+def test_delete_last_row_on_page_refreshes_the_previous_page(
+    ledger_client: Client, recorded_expense: Operation, url_operation_delete: Callable[[Operation], str],
+    url_category_branch: Callable[..., str],
+) -> None:
+    remaining = Journal.create_operation(
+        book=recorded_expense.book, actor=recorded_expense.created_by, kind=Operation.Kind.EXPENSE,
+        posted_on=recorded_expense.posted_on + timedelta(days=1), description="Later receipt", amount_minor=1500,
+        account=recorded_expense.account, category=recorded_expense.category,
+    )
+    filters = {"description": "receipt", "sort": OperationOrder.POSTED, "page_size": 1}
+    second_page = url_category_branch(recorded_expense.category, **filters, page=2)
+
+    response = ledger_client.post(url_operation_delete(recorded_expense), {
+        **get_csrf_fields(ledger_client), "confirm": "yes", "return_to": second_page,
+    }, headers={**_DIALOG, "HX-Current-URL": f"http://testserver{second_page}"})
+    refreshed = follow_hx_location(ledger_client, response)
+
+    assert refreshed.status_code == 200
+    assert refreshed.headers["HX-Replace-Url"] == url_category_branch(recorded_expense.category, **filters)
+    content = parse_html(refreshed.content.decode())
+    recent = Markup.get_by_id(content, "div", "category-results")
+    rows = next(Markup.iter_elements(recent, "tbody"))
+    row, = Markup.iter_elements(rows, "tr")
+    assert Markup.get_operation_description(row) == remaining.description
+
+@pytest.mark.parametrize("headers,status,location_header", [
+    pytest.param({}, 302, "Location", id="ordinary"),
+    pytest.param(_DIALOG, 200, "HX-Redirect", id="standalone"),
+])
+def test_delete_redirects_when_the_journal_is_not_open(
+    ledger_client: Client, recorded_expense: Operation, url_operation_delete: Callable[[Operation], str],
+    url_categories: str, headers: dict[str, str], status: int, location_header: str,
+) -> None:
+    endpoint = url_operation_delete(recorded_expense)
+
+    response = ledger_client.post(endpoint, {**get_csrf_fields(ledger_client), "confirm": "yes"}, headers={
+        **headers, "HX-Current-URL": f"http://testserver{endpoint}",
+    })
+
+    assert response.status_code == status and response.headers[location_header] == url_categories
+    assert "HX-Location" not in response.headers and "HX-Trigger" not in response.headers
+    assert not Operation.objects.filter(pk=recorded_expense.pk).exists()
 
 @pytest.mark.parametrize("action", ["create", "edit", "delete"])
 def test_writes_require_signin_and_csrf(
