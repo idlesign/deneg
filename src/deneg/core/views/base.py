@@ -1,7 +1,7 @@
 from typing import Any
 from urllib.parse import urlsplit
 
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.http import HttpRequest, HttpResponse
 from django.urls import Resolver404, resolve, reverse
 from django.utils.cache import add_never_cache_headers, patch_vary_headers
@@ -65,3 +65,9 @@ class LedgerView(LoginRequiredMixin, View):
                     return target
 
         return reverse("deneg:categories")
+
+class SuperuserView(UserPassesTestMixin, LedgerView):
+    """Keep administration pages private to superusers."""
+
+    def test_func(self) -> bool:
+        return self.request.user.is_superuser

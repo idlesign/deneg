@@ -1,0 +1,20 @@
+{% extends "deneg/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Settings" %}{% endblock %}
+
+{% block content %}
+    <div class="mx-auto max-w-xl space-y-4">
+        <h1 class="text-xl font-semibold">{% translate "Settings" %}</h1>
+        <section class="rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+            <h2 class="mb-2 text-base font-semibold">{% translate "Books" %}</h2>
+            <ul class="menu w-full p-0">
+                {% for book in books %}
+                    <li><a href="{% url 'deneg:book_settings' book.pk %}">{{ book.name }}</a></li>
+                {% empty %}
+                    <li class="p-2 text-sm">{% translate "No books yet." %}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+{% endblock %}

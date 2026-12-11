@@ -1,44 +1,30 @@
-from collections.abc import Callable
 from copy import deepcopy
 from datetime import UTC, date, datetime
-from gzip import compress
-from io import StringIO
-from pathlib import Path
+from io import BytesIO
 from typing import Any
 from xml.etree import ElementTree
 
 import pytest
 from django.core.exceptions import ValidationError
-from django.core.management.base import CommandError
 
 from deneg.core.imports.gnucash import GnuCashBook, GnuCashParser
 from deneg.core.imports.ledger import GnuCashImporter
-from deneg.core.models import Account, Book, Category, Currency, Operation, User
+from deneg.core.models import Book, Category, Currency, Operation, User
 from deneg.core.services.ledger import ChartOfAccounts, Journal
 from deneg.core.services.reports import LedgerReports
 
-def test_preview_is_read_only(book: Book, rub: Currency, gnucash_path: Path) -> None:
-    preview = GnuCashImporter.inspect_gnucash_import(book=book, path=gnucash_path)
+def test_import_preserves_source_data(book: Book, rub: Currency, user: User, gnucash_stream: BytesIO) -> None:
 
-    assert preview.account_count == 3
-    assert preview.operation_count == 7
-    assert preview.skipped_count == 1
-    assert {balance.name: balance.amount_minor for balance in preview.balances} == {
-        "Cash": 1500, "Bank": 4000, "Reserve": 1000,
-    }
-    assert not book.accounts.exists()
-    assert not book.categories.exists()
-    assert not book.operations.exists()
-
-def test_import_preserves_source_data(book: Book, rub: Currency, user: User, gnucash_path: Path) -> None:
-
-    summary = GnuCashImporter.import_gnucash_book(book=book, actor=user, path=gnucash_path)
+    summary = GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=gnucash_stream)
 
     assert (summary.account_count, summary.operation_count, summary.skipped_count) == (3, 7, 1)
     assert set(book.accounts.values_list("name", flat=True)) == {"Cash", "Bank", "Reserve"}
     assert book.accounts.filter(users=user).count() == 3
     assert book.categories.get(name="Lunch").parent.name == "Food"
     assert set(book.operations.values_list("created_by_id", flat=True)) == {user.pk}
+    assert dict(LedgerReports.get_accounts_with_balances(book=book).values_list("name", "balance")) == {
+        "Cash": 1500, "Bank": 4000, "Reserve": 1000,
+    }
 
     purchase = book.operations.get(description="Lunch")
     assert purchase.posted_on == date(2025, 3, 1)
@@ -66,23 +52,92 @@ def test_import_preserves_source_data(book: Book, rub: Currency, user: User, gnu
         ("Zero correction", Operation.Kind.EXPENSE, True, "Cash", "Food"),
     }
 
+def test_import_preserves_balances_in_multiple_currencies(book: Book, user: User, gnucash_xml: bytes) -> None:
+    book_tag = "{http://www.gnucash.org/XML/gnc}book"
+    currency_tag = "{http://www.gnucash.org/XML/cmdty}id"
+    document = ElementTree.fromstring(gnucash_xml)
+    foreign_book = deepcopy(document.find(book_tag))
+
+    for element in foreign_book.iter():
+
+        if element.tag == currency_tag:
+            element.text = "EUR"
+
+        elif element.get("type") == "guid":
+            element.text = f"euro-{element.text}"
+
+    document.find(book_tag).extend(foreign_book)
+
+    summary = GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=BytesIO(ElementTree.tostring(document)))
+
+    assert (summary.account_count, summary.operation_count) == (6, 14)
+    accounts = LedgerReports.get_accounts_with_balances(book=book)
+    for code in ("EUR", "RUB"):
+        assert dict(accounts.filter(currency_id=code).values_list("name", "balance")) == {
+            "Cash": 1500, "Bank": 4000, "Reserve": 1000,
+        }
+    assert set(book.operations.values_list("currency_id", "account__currency_id")) == {("EUR", "EUR"), ("RUB", "RUB")}
+
+@pytest.mark.parametrize(("code", "fraction", "amount", "digits", "minor_amount"), [
+    pytest.param("JPY", 1, b"5000/100", 0, 50, id="declared-fraction"),
+    pytest.param("BHD", None, b"50001/1000", 3, 50001, id="inferred-fraction"),
+])
+def test_import_keeps_currency_precision(
+    book: Book, user: User, gnucash_xml: bytes, code: str, fraction: int | None, amount: bytes, digits: int,
+    minor_amount: int,
+) -> None:
+    contents = gnucash_xml.replace(b"RUB", code.encode()).replace(b"5000/100", amount)
+
+    if fraction is not None:
+        opening = b'<gnc:book version="2.0.0">'
+        commodity = (
+            f"<gnc:commodity><cmdty:space>ISO4217</cmdty:space><cmdty:id>{code}</cmdty:id>"
+            f"<cmdty:fraction>{fraction}</cmdty:fraction></gnc:commodity>"
+        ).encode()
+        contents = contents.replace(opening, opening + commodity, 1)
+
+    GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=BytesIO(contents))
+
+    assert Currency.objects.get(pk=code).minor_digits == digits
+    assert book.operations.get(description="Initial").amount_minor == minor_amount
+
+def test_import_does_not_round_to_configured_currency_precision(book: Book, user: User, gnucash_xml: bytes) -> None:
+    currency = Currency.objects.create(code="BHD", minor_digits=2)
+    contents = gnucash_xml.replace(b"RUB", b"BHD").replace(b"5000/100", b"50001/1000")
+
+    with pytest.raises(ValidationError, match="does not fit the precision of BHD"):
+        GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=BytesIO(contents))
+
+    currency.refresh_from_db()
+    assert currency.minor_digits == 2
+    assert book.is_empty()
+
+def test_import_rejects_mismatched_currencies_without_creating_records(book: Book, user: User, gnucash_xml: bytes) -> None:
+    contents = gnucash_xml.replace(b"RUB", b"EUR", 1)
+
+    with pytest.raises(ValidationError, match="uses a different currency"):
+        GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=BytesIO(contents))
+
+    assert book.is_empty()
+    assert not Currency.objects.filter(pk__in=["RUB", "EUR"]).exists()
+
 def test_import_uses_the_first_monetary_account_when_a_zero_refund_has_none(
-    book: Book, rub: Currency, user: User, gnucash_xml: bytes, gnucash_writer: Callable[[bytes], Path],
+    book: Book, rub: Currency, user: User, gnucash_xml: bytes,
 ) -> None:
     namespaces = {prefix: f"http://www.gnucash.org/XML/{prefix}" for prefix in ("gnc", "trn")}
     document = ElementTree.fromstring(gnucash_xml)
     splits = document.find("gnc:book/gnc:transaction[trn:description='Zero line']/trn:splits", namespaces)
     splits.remove(splits[0])
-    source = gnucash_writer(ElementTree.tostring(document))
+    source = BytesIO(ElementTree.tostring(document))
 
-    GnuCashImporter.import_gnucash_book(book=book, actor=user, path=source)
+    GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=source)
 
     refund = book.operations.get(description="Zero line")
     assert (refund.account.name, refund.category.name, refund.amount_minor) == ("Cash", "Lunch", 0)
     assert refund.is_editable
 
-def test_edits_an_imported_zero_refund_with_known_sides(book: Book, rub: Currency, user: User, gnucash_path: Path) -> None:
-    GnuCashImporter.import_gnucash_book(book=book, actor=user, path=gnucash_path)
+def test_edits_an_imported_zero_refund_with_known_sides(book: Book, rub: Currency, user: User, gnucash_stream: BytesIO) -> None:
+    GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=gnucash_stream)
     refund = book.operations.get(description="Zero line")
 
     Journal.update_operation(
@@ -95,19 +150,19 @@ def test_edits_an_imported_zero_refund_with_known_sides(book: Book, rub: Currenc
     assert (refund.description, refund.posted_on) == ("Refund confirmed", date(2025, 4, 1))
 
 def test_import_matches_text_identifiers_even_when_accounts_have_the_same_name(
-    book: Book, rub: Currency, user: User, gnucash_xml: bytes, gnucash_writer: Callable[[bytes], Path],
+    book: Book, rub: Currency, user: User, gnucash_xml: bytes,
 ) -> None:
     changed = gnucash_xml.replace(b"<act:name>Reserve</act:name>", b"<act:name>Bank</act:name>", 1)
-    source = gnucash_writer(changed.replace(b"00000000000000000000000000000004", b"savings-account"))
+    source = BytesIO(changed.replace(b"00000000000000000000000000000004", b"savings-account"))
 
-    summary = GnuCashImporter.import_gnucash_book(book=book, actor=user, path=source)
+    summary = GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=source)
 
     assert summary.account_count == 3
     balances = LedgerReports.get_accounts_with_balances(book=book).filter(name="Bank")
     assert list(balances.order_by("balance").values_list("balance", flat=True)) == [1000, 4000]
 
 def test_import_uses_net_sides_without_requiring_unused_details(
-    book: Book, rub: Currency, user: User, gnucash_xml: bytes, gnucash_writer: Callable[[bytes], Path],
+    book: Book, rub: Currency, user: User, gnucash_xml: bytes,
 ) -> None:
     namespaces = {prefix: f"http://www.gnucash.org/XML/{prefix}" for prefix in ("act", "gnc", "split", "trn")}
     document = ElementTree.fromstring(gnucash_xml)
@@ -129,9 +184,9 @@ def test_import_uses_net_sides_without_requiring_unused_details(
     unused = ElementTree.SubElement(source_book, f"{{{namespaces["gnc"]}}}account")
     ElementTree.SubElement(unused, f"{{{namespaces["act"]}}}id").text = "unused-stock"
     ElementTree.SubElement(unused, f"{{{namespaces["act"]}}}type").text = "STOCK"
-    source = gnucash_writer(ElementTree.tostring(document))
+    source = BytesIO(ElementTree.tostring(document))
 
-    summary = GnuCashImporter.import_gnucash_book(book=book, actor=user, path=source)
+    summary = GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=source)
 
     purchase = book.operations.get(description="Lunch")
     assert (summary.account_count, summary.operation_count, purchase.amount_minor) == (3, 7, 1200)
@@ -148,54 +203,54 @@ def test_import_uses_net_sides_without_requiring_unused_details(
     ],
 )
 def test_import_requires_an_available_fallback_for_each_zero_refund_side(
-    book: Book, rub: Currency, user: User, gnucash_path: Path, monkeypatch: pytest.MonkeyPatch,
+    book: Book, rub: Currency, user: User, gnucash_stream: BytesIO, monkeypatch: pytest.MonkeyPatch,
     available_kind: str, error: str,
 ) -> None:
-    source = GnuCashParser.read_gnucash_book(gnucash_path)
+    source = GnuCashParser.read_gnucash_book(gnucash_stream)
     source = GnuCashBook(
         accounts={key: account for key, account in source.accounts.items() if account.kind == available_kind},
         operations=[operation for operation in source.operations if operation.description == "Zero line"],
     )
-    monkeypatch.setattr(GnuCashParser, "read_gnucash_book", lambda path: source)
+    monkeypatch.setattr(GnuCashParser, "read_gnucash_book", lambda stream: source)
 
     with pytest.raises(ValidationError, match=error):
-        GnuCashImporter.import_gnucash_book(book=book, actor=user, path=gnucash_path)
+        GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=gnucash_stream)
 
     assert not book.accounts.exists()
     assert not book.categories.exists()
     assert not book.operations.exists()
 
-def test_import_rejects_book_with_a_category(book: Book, rub: Currency, user: User, gnucash_path: Path) -> None:
+def test_import_rejects_book_with_a_category(book: Book, rub: Currency, user: User, gnucash_stream: BytesIO) -> None:
     category = ChartOfAccounts.save_category(book=book, name="Existing", kind=Category.Kind.EXPENSE)
 
     with pytest.raises(ValidationError, match="only available in an empty book"):
-        GnuCashImporter.import_gnucash_book(book=book, actor=user, path=gnucash_path)
+        GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=gnucash_stream)
 
     assert list(book.categories.all()) == [category]
     assert not book.accounts.exists()
     assert not book.operations.exists()
 
 def test_import_checks_the_book_before_writing(
-    book: Book, rub: Currency, user: User, gnucash_path: Path, monkeypatch: pytest.MonkeyPatch,
+    book: Book, rub: Currency, user: User, gnucash_stream: BytesIO, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     read_book = GnuCashParser.read_gnucash_book
 
-    def read_and_add_category(path: Path) -> GnuCashBook:
-        source = read_book(path)
+    def read_and_add_category(stream: BytesIO) -> GnuCashBook:
+        source = read_book(stream)
         ChartOfAccounts.save_category(book=book, name="Added while reading", kind=Category.Kind.EXPENSE)
         return source
 
     monkeypatch.setattr(GnuCashParser, "read_gnucash_book", read_and_add_category)
 
     with pytest.raises(ValidationError, match="only available in an empty book"):
-        GnuCashImporter.import_gnucash_book(book=book, actor=user, path=gnucash_path)
+        GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=gnucash_stream)
 
     assert list(book.categories.values_list("name", flat=True)) == ["Added while reading"]
     assert not book.accounts.exists()
     assert not book.operations.exists()
 
 def test_balance_mismatch_rolls_back_whole_import(
-    book: Book, rub: Currency, user: User, gnucash_path: Path, monkeypatch: pytest.MonkeyPatch,
+    book: Book, rub: Currency, user: User, gnucash_stream: BytesIO, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     write_operations = Operation.objects.bulk_create
 
@@ -206,52 +261,8 @@ def test_balance_mismatch_rolls_back_whole_import(
     monkeypatch.setattr(Operation.objects, "bulk_create", write_altered_operations)
 
     with pytest.raises(ValidationError, match="balances do not match"):
-        GnuCashImporter.import_gnucash_book(book=book, actor=user, path=gnucash_path)
+        GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=gnucash_stream)
 
     assert not book.accounts.exists()
     assert not book.categories.exists()
     assert not book.operations.exists()
-
-def test_command_previews_then_imports_into_an_empty_book(
-    command_run: Callable[..., str | None], book: Book, rub: Currency, user: User,
-    gnucash_xml: bytes, gnucash_writer: Callable[[bytes], Path],
-) -> None:
-    source = gnucash_writer(compress(gnucash_xml))
-    preview = StringIO()
-    imported = StringIO()
-
-    args = [f"{source}", "--user", user.username]
-    command_run("import_gnucash", args=args, options={"stdout": preview})
-
-    assert "Preview only; use --confirm to import. Accounts: 3; operations: 7; skipped: 1." in preview.getvalue()
-    assert not book.operations.exists()
-
-    command_run("import_gnucash", args=[*args, "--confirm"], options={"stdout": imported})
-
-    assert "Imported. Accounts: 3; operations: 7; skipped: 1." in imported.getvalue()
-    assert book.operations.count() == 7
-
-    with pytest.raises(CommandError, match="only available in an empty book"):
-        command_run("import_gnucash", args=[*args, "--confirm"])
-
-    assert book.operations.count() == 7
-
-@pytest.mark.parametrize(
-    "names,message", [
-        pytest.param((), "Run deneg-bootstrap first", id="no-book"),
-        pytest.param(("First book", "Second book"), "Import requires exactly one book", id="two-books"),
-    ],
-)
-def test_command_refuses_to_import_without_exactly_one_book(
-    command_run: Callable[..., str | None], book: Book, rub: Currency, user: User,
-    gnucash_path: Path, names: tuple[str, ...], message: str,
-) -> None:
-    book.delete()
-    Book.objects.bulk_create([Book(name=name) for name in names])
-
-    with pytest.raises(CommandError, match=message):
-        command_run("import_gnucash", args=[f"{gnucash_path}", "--user", user.username, "--confirm"])
-
-    assert not Account.objects.exists()
-    assert not Category.objects.exists()
-    assert not Operation.objects.exists()

@@ -32,8 +32,15 @@
                 </nav>
                 <div class="ml-auto flex items-center gap-2">
                     {% if user.is_superuser %}
+                        {% translate "Settings" as settings_label %}
                         {% translate "Users" as users_label %}
                         {% with current=request.resolver_match.url_name %}
+                            <a class="btn btn-ghost btn-sm btn-square
+                                      {% if current == 'settings' or current == 'book_settings' %}bg-accent text-accent-content{% endif %}"
+                               href="{% url 'deneg:settings' %}" title="{{ settings_label }}" aria-label="{{ settings_label }}"
+                               {% if current == 'settings' %}aria-current="page"{% endif %}>
+                                {% include "deneg/partials/icon.html" with icon="settings" %}
+                            </a>
                             <a class="btn btn-ghost btn-sm btn-square
                                       {% if current == 'users' or current == 'user_create' or current == 'user_edit' %}bg-accent text-accent-content{% endif %}"
                                href="{% url 'deneg:users' %}" title="{{ users_label }}" aria-label="{{ users_label }}"

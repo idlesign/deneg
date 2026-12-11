@@ -9,3 +9,7 @@ class Book(TimestampedModel):
 
     def __str__(self) -> str:
         return self.name
+
+    def is_empty(self) -> bool:
+        """Return whether the ledger has no accounts, categories or operations."""
+        return not (self.accounts.exists() or self.categories.exists() or self.operations.exists())

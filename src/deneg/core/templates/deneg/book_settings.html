@@ -1,0 +1,34 @@
+{% extends "deneg/base.html" %}
+{% load i18n %}
+
+{% block title %}{{ book.name }}{% endblock %}
+
+{% block content %}
+    <div class="mx-auto max-w-2xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-xl font-semibold">{{ book.name }}</h1>
+            <a class="btn btn-ghost btn-sm" href="{% url 'deneg:settings' %}">{% translate "Books" %}</a>
+        </div>
+        <section class="rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+            <form method="post" class="space-y-3">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="rename">
+                {{ name_form }}
+                <button class="btn btn-primary" type="submit">{% translate "Save" %}</button>
+            </form>
+        </section>
+        <section class="space-y-3 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+            <h2 class="text-base font-semibold">{% translate "GnuCash import" %}</h2>
+            {% if book.is_empty %}
+                <form method="post" enctype="multipart/form-data" class="space-y-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="import">
+                    <div class="grid gap-3 sm:grid-cols-2">{{ import_form }}</div>
+                    <button class="btn btn-primary" type="submit" data-import-submit>{% translate "Import" %}</button>
+                </form>
+            {% else %}
+                <p class="text-sm">{% translate "GnuCash import is only available in an empty book." %}</p>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

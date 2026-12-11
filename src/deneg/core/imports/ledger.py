@@ -1,7 +1,8 @@
 from dataclasses import dataclass
+from fractions import Fraction
 from graphlib import CycleError, TopologicalSorter
 from itertools import chain
-from pathlib import Path
+from typing import BinaryIO
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -10,27 +11,15 @@ from django.utils.translation import gettext_lazy as _
 from ..models import Account, AccountUser, Book, Category, Currency, Operation, User
 from ..services.ledger import require_book
 from ..services.reports import LedgerReports
-from .gnucash import GnuCashAccount, GnuCashOperation, GnuCashParser
-
-@dataclass(frozen=True, slots=True)
-class ImportBalance:
-    """A balance shown in the import preview."""
-
-    name: str
-    amount_minor: int
+from .gnucash import GnuCashAccount, GnuCashBook, GnuCashOperation, GnuCashParser
 
 @dataclass(frozen=True, slots=True)
 class ImportSummary:
-    """The counts and balances from the source file."""
+    """Counts from a completed import."""
 
+    account_count: int
     operation_count: int
     skipped_count: int
-    balances: tuple[ImportBalance, ...]
-
-    @property
-    def account_count(self) -> int:
-        """Return the number of source monetary accounts."""
-        return len(self.balances)
 
 @dataclass(slots=True)
 class _ImportPlan:
@@ -41,36 +30,26 @@ class _ImportPlan:
     balances: dict[str, int]
     skipped_count: int = 0
 
-    def get_summary(self) -> ImportSummary:
-        """Report counts and source balances without inspecting the database."""
-        return ImportSummary(
-            operation_count=len(self.operations), skipped_count=self.skipped_count,
-            balances=tuple(ImportBalance(account.name, self.balances[key]) for key, account in self.accounts.items()),
-        )
-
 class GnuCashImporter:
-    """Inspect or import one file into the existing, empty book."""
+    """Import one file into a selected empty book."""
 
     _MONEY_KINDS = {"BANK", "CASH", "ASSET"}
     _CATEGORY_KINDS = {"INCOME": Category.Kind.INCOME, "EXPENSE": Category.Kind.EXPENSE}
 
     @classmethod
-    def inspect_gnucash_import(cls, *, book: Book, path: Path) -> ImportSummary:
-        """Calculate the import preview without writing anything."""
-        cls._require_empty_book(book)
-        return cls._prepare_import(book, path).get_summary()
-
-    @classmethod
-    def import_gnucash_book(cls, *, book: Book, actor: User, path: Path) -> ImportSummary:
+    def import_gnucash_book(cls, *, book: Book, actor: User, stream: BinaryIO) -> ImportSummary:
         """Save the operations together and check their balances before committing."""
 
-        if actor.pk is None:
-            raise ValidationError(_("Choose an existing author."))
-
-        plan = cls._prepare_import(book, path)
+        cls._require_empty_book(book)
+        source = GnuCashParser.read_gnucash_book(stream)
 
         with transaction.atomic():
             cls._require_empty_book(book, for_update=True)
+
+            if not User.objects.filter(pk=actor.pk, is_active=True).exists():
+                raise ValidationError(_("Choose an existing active user."))
+
+            plan = cls._prepare_import(book, source)
             Account.objects.bulk_create(plan.accounts.values())
             Category.objects.bulk_create(plan.categories.values())
 
@@ -86,25 +65,22 @@ class GnuCashImporter:
             Operation.objects.bulk_create(plan.operations)
             cls._verify_balances(book, plan)
 
-        return plan.get_summary()
+        return ImportSummary(
+            account_count=len(plan.accounts), operation_count=len(plan.operations), skipped_count=plan.skipped_count,
+        )
 
     @staticmethod
     def _require_empty_book(book: Book, *, for_update: bool = False) -> None:
         require_book(book, for_update=for_update)
 
-        if book.accounts.exists() or book.categories.exists() or book.operations.exists():
+        if not book.is_empty():
             raise ValidationError(_("GnuCash import is only available in an empty book."))
 
     @classmethod
-    def _prepare_import(cls, book: Book, path: Path) -> _ImportPlan:
-        currency = Currency.objects.filter(pk=GnuCashParser.currency_code, minor_digits=2).first()
-
-        if currency is None:
-            raise ValidationError(_("The RUB currency must be configured with two decimal places before importing."))
-
-        source = GnuCashParser.read_gnucash_book(path)
+    def _prepare_import(cls, book: Book, source: GnuCashBook) -> _ImportPlan:
+        currencies = cls._get_currencies(source)
         accounts = {
-            key: Account(book=book, name=account.name, currency=currency)
+            key: Account(book=book, name=account.name, currency=currencies[account.currency_code])
             for key, account in source.accounts.items()
             if account.kind in cls._MONEY_KINDS
         }
@@ -117,19 +93,18 @@ class GnuCashImporter:
         for item in chain(accounts.values(), categories.values()):
             item._meta.get_field("name").clean(item.name, item)
 
-        for key in accounts:
-            cls._check_currency(source.accounts[key], currency.code)
-
         parents = cls._get_category_parents(source.accounts, categories)
         plan = _ImportPlan(accounts, categories, parents, operations=[], balances=dict.fromkeys(accounts, 0))
 
         for source_operation in source.operations:
-            active = {key: amount for key, amount in source_operation.movements.items() if amount}
-
-            if not active and not source_operation.description.strip():
+            if not any(source_operation.movements.values()) and not source_operation.description.strip():
                 plan.skipped_count += 1
                 continue
 
+            currency = currencies[source_operation.currency_code]
+            active = {
+                key: cls._to_minor_units(amount, currency) for key, amount in source_operation.movements.items() if amount
+            }
             operation = Operation(
                 book=book, currency=currency, posted_on=source_operation.posted_on, created_at=source_operation.entered_at,
                 updated_at=source_operation.entered_at, description=source_operation.description,
@@ -149,6 +124,68 @@ class GnuCashImporter:
             plan.operations.append(operation)
 
         return plan
+
+    @classmethod
+    def _get_currencies(cls, source: GnuCashBook) -> dict[str, Currency]:
+        codes = set()
+
+        for account in source.accounts.values():
+
+            if account.kind not in cls._MONEY_KINDS:
+                continue
+
+            if not account.uses_currency:
+                raise ValidationError(_("A monetary GnuCash account must use a three-letter currency code."))
+
+            codes.add(account.currency_code)
+
+        operations = [
+            operation for operation in source.operations if operation.description.strip() or any(operation.movements.values())
+        ]
+        codes.update(operation.currency_code for operation in operations)
+        currencies = Currency.objects.in_bulk(codes)
+        missing = {
+            code: cls._get_minor_digits(source.currency_fractions[code], code) if code in source.currency_fractions else 2
+            for code in codes - currencies.keys()
+        }
+
+        for operation in operations:
+            code = operation.currency_code
+
+            if code in missing and code not in source.currency_fractions:
+                required = max(
+                    (cls._get_minor_digits(amount.denominator, code) for amount in operation.movements.values()),
+                    default=0,
+                )
+                missing[code] = max(missing[code], required)
+
+        for code, digits in sorted(missing.items()):
+            currencies[code], _created = Currency.objects.get_or_create(code=code, defaults={"minor_digits": digits})
+
+        return currencies
+
+    @staticmethod
+    def _get_minor_digits(denominator: int, code: str) -> int:
+
+        for digits in range(7):
+
+            if 10**digits % denominator == 0:
+                return digits
+
+        raise ValidationError(
+            _("The GnuCash amounts for %(currency)s require an unsupported precision.") % {"currency": code},
+        )
+
+    @staticmethod
+    def _to_minor_units(amount: Fraction, currency: Currency) -> int:
+        scaled = amount * 10**currency.minor_digits
+
+        if scaled.denominator != 1:
+            raise ValidationError(
+                _("A GnuCash posting does not fit the precision of %(currency)s.") % {"currency": currency.code},
+            )
+
+        return scaled.numerator
 
     @staticmethod
     def _get_category_parents(
@@ -170,7 +207,7 @@ class GnuCashImporter:
     @staticmethod
     def _check_currency(account: GnuCashAccount, currency_code: str) -> None:
 
-        if account.currency_code and account.currency_code != currency_code:
+        if account.currency_code and (not account.uses_currency or account.currency_code != currency_code):
             raise ValidationError(_("A GnuCash posting uses a different currency from its operation."))
 
     @classmethod
@@ -224,12 +261,17 @@ class GnuCashImporter:
         accounts = [plan.accounts[key] for key in source_operation.movements if key in plan.accounts]
         categories = [plan.categories[key] for key in source_operation.movements if key in plan.categories]
 
+        if any(account.currency_id != operation.currency_id for account in accounts):
+            raise ValidationError(_("A GnuCash posting uses a different currency from its operation."))
+
         if len(accounts) == 2 and len(categories) != 1:
             operation.kind = Operation.Kind.TRANSFER
             operation.account, operation.target_account = accounts
             return
 
-        account = accounts[0] if len(accounts) == 1 else next(iter(plan.accounts.values()), None)
+        account = accounts[0] if len(accounts) == 1 else next(
+            (item for item in plan.accounts.values() if item.currency_id == operation.currency_id), None,
+        )
         category = categories[0] if len(categories) == 1 else next(
             (root for key, root in plan.categories.items() if root.kind == Category.Kind.EXPENSE and key not in plan.parents),
             None,

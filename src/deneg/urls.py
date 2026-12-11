@@ -9,6 +9,7 @@ from .core.views.operations import (
     AccountOpeningView, OperationSuggestionsView, OperationDeleteView, OperationDescriptionView, OperationEditView,
 )
 from .core.views.report import ReportView
+from .core.views.settings import BookSettingsView, SettingsView
 from .core.views.users import UserDetailView, UserListView
 
 app_name = "deneg"
@@ -45,6 +46,10 @@ urlpatterns = [
             ])),
         ])),
         path("report/", ReportView.as_view(), name="report"),
+        path("settings/", include([
+            path("", SettingsView.as_view(), name="settings"),
+            path("books/<int:book_id>/", BookSettingsView.as_view(), name="book_settings"),
+        ])),
         path("users/", include([
             path("", UserListView.as_view(), name="users"),
             path("new/", UserDetailView.as_view(), name="user_create"),

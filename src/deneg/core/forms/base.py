@@ -108,6 +108,7 @@ class LedgerComposer(Daisyui):
     attrs = {
         ALL_FIELDS: {"class": "input w-full"},
         forms.CheckboxInput: {"class": "checkbox"},
+        forms.ClearableFileInput: {"class": "file-input file-input-sm w-full"},
         **{widget: {"class": "select w-full"} for widget in (forms.Select, SearchableSelect, AccountSelect, CategorySelect)},
     }
     attrs_feedback = {**Daisyui.attrs_feedback, FORM: {"class": "alert alert-error col-span-full", "role": "alert"}}

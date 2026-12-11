@@ -49,7 +49,7 @@
     "повторите ту же команду. База данных, настройки и пароли сохранятся.": "rerun the same command. It keeps the database, settings, and passwords.",
     "Полная инструкция, в том числе запуск без systemd": "Full installation guide, including running without systemd",
     "Импорт из GnuCash": "GnuCash import",
-    "В пустую книгу можно импортировать учёт в рублях из XML-файла GnuCash, в том числе сжатого gzip. Операции с разбивкой по нескольким категориям не поддерживаются.": "Import a RUB ledger from plain or gzipped GnuCash XML into a new ledger. Transactions split across multiple categories are not supported.",
+    "В пустую книгу можно импортировать учёт из XML-файла GnuCash, в том числе сжатого gzip. Обмен валют и операции с несколькими категориями не поддерживаются.": "Import a ledger from plain or gzipped GnuCash XML into an empty book. Currency exchanges and transactions split across several categories are not supported.",
     "Инструкция по импорту": "Import instructions",
     "Участие в разработке": "Contributing"
   };

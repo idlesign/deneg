@@ -24,13 +24,9 @@ for systemd and standalone setup.
 
 ## Import from GnuCash
 
-Initialize an empty ledger and back up the database. The importer accepts plain or gzipped
-GnuCash XML in RUB. Splits across several categories are not supported.
-
-```bash
-deneg import_gnucash book.gnucash --user USERNAME
-```
-
-Run it from the configuration directory. Check the preview and rerun with `--confirm` to import.
+As a superuser, open **Settings → Books**, choose an empty book, and select the GnuCash
+file and the author in **GnuCash import**. **Import** writes the operations immediately.
+Plain or gzipped GnuCash XML is supported. Import preserves the currencies and their
+amounts without rounding. Currency exchanges and splits across several categories are not supported.
 
 [Contributing](https://github.com/idlesign/deneg/blob/HEAD/CONTRIBUTING.md)

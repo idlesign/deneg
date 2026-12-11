@@ -172,20 +172,13 @@ msgstr "Идентификатор счёта GnuCash отсутствует и�
 msgid "No GnuCash book was found in the XML document."
 msgstr "В XML-документе нет книги GnuCash."
 
-#: src/deneg/core/imports/gnucash.py:125
-msgid ""
-"The GnuCash book uses an unsupported currency or commodity. Only RUB is "
-"supported."
-msgstr ""
-"В книге GnuCash используется неподдерживаемая валюта или финансовый "
-"инструмент. Поддерживаются только рубли (RUB)."
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash operation must use a three-letter currency code."
+msgstr "В операции GnuCash должен быть указан трёхбуквенный код валюты."
 
-#: src/deneg/core/imports/gnucash.py:135
-msgid ""
-"The GnuCash posting changes currency or commodity. Only RUB is supported."
-msgstr ""
-"Проводка GnuCash меняет валюту или финансовый инструмент. Поддерживаются "
-"только рубли (RUB)."
+#: src/deneg/core/imports/gnucash.py
+msgid "GnuCash currency exchanges and commodity trades are not supported."
+msgstr "Импорт обмена валют и сделок с финансовыми инструментами не поддерживается."
 
 #: src/deneg/core/imports/gnucash.py:140
 msgid "A GnuCash operation is not balanced."
@@ -199,22 +192,13 @@ msgstr "В операции GnuCash указана недопустимая да
 msgid "A GnuCash posting has an invalid fractional amount."
 msgstr "В проводке GnuCash указана некорректная дробная сумма."
 
-#: src/deneg/core/imports/gnucash.py:187
-msgid "A GnuCash posting is not an exact number of kopeks."
-msgstr "Сумма проводки GnuCash не выражается целым числом копеек."
-
-#: src/deneg/core/imports/ledger.py:68 src/deneg/core/services/ledger.py:156
+#: src/deneg/core/services/ledger.py:156
 msgid "Choose an existing author."
 msgstr "Выберите существующего автора."
 
 #: src/deneg/core/imports/ledger.py:96
 msgid "GnuCash import is only available in an empty book."
 msgstr "Импорт из GnuCash доступен только в пустую книгу."
-
-#: src/deneg/core/imports/ledger.py:103
-msgid ""
-"The RUB currency must be configured with two decimal places before importing."
-msgstr "Перед импортом настройте для RUB два знака после запятой."
 
 #: src/deneg/core/imports/ledger.py:166
 msgid "The GnuCash account tree contains a cycle."
@@ -833,3 +817,91 @@ msgstr "Нельзя отключить свою учётную запись."
 #: src/deneg/core/templates/deneg/users.html
 msgid "Inactive"
 msgstr "Неактивный"
+
+#: src/deneg/core/templates/deneg/base.html
+#: src/deneg/core/templates/deneg/settings.html
+msgid "Settings"
+msgstr "Настройки"
+
+#: src/deneg/core/templates/deneg/settings.html
+#: src/deneg/core/templates/deneg/book_settings.html
+msgid "Books"
+msgstr "Книги"
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "No books yet."
+msgstr "Книг пока нет."
+
+#: src/deneg/core/forms/settings.py
+msgid "Book name"
+msgstr "Название книги"
+
+#: src/deneg/core/forms/settings.py
+msgid "GnuCash file"
+msgstr "Файл GnuCash"
+
+#: src/deneg/core/forms/settings.py
+msgid "Import as"
+msgstr "Импортировать от имени"
+
+#: src/deneg/core/forms/settings.py
+#, python-format
+msgid "The file exceeds the %(limit)d MiB size limit."
+msgstr "Размер файла превышает %(limit)d МиБ."
+
+#: src/deneg/core/imports/gnucash.py
+#, python-format
+msgid "The GnuCash XML exceeds the %(limit)d MiB size limit."
+msgstr "Размер XML GnuCash превышает %(limit)d МиБ."
+
+#: src/deneg/core/imports/ledger.py
+msgid "Choose an existing active user."
+msgstr "Выберите действующего пользователя."
+
+#: src/deneg/core/templates/deneg/book_settings.html
+msgid "GnuCash import"
+msgstr "Импорт GnuCash"
+
+#: src/deneg/core/templates/deneg/book_settings.html
+msgid "Import"
+msgstr "Импортировать"
+
+#: src/deneg/core/views/settings.py
+msgid "Book saved."
+msgstr "Название книги сохранено."
+
+#: src/deneg/core/views/settings.py
+msgid "Could not read the GnuCash file."
+msgstr "Не удалось прочитать файл GnuCash."
+
+#: src/deneg/core/views/settings.py
+#, python-format
+msgid "Imported %(count)d operation."
+msgid_plural "Imported %(count)d operations."
+msgstr[0] "Импорт завершён: %(count)d операция."
+msgstr[1] "Импорт завершён: %(count)d операции."
+msgstr[2] "Импорт завершён: %(count)d операций."
+msgstr[3] "Импорт завершён: %(count)d операции."
+
+#: src/deneg/core/imports/gnucash.py
+msgid "GnuCash declares an invalid currency fraction."
+msgstr "В файле GnuCash указана недопустимая дробная единица валюты."
+
+#: src/deneg/core/imports/gnucash.py
+#, python-format
+msgid "GnuCash declares conflicting fractions for %(currency)s."
+msgstr "В файле GnuCash указаны разные дробные единицы для %(currency)s."
+
+#: src/deneg/core/imports/ledger.py
+msgid "A monetary GnuCash account must use a three-letter currency code."
+msgstr "У денежного счёта GnuCash должен быть трёхбуквенный код валюты."
+
+#: src/deneg/core/imports/ledger.py
+#, python-format
+msgid "The GnuCash amounts for %(currency)s require an unsupported precision."
+msgstr "Суммы GnuCash в %(currency)s нельзя сохранить с поддерживаемой точностью."
+
+#: src/deneg/core/imports/ledger.py
+#, python-format
+msgid "A GnuCash posting does not fit the precision of %(currency)s."
+msgstr "Сумма проводки GnuCash не укладывается в настроенную точность %(currency)s."

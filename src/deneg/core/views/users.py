@@ -1,5 +1,4 @@
 from django.contrib import messages
-from django.contrib.auth.mixins import UserPassesTestMixin
 from django.http import HttpRequest, HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.decorators import method_decorator
@@ -8,13 +7,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 
 from ..forms.users import AddUserForm, EditUserForm
 from ..models import User
-from .base import LedgerView
-
-class SuperuserView(UserPassesTestMixin, LedgerView):
-    """Restrict user management to superusers, not merely staff."""
-
-    def test_func(self) -> bool:
-        return self.request.user.is_superuser
+from .base import SuperuserView
 
 class UserListView(SuperuserView):
     """Show the user directory."""

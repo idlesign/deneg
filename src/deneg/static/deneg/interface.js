@@ -352,6 +352,22 @@
     ReportTree.enhance(document);
     document.addEventListener("click", ReportTree.toggle);
 
+    const importButton = document.querySelector("[data-import-submit]");
+    if (importButton) {
+        importButton.disabled = false;
+        importButton.form.addEventListener("submit", (event) => {
+            if (event.defaultPrevented) return;
+            if (importButton.disabled) {
+                event.preventDefault();
+                return;
+            }
+            importButton.disabled = true;
+        });
+        window.addEventListener("pageshow", (event) => {
+            if (event.persisted) importButton.disabled = false;
+        });
+    }
+
     document.addEventListener("htmx:afterSettle", ({ target }) => {
         FilteredSelect.enhance(target);
         ReportTree.enhance(target);
