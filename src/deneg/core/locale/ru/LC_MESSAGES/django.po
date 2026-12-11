@@ -415,6 +415,10 @@ msgstr "Расходы"
 msgid "Operation added."
 msgstr "Операция добавлена."
 
+#: src/deneg/core/views/categories.py
+msgid "Operation added, but it does not match the current filters."
+msgstr "Операция добавлена, но скрыта текущими фильтрами."
+
 #: src/deneg/core/views/operations.py:299
 msgid "Operation updated."
 msgstr "Операция обновлена."

@@ -8,7 +8,7 @@
 {% block content %}
     <div class="category-layout grid min-h-0 flex-1 items-start gap-4">
         <div class="flex min-w-0 flex-col gap-4">
-            <div class="operation-dock">
+            <div id="operation-dock" class="operation-dock">
                 {% include "deneg/partials/operation_panel.html" %}
             </div>
             <section id="branch-operations" class="min-w-0 space-y-3" aria-labelledby="branch-heading">
@@ -29,20 +29,7 @@
                         </div>
                     {% endif %}
                 </div>
-                <details class="rounded-box border border-base-300 bg-base-100"{% if query %} open{% endif %}>
-                    <summary class="cursor-pointer px-3 py-2 text-sm font-medium">{% translate "Filters" %}</summary>
-                    <form method="get" action="{{ page_url }}" class="px-3 pb-3"
-                          hx-get="{{ page_url }}" hx-target="#category-results" hx-swap="outerHTML" hx-sync="this:replace"
-                          hx-trigger="submit, input changed delay:320ms from:#filter_description, change">
-                        <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-                            {{ filter_form }}
-                        </div>
-                        <div class="mt-3 flex flex-wrap justify-end gap-2">
-                            <a class="btn btn-ghost btn-sm" href="{{ page_url }}">{% translate "Clear filters" %}</a>
-                            <button class="btn btn-primary btn-sm" type="submit">{% translate "Search" %}</button>
-                        </div>
-                    </form>
-                </details>
+                {% include "deneg/partials/operation_filters.html" %}
                 {% include "deneg/partials/category_results.html" %}
             </section>
         </div>

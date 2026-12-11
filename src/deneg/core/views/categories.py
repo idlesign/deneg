@@ -1,4 +1,5 @@
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import date
 from json import dumps, loads
 from typing import Any
@@ -27,6 +28,13 @@ from .operations import OperationEditorView
 
 _OPERATION_COOKIE = "deneg_operation_defaults"
 _OPERATION_COOKIE_SALT = "deneg.operation-defaults"
+
+@dataclass(frozen=True, slots=True)
+class _JournalSelection:
+    form: OperationFilterForm
+    operations: QuerySet[Operation]
+    account: Account | None
+    page_size: int
 
 class CategoryTreeView(OperationEditorView):
     """Enter and browse operations on one page with the category tree."""
@@ -58,9 +66,11 @@ class CategoryTreeView(OperationEditorView):
         return f"{path}?{self.filter_query.urlencode()}" if self.filter_query else path
 
     def get(self, request: HttpRequest, category_id: int | None = None, *, transfers: bool = False) -> HttpResponse:
-        """Show the workspace or replace just its filtered list."""
+        """Show the workspace or refresh the parts requested by htmx."""
+        partial = self.is_partial()
+        ajax_target = request.ajax.target if partial else None
 
-        if self.is_partial() and request.ajax.target != "operation-panel":
+        if partial and ajax_target not in {"operation-dock", "operation-panel"}:
             response = render(request, "deneg/partials/category_results.html", self._get_list_context())
             response.headers["HX-Replace-Url"] = request.get_full_path()
             return response
@@ -73,7 +83,10 @@ class CategoryTreeView(OperationEditorView):
             "category": self._get_operation_category() or defaults.get("category"),
         })
 
-        if self.is_partial():
+        if ajax_target == "operation-dock":
+            return self._render_saved_operation(form, replace_url=request.get_full_path(), refresh_filters=True)
+
+        if partial:
             return render(request, "deneg/partials/operation_panel.html", self._get_operation_context(form))
 
         return self._render_workspace(form)
@@ -91,7 +104,12 @@ class CategoryTreeView(OperationEditorView):
             return self._render_workspace(form)
 
         defaults = {name: form.cleaned_data.get(name) for name in ("account", "target_account")}
-        notice = _("Operation added.")
+
+        if self._journal_selection.operations.filter(pk=operation.pk).exists():
+            messages.success(request, _("Operation added."))
+
+        else:
+            messages.info(request, _("Operation added, but it does not match the current filters."))
 
         if self.is_partial():
             empty = self._get_operation_form(initial={
@@ -99,15 +117,9 @@ class CategoryTreeView(OperationEditorView):
                 "posted_on": operation.posted_on,
                 "category": TRANSFER_CHOICE if operation.is_transfer else initial_category,
             })
-            response = render(request, "deneg/partials/operation_saved.html", {
-                **self._get_list_context(first_page=True),
-                **self._get_operation_context(empty),
-                "notice": notice,
-            })
-            response.headers["HX-Replace-Url"] = self.list_url
+            response = self._render_saved_operation(empty, replace_url=self.list_url, first_page=True)
 
         else:
-            messages.success(request, notice)
             query = self.filter_query.copy()
             query["posted_on"] = operation.posted_on.isoformat()
             response = redirect(f"{request.path}?{query.urlencode()}")
@@ -115,7 +127,20 @@ class CategoryTreeView(OperationEditorView):
         self._remember_operation(response, **defaults)
         return response
 
-    def _get_list_context(self, *, first_page: bool = False) -> dict[str, Any]:
+    def _render_saved_operation(
+        self, form: OperationForm, *, replace_url: str, first_page: bool = False, refresh_filters: bool = False,
+    ) -> HttpResponse:
+        response = render(self.request, "deneg/partials/operation_saved.html", {
+            **self._get_list_context(first_page=first_page),
+            **self._get_operation_context(form),
+            "refresh_filters": refresh_filters,
+        })
+        response.headers["HX-Replace-Url"] = replace_url
+        return response
+
+    @cached_property
+    def _journal_selection(self) -> _JournalSelection:
+        """Use the same filtered query for the journal and save feedback."""
         selected = self.selected
         transfers = self.kwargs.get("transfers", False)
         form_data = self.filter_query.copy()
@@ -138,6 +163,15 @@ class CategoryTreeView(OperationEditorView):
         else:
             operations = self.book.operations.none()
 
+        return _JournalSelection(filter_form, operations, account, page_size)
+
+    def _get_list_context(self, *, first_page: bool = False) -> dict[str, Any]:
+        selection = self._journal_selection
+        selected = self.selected
+        transfers = self.kwargs.get("transfers", False)
+        operations = selection.operations
+        account = selection.account
+        page_size = selection.page_size
         request = self.request
         paginator = Paginator(operations, page_size)
         page = paginator.get_page(1 if first_page else self._get_requested_page(operations, page_size))
@@ -162,7 +196,7 @@ class CategoryTreeView(OperationEditorView):
             return_to = f"{return_to}?{return_query.urlencode()}"
 
         return {
-            "filter_form": filter_form,
+            "filter_form": selection.form,
             "selected": selected,
             "transfers": transfers,
             "show_category": selected is None and not transfers,

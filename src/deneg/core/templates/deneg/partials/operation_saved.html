@@ -1,2 +1,4 @@
 {% include "deneg/partials/operation_panel.html" %}
+{% if refresh_filters %}{% include "deneg/partials/operation_filters.html" with oob=True %}{% endif %}
 {% include "deneg/partials/category_results.html" with oob=True %}
+{% include "deneg/partials/status_toasts.html" with oob=True %}

@@ -1,4 +1,6 @@
+from json import dumps
 from typing import Any
+from urllib.parse import urlsplit
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -66,13 +68,28 @@ class OperationEditorView(LedgerView):
 
         return render(self.request, "deneg/operation_form.html", context)
 
-    def _finish_edit(self, target: str, notice: str | Promise) -> HttpResponse:
+    def _finish_edit(self, target: str, notice: str | Promise, *, refresh_journal: bool = False) -> HttpResponse:
         messages.success(self.request, notice)
 
         if self.is_partial():
+
+            if refresh_journal and self._is_journal_editor(target):
+                location = {"path": target, "target": "#operation-dock", "swap": "innerHTML", "push": "false"}
+                return HttpResponse(headers={"HX-Location": dumps(location)})
+
             return HttpResponse(headers={"HX-Redirect": target})
 
         return redirect(target)
+
+    def _is_journal_editor(self, target: str) -> bool:
+        # A standalone editor uses the same panel ID but has no journal to refresh.
+        ajax = self.request.ajax
+
+        try:
+            return ajax.target == "operation-panel" and urlsplit(ajax.url).path == urlsplit(target).path
+
+        except ValueError:
+            return False
 
 class AccountOpeningView(OperationEditorView):
     """Record the amount already on an account at the start of tracking."""
@@ -143,7 +160,7 @@ class OperationEditView(OperationEditorView):
                 form.add_error(None, error)
 
             else:
-                return self._finish_edit(target, _("Operation updated."))
+                return self._finish_edit(target, _("Operation updated."), refresh_journal=True)
 
         return self._render_editor(form=form, row=row, return_to=target, action=action)
 

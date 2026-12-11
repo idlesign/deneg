@@ -1,0 +1,10 @@
+<div id="status-toasts" class="pointer-events-none fixed inset-x-3 bottom-3 z-50 flex flex-col items-end gap-2 sm:left-auto sm:max-w-sm"
+     aria-live="polite" aria-relevant="additions"{% if oob %} hx-swap-oob="beforeend"{% endif %}>
+    {% for message in messages %}
+        <p data-status-toast class="pointer-events-auto max-w-full wrap-anywhere rounded-field px-3 py-2 text-xs shadow-md
+            {% if message.level_tag == 'success' %}bg-success text-success-content
+            {% elif message.level_tag == 'error' %}bg-error text-error-content
+            {% elif message.level_tag == 'warning' %}bg-warning text-warning-content
+            {% else %}bg-info text-info-content{% endif %}">{{ message }}</p>
+    {% endfor %}
+</div>

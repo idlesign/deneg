@@ -13,7 +13,7 @@ from django.urls import reverse
 from deneg.core.models import Category, Operation
 from deneg.core.services.ledger import ChartOfAccounts, Journal
 
-from .support import Markup
+from .support import Markup, follow_hx_location
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -160,10 +160,11 @@ def test_category_rename_and_disabling_keep_the_amount_and_assignments(
     heading = Markup.get_by_id(parse_html(response.content.decode()), "h2", "branch-heading")
     assert "Food / Meals away" in heading
 
+@pytest.mark.parametrize("inline", (False, True), ids=("ordinary", "inline"))
 def test_operation_edit_returns_to_the_same_page_of_the_category(
     ledger_client: Client, bank: Account, lunch: Category, expense_recorder: Callable[[Category, str], Operation],
     url_category_branch: Callable[..., str], url_operation_edit: Callable[[Operation], str],
-    time_machine: TimeMachineFixture,
+    time_machine: TimeMachineFixture, inline: bool,
 ) -> None:
     time_machine.move_to(datetime(2026, 1, 16, 8, tzinfo=UTC), tick=False)
     oldest = expense_recorder(lunch, "Original bill")
@@ -191,14 +192,23 @@ def test_operation_edit_returns_to_the_same_page_of_the_category(
     assert dict(Markup.get_operation_date_link(row).attributes)["href"] == edit_link
     assert f"href=\"{return_to}\"".encode() in first_page.content
 
+    headers = {
+        "HX-Request": "true", "HX-Target": "operation-panel", "HX-Current-URL": f"http://testserver{return_to}",
+    } if inline else {}
     response = ledger_client.post(edit_url, {
         "csrfmiddlewaretoken": ledger_client.cookies["csrftoken"].value,
         "description": "Corrected bill", "amount": "34.56",
         "account": bank.pk, "category": lunch.pk, "posted_on": _DAY.isoformat(), "return_to": return_to,
-    }, follow=True)
+    }, headers=headers, follow=not inline)
+
+    if inline:
+        response = follow_hx_location(ledger_client, response)
+        assert response.headers["HX-Replace-Url"] == return_to
+
+    else:
+        assert response.redirect_chain == [(return_to, 302)]
 
     assert response.status_code == 200
-    assert response.redirect_chain == [(return_to, 302)]
     row, = _operation_rows(response)
     assert "Corrected bill" in row
 

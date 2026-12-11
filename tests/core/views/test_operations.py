@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from json import loads
 from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -12,7 +13,7 @@ from deneg.core.forms.operations import TRANSFER_CHOICE
 from deneg.core.models import Currency, Operation
 from deneg.core.services.ledger import ChartOfAccounts, Journal
 
-from .support import Markup, get_csrf_fields
+from .support import Markup, follow_hx_location, get_csrf_fields
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -146,16 +147,37 @@ def test_date_link_opens_the_editor_and_keeps_the_filters(
         **get_csrf_fields(ledger_client), "account": bank.pk,
         "category": expense_category.pk, "amount": "12.50", "posted_on": selected.posted_on.isoformat(),
         "description": "Corrected train ticket", "return_to": _input_values(editor)["return_to"],
-    }, headers=_EDITOR)
+    }, headers={**_EDITOR, "HX-Current-URL": f"http://testserver{url_categories}?description=grocery"})
 
     assert b"id=\"operation-panel\"" in editor.content and b"<main " not in editor.content
     assert b"hx-target=\"#operation-panel\"" in editor.content and b"Delete operation" in editor.content
     assert edited.status_code == 200
-    assert edited.headers["HX-Redirect"] == filtered_url
-    returned = ledger_client.get(filtered_url)
+    assert "HX-Redirect" not in edited.headers
+    assert loads(edited.headers["HX-Location"]) == {
+        "path": filtered_url, "target": "#operation-dock", "swap": "innerHTML", "push": "false",
+    }
+
+    returned = follow_hx_location(ledger_client, edited)
+
+    assert returned.headers["HX-Replace-Url"] == filtered_url
+    assert b"<main " not in returned.content
     assert _descriptions(returned) == {"Corrected train ticket"}
+    fragments = parse_html(returned.content.decode())
+    panel = Markup.get_by_id(fragments, "section", "operation-panel")
+    filter_panel = Markup.get_by_id(fragments, "details", "operation-filters")
+    toasts = Markup.get_by_id(fragments, "div", "status-toasts")
+    assert dict(panel.attributes)["data-operation-mode"] == "add"
+    assert dict(filter_panel.attributes)["hx-swap-oob"] == "true"
+    assert {
+        attrs["name"]: attrs["value"]
+        for field in Markup.iter_elements(filter_panel, "input")
+        if (attrs := dict(field.attributes)).get("name") in filters
+    } == filters
+    assert "Operation updated." in toasts
+    assert dict(toasts.attributes)["hx-swap-oob"] == "beforeend"
     reopened = ledger_client.get(menu_url)
     assert _descriptions(reopened) == {"Corrected train ticket", unselected.description}
+    assert b"Operation updated." not in reopened.content
 
 def test_transfer_list_accepts_transfers_and_filters_by_either_account(
     ledger_client: Client, url_transfers: str, bank: Account, reserve: Account,

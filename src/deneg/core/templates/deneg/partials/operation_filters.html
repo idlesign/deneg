@@ -1,0 +1,16 @@
+{% load i18n %}
+<details id="operation-filters" class="rounded-box border border-base-300 bg-base-100"{% if query %} open{% endif %}
+         {% if oob %}hx-swap-oob="true"{% endif %}>
+    <summary class="cursor-pointer px-3 py-2 text-sm font-medium">{% translate "Filters" %}</summary>
+    <form method="get" action="{{ page_url }}" class="px-3 pb-3"
+          hx-get="{{ page_url }}" hx-target="#category-results" hx-swap="outerHTML" hx-sync="this:replace"
+          hx-trigger="submit, input changed delay:320ms from:#filter_description, change">
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {{ filter_form }}
+        </div>
+        <div class="mt-3 flex flex-wrap justify-end gap-2">
+            <a class="btn btn-ghost btn-sm" href="{{ page_url }}">{% translate "Clear filters" %}</a>
+            <button class="btn btn-primary btn-sm" type="submit">{% translate "Search" %}</button>
+        </div>
+    </form>
+</details>

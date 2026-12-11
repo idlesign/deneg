@@ -8,6 +8,7 @@
     <title>{% block title %}{% translate "Operations" %}{% endblock %} · deneg</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'deneg/icon.svg' %}">
     <link rel="stylesheet" href="{% static 'deneg/app.css' %}">
+    <script src="{% static 'deneg/toasts.js' %}" defer></script>
     {% if user.is_authenticated %}
         <script src="{% static 'deneg/htmx.min.js' %}" defer></script>
         <script src="{% static 'deneg/interface.js' %}" defer></script>
@@ -39,11 +40,9 @@
         </div>
     </header>
     <main id="main-content" tabindex="-1" class="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6 {% block main_classes %}py-6{% endblock %}">
-        {% for message in messages %}
-            <p class="mb-3 rounded-box border border-base-300 bg-base-100 p-3 text-sm" role="status">{{ message }}</p>
-        {% endfor %}
         {% block content %}{% endblock %}
     </main>
+    {% include "deneg/partials/status_toasts.html" %}
     {% if user.is_authenticated %}
         <footer class="border-t border-base-300 bg-base-100">
             <p class="mx-auto max-w-6xl px-4 py-2 text-right text-xs text-base-content/65 sm:px-6">v{% deneg_version %}</p>

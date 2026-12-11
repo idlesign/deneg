@@ -302,8 +302,37 @@ def test_saves_calculated_amount_and_keeps_operation_form_ready(
     assert "A contract payment" in recent
     assert formatted in recent
 
+    toasts = Markup.get_by_id(page, "div", "status-toasts")
+    toast, = Markup.iter_elements(toasts, "p")
+    assert dict(toasts.attributes).get("hx-swap-oob") == ("beforeend" if oob else None)
+    assert Markup.get_text(toast).strip() == "Operation added."
+    assert "Operation added." not in panel
+
     reopened = parse_html(ledger_client.get(url_categories).content.decode())
     assert _form_values(Markup.get_by_id(reopened, "section", "operation-panel")) == {**expected, "posted_on": _TODAY}
+    assert not list(Markup.iter_elements(Markup.get_by_id(reopened, "div", "status-toasts"), "p"))
+
+@pytest.mark.parametrize("headers", ({}, _HTMX), ids=("ordinary", "htmx"))
+def test_save_reports_when_journal_filters_hide_the_new_operation(
+    ledger_client: Client, url_categories: str, book: Book, expense_data: dict[str, str], headers: dict[str, str],
+) -> None:
+    filtered_url = f"{url_categories}?description=demo&account={expense_data['account']}"
+
+    response = ledger_client.post(filtered_url, {**expense_data, **get_csrf_fields(ledger_client)}, headers=headers, follow=True)
+
+    assert response.status_code == 200
+    operation = book.operations.get()
+    assert operation.description == expense_data["description"]
+    page = parse_html(response.content.decode())
+    recent = Markup.get_by_id(page, "div", "category-results")
+    toasts = Markup.get_by_id(page, "div", "status-toasts")
+    toast, = Markup.iter_elements(toasts, "p")
+    assert operation.description not in recent
+    assert Markup.get_text(toast).strip() == "Operation added, but it does not match the current filters."
+    assert "bg-info" in dict(toast.attributes)["class"].split()
+
+    unfiltered = parse_html(ledger_client.get(url_categories).content.decode())
+    assert operation.description in Markup.get_by_id(unfiltered, "div", "category-results")
 
 def test_operation_defaults_stay_in_one_browser_and_require_the_same_user_and_signature(
     ledger_client: Client, url_categories: str, user: User, user_create: Callable[..., User],
@@ -416,7 +445,9 @@ def test_edits_another_users_expense_without_changing_its_author_or_operation_de
         "amount": "27.75", "posted_on": "2025-06-10",
     }
 
-    response = ledger_client.post(endpoint, {**edited, **get_csrf_fields(ledger_client)}, headers=_EDITOR)
+    response = ledger_client.post(
+        endpoint, {**edited, **get_csrf_fields(ledger_client)}, headers={**_EDITOR, "HX-Current-URL": f"http://testserver{endpoint}"},
+    )
 
     assert response.status_code == 200
     assert response.headers["HX-Redirect"] == url_categories

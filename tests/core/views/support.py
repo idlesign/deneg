@@ -1,5 +1,7 @@
 from collections.abc import Iterator
+from json import loads
 
+from django.http import HttpResponse
 from django.test import Client
 from django.test.html import Element
 
@@ -39,3 +41,8 @@ class Markup:
 def get_csrf_fields(client: Client) -> dict[str, str]:
     """Provide the CSRF form field from the test client's cookie."""
     return {"csrfmiddlewaretoken": client.cookies["csrftoken"].value}
+
+def follow_hx_location(client: Client, response: HttpResponse) -> HttpResponse:
+    """Request the fragment specified by an htmx navigation response."""
+    location = loads(response.headers["HX-Location"])
+    return client.get(location["path"], headers={"HX-Request": "true", "HX-Target": location["target"].removeprefix("#")})
