@@ -98,6 +98,14 @@ class Operation(TimestampedModel):
         )
 
     @property
+    def can_save_as_new(self) -> bool:
+        """Allow copying regular editable operations, not reversals or opening balances."""
+        return (
+            self.kind in (self.Kind.INCOME, self.Kind.EXPENSE, self.Kind.TRANSFER)
+            and not self.is_reversed and self.is_editable
+        )
+
+    @property
     def account_amount_minor(self) -> int:
         """Return the signed change on the main account."""
         is_outflow = self.kind in self._OUTFLOW_KINDS

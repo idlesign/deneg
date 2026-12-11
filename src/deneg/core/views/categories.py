@@ -21,7 +21,7 @@ from ..forms.categories import CategoryForm
 from ..forms.operations import TRANSFER_CHOICE, OperationFilterForm, OperationForm, OperationOrder
 from ..models import Account, Category, Operation
 from ..services.ledger import ChartOfAccounts
-from ..services.queries import CategoryNode, LedgerQueries
+from ..services.queries import CategoryNode, LedgerQueries, OperationDetails
 from ..services.suggestions import OperationSuggestions
 from .base import LedgerView
 from .operations import OperationEditorView
@@ -102,11 +102,19 @@ class CategoryTreeView(OperationEditorView):
     def post(self, request: HttpRequest, category_id: int | None = None, *, transfers: bool = False) -> HttpResponse:
         """Save an operation, keep the operation defaults and refresh the same list."""
         initial_category = self._get_operation_category()
-        form = self._get_operation_form(data=request.POST)
+        source = self._get_copy_source(request.POST.get("copy_operation"))
+        form = self._get_operation_form(data=request.POST, operation=source.operation if source else None)
+        partial = self.is_partial()
 
         if (operation := self._create_operation(form)) is None:
 
-            if self.is_partial():
+            if source is not None:
+                return self._render_editor(
+                    form=form, row=source, return_to=request.get_full_path(),
+                    action=reverse("deneg:operation_edit", args=[source.operation.pk]),
+                )
+
+            if partial:
                 return render(request, "deneg/partials/operation_panel.html", self._get_operation_context(form))
 
             return self._render_workspace(form)
@@ -128,20 +136,22 @@ class CategoryTreeView(OperationEditorView):
 
         page_number = operation_page or 1
 
-        if self.is_partial():
+        if partial and (source is None or self._is_journal_editor(self._get_list_url())):
             empty = self._get_operation_form(initial={
                 **defaults,
                 "posted_on": operation.posted_on,
                 "category": TRANSFER_CHOICE if operation.is_transfer else initial_category,
             })
             response = self._render_saved_operation(
-                empty, replace_url=self._get_list_url(page_number=page_number), page_number=page_number,
+                empty, replace_url=self._get_list_url(page_number=page_number),
+                page_number=page_number, refresh_filters=source is not None,
             )
 
         else:
             query = self._get_page_query(page_number)
             query["posted_on"] = operation.posted_on.isoformat()
-            response = redirect(f"{request.path}?{query.urlencode()}")
+            target = f"{request.path}?{query.urlencode()}"
+            response = HttpResponse(headers={"HX-Redirect": target}) if partial else redirect(target)
 
         self._remember_operation(response, **defaults)
         return response
@@ -248,6 +258,25 @@ class CategoryTreeView(OperationEditorView):
 
     def _get_operation_form(self, **kwargs: Any) -> OperationForm:
         return OperationForm(book=self.book, actor=self.request.user, category_tree=self.category_tree, **kwargs)
+
+    def _get_copy_source(self, raw_id: str | None) -> OperationDetails | None:
+        """Load an eligible original if the editor submitted a copy."""
+
+        if raw_id is None:
+            return None
+
+        try:
+            operation_id = int(raw_id)
+
+        except ValueError:
+            raise Http404 from None
+
+        row = self._get_operation_details(operation_id)
+
+        if not row.operation.can_save_as_new:
+            raise Http404
+
+        return row
 
     def _get_operation_context(self, form: OperationForm) -> dict[str, Any]:
         return {"form": form, "action": self._get_list_url(), "quick_operation": True}

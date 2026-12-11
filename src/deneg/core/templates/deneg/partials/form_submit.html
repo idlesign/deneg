@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n l10n %}
 <div class="mt-3 flex flex-wrap justify-end gap-2">
     {% if editing %}
         {% translate "Delete operation" as delete_label %}
@@ -11,6 +11,19 @@
         </a>
     {% endif %}
     {% if not read_only %}
-        <button class="btn btn-sm {% if error %}btn-error{% else %}btn-primary{% endif %}" type="submit">{{ label }}</button>
+        {% with can_copy=editing.operation.can_save_as_new %}
+            <button class="btn btn-sm {% if error %}btn-error{% else %}btn-primary{% endif %}{% if can_copy %} order-last{% endif %}"
+                    type="submit">{{ label }}</button>
+            {% if can_copy %}
+                {% translate "Save as new" context "operation action" as copy_label %}
+                <button class="btn btn-outline btn-square btn-sm me-2" type="submit"
+                        name="copy_operation" value="{{ editing.operation.pk|unlocalize }}" formaction="{{ return_to }}"
+                        title="{{ copy_label }}" aria-label="{{ copy_label }}"
+                        data-original-date="{{ editing.operation.posted_on|date:'Y-m-d' }}"
+                        data-confirm-same-date="{% translate 'Save as a new operation with the same date?' %}">
+                    {% include "deneg/partials/icon.html" with icon="copy" %}
+                </button>
+            {% endif %}
+        {% endwith %}
     {% endif %}
 </div>

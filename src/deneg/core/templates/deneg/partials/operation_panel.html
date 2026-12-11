@@ -54,7 +54,8 @@
     {% endif %}
     <form method="post" action="{{ action }}" hx-post="{{ action }}" hx-sync="this:drop"{% if form.category %} class="@container"{% endif %}
           {% if dialog %}hx-target="#action-dialog-content"{% else %}hx-target="#operation-panel" hx-swap="outerHTML"{% endif %}
-          hx-disabled-elt="find button[type='submit']" data-operation-form{% if quick_operation %} data-category-operation{% endif %}>
+          hx-disabled-elt="find button[type='submit'], find button[name='copy_operation']"
+          data-operation-form{% if quick_operation %} data-category-operation{% endif %}>
         {% csrf_token %}
         {% if row %}<input type="hidden" name="return_to" value="{{ return_to }}">{% endif %}
         {% if confirmation %}

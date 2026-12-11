@@ -5,6 +5,7 @@
 * ++ Basic functionality.
 * ++ Linux service installer, standalone server and database bootstrap command.
 * ++ Open and filter operations with one click and highlight linked journal rows.
+* ++ Save an edited operation as a new entry.
 * ++ Show account names below operation descriptions.
 * ++ Show status toasts and refresh the journal in place after editing.
 * ** Exclude reversals from reusable operation suggestions.

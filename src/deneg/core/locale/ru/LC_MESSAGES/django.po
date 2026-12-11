@@ -455,6 +455,15 @@ msgstr "Ввести начальный остаток"
 msgid "Save"
 msgstr "Сохранить"
 
+#: src/deneg/core/templates/deneg/partials/form_submit.html
+msgctxt "operation action"
+msgid "Save as new"
+msgstr "Сохранить как новую"
+
+#: src/deneg/core/templates/deneg/partials/form_submit.html
+msgid "Save as a new operation with the same date?"
+msgstr "Сохранить как новую операцию с той же датой?"
+
 #: src/deneg/core/templates/deneg/accounts.html:42
 msgid "No accounts yet."
 msgstr "Счетов пока нет."

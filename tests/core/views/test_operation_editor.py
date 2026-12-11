@@ -47,6 +47,10 @@ def _form_values(panel: Element) -> dict[str, str]:
 
     return values
 
+def _copy_button(panel: Element) -> Element:
+    buttons = Markup.iter_elements(panel, "button")
+    return next(button for button in buttons if dict(button.attributes).get("name") == "copy_operation")
+
 @pytest.fixture
 def expense_data(bank: Account, expense_category: Category) -> dict[str, str]:
     return {
@@ -476,6 +480,106 @@ def test_edits_another_users_expense_without_changing_its_author_or_operation_de
     assert dict(date_cell.attributes)["title"].splitlines() == [
         "Создано: 16.01.2026 02:00", "Изменено: 17.01.2026 02:00", f"Пользователь: {author.username}",
     ]
+
+@pytest.mark.parametrize("mode", ("journal", "standalone", "no-js"))
+def test_save_as_new_creates_an_operation_from_the_submitted_fields(
+    ledger_client: Client, url_categories: str, url_operation_edit: Callable[[Operation], str],
+    recorded_expense: Operation, reserve: Account, user: User, book: Book, expense_data: dict[str, str], mode: str,
+) -> None:
+    endpoint = url_operation_edit(recorded_expense)
+    journal_url = f"{url_categories}?description=receipt"
+    headers = {} if mode == "no-js" else {
+        **_EDITOR, "HX-Current-URL": f"http://testserver{journal_url if mode == 'journal' else endpoint}",
+    }
+    editor = ledger_client.get(endpoint, {"return_to": journal_url}, headers=headers if mode == "journal" else {})
+    panel = Markup.get_by_id(parse_html(editor.content.decode()), "section", "operation-panel")
+    copy = _copy_button(panel)
+    button = dict(copy.attributes)
+    assert not Markup.get_text(copy).strip()
+    assert list(Markup.iter_elements(copy, "svg"))
+    assert button["aria-label"] == button["title"] == "Save as new"
+    assert Markup.get_text(next(Markup.iter_elements(panel, "button"))).strip() == "Save"
+    assert button["formaction"] == journal_url
+    assert button["data-original-date"] == recorded_expense.posted_on.isoformat()
+    assert button["data-confirm-same-date"] == "Save as a new operation with the same date?"
+
+    if mode == "journal":
+        localized = ledger_client.get(endpoint, {"return_to": journal_url}, headers={**headers, "Accept-Language": "ru"})
+        localized_panel = Markup.get_by_id(parse_html(localized.content.decode()), "section", "operation-panel")
+        localized_button = dict(_copy_button(localized_panel).attributes)
+        assert localized_button["aria-label"] == localized_button["title"] == "Сохранить как новую"
+
+    original_timestamp = recorded_expense.updated_at
+    new_date = _POSTED_ON - timedelta(days=2)
+
+    response = ledger_client.post(button["formaction"], {
+        **expense_data, **get_csrf_fields(ledger_client), button["name"]: button["value"],
+        "account": reserve.pk, "description": "Copied receipt", "amount": "44.25", "posted_on": new_date.isoformat(),
+    }, headers=headers)
+
+    if mode == "journal":
+        assert response.status_code == 200 and response.headers["HX-Replace-Url"] == journal_url
+        refreshed = response
+
+    else:
+        header = "HX-Redirect" if mode == "standalone" else "Location"
+        assert response.headers[header] == f"{journal_url}&posted_on={new_date.isoformat()}"
+        refreshed = ledger_client.get(response.headers[header])
+
+    recorded_expense.refresh_from_db()
+    assert (recorded_expense.description, recorded_expense.amount_minor, recorded_expense.posted_on) == (
+        "A grocery receipt", 2530, _POSTED_ON,
+    )
+    assert recorded_expense.updated_at == original_timestamp
+    created = book.operations.exclude(pk=recorded_expense.pk).get()
+    assert (created.kind, created.account, created.category, created.created_by) == (
+        Operation.Kind.EXPENSE, reserve, recorded_expense.category, user,
+    )
+    assert (created.description, created.amount_minor, created.posted_on) == ("Copied receipt", 4425, new_date)
+    page = parse_html(refreshed.content.decode())
+    assert "Copied receipt" in Markup.get_by_id(page, "div", "category-results")
+    assert "Operation added." in Markup.get_by_id(page, "div", "status-toasts")
+
+def test_invalid_copy_keeps_the_original_editor(
+    ledger_client: Client, url_categories: str, url_operation_edit: Callable[[Operation], str],
+    recorded_expense: Operation, book: Book, expense_data: dict[str, str],
+) -> None:
+    journal_url = f"{url_categories}?description=receipt"
+
+    response = ledger_client.post(journal_url, {
+        **expense_data, **get_csrf_fields(ledger_client), "copy_operation": recorded_expense.pk, "amount": "0",
+    }, headers=_EDITOR)
+
+    assert response.status_code == 200
+    editor = Markup.get_by_id(parse_html(response.content.decode()), "section", "operation-panel")
+    assert dict(editor.attributes)["data-edit-operation"] == f"{recorded_expense.pk}"
+    assert "The amount must be positive for a new operation." in editor
+    assert _form_values(editor)["amount"] == "0"
+    form, = Markup.iter_elements(editor, "form")
+    assert dict(form.attributes)["action"] == url_operation_edit(recorded_expense)
+    assert dict(_copy_button(editor).attributes)["formaction"] == journal_url
+    assert book.operations.get().amount_minor == recorded_expense.amount_minor
+
+@pytest.mark.parametrize("reversed_entry", (False, True), ids=("opening", "reversal"))
+def test_opening_balances_and_reversals_cannot_be_saved_as_new(
+    ledger_client: Client, url_categories: str, url_operation_edit: Callable[[Operation], str],
+    book: Book, user: User, bank: Account, expense_category: Category, expense_data: dict[str, str], reversed_entry: bool,
+) -> None:
+    operation = Operation.objects.create(
+        book=book,
+        kind=Operation.Kind.EXPENSE if reversed_entry else Operation.Kind.OPENING,
+        account=bank, category=expense_category if reversed_entry else None, currency=bank.currency,
+        posted_on=_POSTED_ON, amount_minor=1000, created_by=user, is_reversed=reversed_entry,
+    )
+
+    editor = ledger_client.get(url_operation_edit(operation), headers=_EDITOR)
+    response = ledger_client.post(url_categories, {
+        **expense_data, **get_csrf_fields(ledger_client), "copy_operation": operation.pk,
+    }, headers=_EDITOR)
+
+    assert editor.status_code == 200 and b"Save as new" not in editor.content
+    assert response.status_code == 404
+    assert book.operations.count() == 1
 
 def test_zero_refund_without_category_is_read_only(
     ledger_client: Client, url_operation_edit: Callable[[Operation], str], book: Book, user: User, rub: Currency,

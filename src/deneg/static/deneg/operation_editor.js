@@ -182,7 +182,12 @@
     });
 
     document.addEventListener("submit", (event) => {
-        if (event.target.closest("[data-operation-mode].htmx-settling")) {
+        const form = event.target;
+        const button = event.submitter;
+        const sameDate = button?.hasAttribute("data-confirm-same-date")
+            && form.elements.namedItem("posted_on")?.value === button.dataset.originalDate;
+        if (form.closest("[data-operation-mode].htmx-settling")
+            || (sameDate && !window.confirm(button.dataset.confirmSameDate))) {
             event.preventDefault();
             event.stopImmediatePropagation();
         }
