@@ -2,6 +2,7 @@
 
 ### Unreleased
 * ++ Add application updates from Settings.
+* ++ Add book clearing with confirmation for superusers.
 * ++ Add book settings and multi-currency GnuCash import in the browser.
 * ++ Link categories to users and mark their own categories with a star.
 * ++ Mark linked accounts with a star and rename Statistics to Summary.

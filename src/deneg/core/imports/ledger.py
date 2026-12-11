@@ -9,7 +9,6 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
 from ..models import Account, AccountUser, Book, Category, Currency, Operation, User
-from ..services.ledger import require_book
 from ..services.reports import LedgerReports
 from .gnucash import GnuCashAccount, GnuCashBook, GnuCashOperation, GnuCashParser
 
@@ -71,7 +70,7 @@ class GnuCashImporter:
 
     @staticmethod
     def _require_empty_book(book: Book, *, for_update: bool = False) -> None:
-        require_book(book, for_update=for_update)
+        book.require_exists(for_update=for_update)
 
         if not book.is_empty():
             raise ValidationError(_("GnuCash import is only available in an empty book."))

@@ -3,8 +3,10 @@ from http.client import HTTPException
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db.models import ProtectedError
 from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.functional import Promise, cached_property
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
@@ -90,16 +92,22 @@ class SettingsView(SuperuserView):
         return render(self.request, "deneg/settings.html", context)
 
 class BookSettingsView(SuperuserView):
-    """Rename a book or import a GnuCash file into it."""
+    """Rename, clear or import data into a book."""
 
     http_method_names = ["get", "head", "post"]
+    varies_on_htmx = True
 
     @cached_property
     def book(self) -> Book:
         return get_object_or_404(Book, pk=self.kwargs["book_id"])
 
     def get(self, request: HttpRequest, book_id: int) -> HttpResponse:
-        return self._render_page()
+        confirm_clear = request.GET.get("action") == "clear"
+
+        if confirm_clear and self.is_dialog():
+            return render(request, "deneg/partials/book_clear.html", {"book": self.book, "dialog": True})
+
+        return self._render_page(confirm_clear=confirm_clear)
 
     def post(self, request: HttpRequest, book_id: int) -> HttpResponse:
         action = request.POST.get("action")
@@ -114,10 +122,30 @@ class BookSettingsView(SuperuserView):
 
             return self._render_page(name_form=form)
 
+        if action == "clear" and request.POST.get("confirm") == "yes":
+            return self._clear_book()
+
         if action != "import":
             return HttpResponseBadRequest()
 
         return self._import_book(request)
+
+    def _clear_book(self) -> HttpResponse:
+
+        try:
+            self.book.clear()
+
+        except ProtectedError:
+            messages.error(self.request, _("The book cannot be cleared because its data is used elsewhere."))
+
+        except ValidationError as error:
+            messages.error(self.request, error.messages[0])
+
+        else:
+            messages.success(self.request, _("Book cleared."))
+
+        target = reverse("deneg:book_settings", args=[self.book.pk])
+        return HttpResponse(headers={"HX-Redirect": target}) if self.is_dialog() else redirect(target)
 
     def _import_book(self, request: HttpRequest) -> HttpResponse:
         form = GnuCashImportForm(data=request.POST, files=request.FILES)
@@ -146,9 +174,12 @@ class BookSettingsView(SuperuserView):
 
     def _render_page(
         self, *, name_form: BookNameForm | None = None, import_form: GnuCashImportForm | None = None,
+        confirm_clear: bool = False,
     ) -> HttpResponse:
         return render(self.request, "deneg/book_settings.html", {
             "book": self.book,
+            "book_is_empty": self.book.is_empty(),
+            "confirm_clear": confirm_clear,
             "name_form": name_form if name_form is not None else BookNameForm(instance=self.book),
             "import_form": import_form if import_form is not None else GnuCashImportForm(),
         })

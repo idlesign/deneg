@@ -12,7 +12,8 @@ from django.test.html import parse_html
 from django.urls import reverse
 
 from deneg import VERSION
-from deneg.core.models import Book
+from deneg.core.imports.ledger import GnuCashImporter
+from deneg.core.models import AccountUser, Book, Category, Currency
 
 from .support import Markup, get_csrf_fields
 
@@ -24,7 +25,7 @@ if TYPE_CHECKING:
     from pytest import MonkeyPatch
     from pytest_djangoapp.fixtures.settings import SettingsProxy
 
-    from deneg.core.models import Currency, User
+    from deneg.core.models import User
 
 @pytest.fixture
 def url_settings() -> str:
@@ -37,6 +38,11 @@ def url_book_settings() -> Callable[[Book], str]:
 @pytest.fixture
 def settings_client(request_client: Callable[..., Client], user_create: Callable[..., User]) -> Client:
     return request_client(user=user_create(superuser=True), enforce_csrf_checks=True)
+
+@pytest.fixture
+def imported_book(book: Book, user: User, gnucash_xml: bytes) -> Book:
+    GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=BytesIO(gnucash_xml))
+    return book
 
 @pytest.fixture
 def update_root(settings: SettingsProxy, tmp_path: Path) -> Path:
@@ -179,6 +185,8 @@ def test_staff_without_superuser_privileges_cannot_manage_books(
     assert client.get(target).status_code == 403
     assert client.post(target, {"action": "rename", "name": "Changed"}).status_code == 403
     assert client.post(target, {"action": "import"}).status_code == 403
+    assert client.get(target, {"action": "clear"}).status_code == 403
+    assert client.post(target, {"action": "clear", "confirm": "yes"}).status_code == 403
     book.refresh_from_db()
     assert book.name != "Changed"
 
@@ -197,6 +205,69 @@ def test_superuser_can_rename_the_selected_book(
     book.refresh_from_db()
     other.refresh_from_db()
     assert other.name == "Renamed" and book.name == "Default"
+
+def test_clear_book_requires_confirmation_and_preserves_other_books(
+    settings_client: Client, imported_book: Book, user: User, gnucash_xml: bytes, url_book_settings: Callable[[Book], str],
+) -> None:
+    other = Book.objects.create(name="Another book")
+    GnuCashImporter.import_gnucash_book(book=other, actor=user, stream=BytesIO(gnucash_xml))
+    target = url_book_settings(imported_book)
+    accounts = list(imported_book.accounts.values_list("pk", flat=True))
+    page = parse_html(settings_client.get(target).content.decode())
+    button, = (link for link in Markup.iter_elements(page, "a") if Markup.get_text(link).strip() == "Clear")
+    attrs = dict(button.attributes)
+    headers = {"HX-Request": "true", "HX-Target": "action-dialog-content"}
+    action = {"action": "clear"}
+
+    ordinary = settings_client.get(attrs["href"])
+    dialog = settings_client.get(attrs["hx-get"], headers=headers)
+    missing_token = settings_client.post(target, {**action, "confirm": "yes"})
+    unconfirmed = settings_client.post(target, {**get_csrf_fields(settings_client), **action})
+
+    assert attrs["hx-target"] == "#action-dialog-content"
+    assert ordinary.status_code == dialog.status_code == 200
+    assert b"will be deleted permanently" in ordinary.content and b"will be deleted permanently" in dialog.content
+    assert b'id="dialog-heading"' in dialog.content and b"<main " not in dialog.content
+    assert b'name="confirm" value="yes"' in dialog.content
+    assert missing_token.status_code == 403 and unconfirmed.status_code == 400
+    assert imported_book.operations.count() == 7
+    assert imported_book.categories.get(name="Lunch").parent.name == "Food"
+
+    cleared = settings_client.post(target, {**get_csrf_fields(settings_client), **action, "confirm": "yes"}, headers=headers)
+    refreshed = settings_client.get(target)
+
+    assert cleared.status_code == 200 and cleared.headers["HX-Redirect"] == target
+    assert refreshed.status_code == 200 and b"Book cleared." in refreshed.content
+    assert b"data-import-submit" in refreshed.content and b"?action=clear" not in refreshed.content
+    imported_book.refresh_from_db()
+    user.refresh_from_db()
+    assert imported_book.name == "Default" and imported_book.is_empty()
+    assert not AccountUser.objects.filter(account_id__in=accounts).exists()
+    assert other.operations.count() == 7
+    assert other.categories.get(name="Lunch").parent.name == "Food"
+    assert other.accounts.filter(users=user).count() == 3
+    assert Currency.objects.filter(pk="RUB").exists()
+
+def test_clear_book_leaves_all_data_intact_if_another_book_references_it(
+    settings_client: Client, imported_book: Book, url_book_settings: Callable[[Book], str],
+) -> None:
+    other = Book.objects.create(name="Another book")
+    parent = imported_book.categories.get(name="Food")
+    foreign = Category.objects.create(book=other, name="Legacy reference", kind=parent.kind, parent=parent)
+    target = url_book_settings(imported_book)
+    settings_client.get(target)
+
+    response = settings_client.post(target, {
+        **get_csrf_fields(settings_client), "action": "clear", "confirm": "yes",
+    }, follow=True)
+
+    assert response.redirect_chain == [(target, 302)]
+    assert b"The book cannot be cleared because its data is used elsewhere." in response.content
+    assert imported_book.operations.count() == 7
+    assert imported_book.accounts.count() == 3
+    assert imported_book.categories.get(name="Lunch").parent_id == parent.pk
+    foreign.refresh_from_db()
+    assert foreign.parent_id == parent.pk
 
 @pytest.mark.parametrize(("compressed", "memory_limit"), [
     pytest.param(False, 1024**2, id="plain-xml"),

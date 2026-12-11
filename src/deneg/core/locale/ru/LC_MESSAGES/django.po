@@ -287,7 +287,7 @@ msgstr "Дата начала не может быть позже даты ок�
 msgid "The selected period has no matching earlier period."
 msgstr "Для выбранных дат нет предыдущего периода для сравнения."
 
-#: src/deneg/core/services/ledger.py:16
+#: src/deneg/core/models/book.py
 msgid "Choose an existing book."
 msgstr "Выберите существующую книгу."
 
@@ -831,6 +831,28 @@ msgstr "Книги"
 #: src/deneg/core/templates/deneg/settings.html
 msgid "No books yet."
 msgstr "Книг пока нет."
+
+#: src/deneg/core/templates/deneg/book_settings.html
+#: src/deneg/core/templates/deneg/partials/book_clear.html
+msgid "Clear"
+msgstr "Очистить"
+
+#: src/deneg/core/templates/deneg/partials/book_clear.html
+msgid "Clear book"
+msgstr "Очистить книгу"
+
+#: src/deneg/core/templates/deneg/partials/book_clear.html
+#, python-format
+msgid "All operations, accounts and categories in “%(name)s” will be deleted permanently. The book will remain."
+msgstr "Все операции, счета и категории в книге «%(name)s» будут удалены безвозвратно. Книга останется."
+
+#: src/deneg/core/views/settings.py
+msgid "Book cleared."
+msgstr "Книга очищена."
+
+#: src/deneg/core/views/settings.py
+msgid "The book cannot be cleared because its data is used elsewhere."
+msgstr "Не удалось очистить книгу: её данные используются в другом месте."
 
 #: src/deneg/core/templates/deneg/partials/settings_update.html
 msgid "Update"

@@ -1,0 +1,22 @@
+{% load i18n %}
+{% url "deneg:book_settings" book.pk as book_url %}
+<div class="mb-3 flex items-center justify-between gap-2">
+    <h2 class="text-lg font-semibold"{% if dialog %} id="dialog-heading"{% endif %}>{% translate "Clear book" %}</h2>
+    {% if dialog %}{% include "deneg/partials/dialog_close.html" %}{% endif %}
+</div>
+<p class="text-sm">
+    {% blocktranslate with name=book.name %}All operations, accounts and categories in “{{ name }}” will be deleted permanently. The book will remain.{% endblocktranslate %}
+</p>
+<form method="post" action="{{ book_url }}" class="mt-4 flex flex-wrap justify-end gap-2"
+      {% if dialog %}hx-post="{{ book_url }}" hx-target="#action-dialog-content" hx-sync="this:drop"
+      hx-disabled-elt="find button[type='submit']"{% endif %}>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="clear">
+    <input type="hidden" name="confirm" value="yes">
+    {% if dialog %}
+        <button class="btn btn-ghost btn-sm" type="button" data-close-dialog>{% translate "Cancel" %}</button>
+    {% else %}
+        <a class="btn btn-ghost btn-sm" href="{{ book_url }}">{% translate "Cancel" %}</a>
+    {% endif %}
+    <button class="btn btn-error btn-sm" type="submit">{% translate "Clear" %}</button>
+</form>

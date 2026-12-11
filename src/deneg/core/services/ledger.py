@@ -9,17 +9,6 @@ from ..models import Account, Book, Category, Currency, Operation, User
 
 _CATEGORY_KINDS = (Category.Kind.INCOME, Category.Kind.EXPENSE)
 
-def require_book(book: Book, *, for_update: bool = False) -> None:
-    """Check that the book exists and optionally lock it for a ledger write."""
-    books = Book.objects.all()
-
-    if for_update:
-        # All ledger writers lock the same row. SQLite reserves the writer at BEGIN IMMEDIATE.
-        books = books.select_for_update()
-
-    if book.pk is None or not books.filter(pk=book.pk).exists():
-        raise ValidationError(_("Choose an existing book."))
-
 class ChartOfAccounts:
     """Manage the accounts and categories of each book."""
 
@@ -36,7 +25,7 @@ class ChartOfAccounts:
         status: str | None = None,
     ) -> Account:
         """Save a monetary account and its grouping links together."""
-        require_book(book, for_update=True)
+        book.require_exists(for_update=True)
         user_ids = cls._check_user_ids(users)
         stored = Account(book=book) if account is None else cls.get_account(book, account)
 
@@ -68,7 +57,7 @@ class ChartOfAccounts:
         user: User | None = None,
     ) -> Category:
         """Save a category and its optional user link without breaking the tree."""
-        require_book(book, for_update=True)
+        book.require_exists(for_update=True)
 
         if not isinstance(kind, int) or isinstance(kind, bool) or kind not in _CATEGORY_KINDS:
             raise ValidationError(_("Choose an income or expense category."))
@@ -166,7 +155,7 @@ class Journal:
         target_account: Account | None = None,
     ) -> Operation:
         """Validate both sides before inserting the operation."""
-        require_book(book, for_update=True)
+        book.require_exists(for_update=True)
         cls._check_details(kind, amount_minor, creating=True)
         account = cls._get_current_account(book, account)
 
@@ -203,7 +192,7 @@ class Journal:
         target_account: Account | None = None,
     ) -> Operation:
         """Update both sides without changing the author or creation time."""
-        require_book(book, for_update=True)
+        book.require_exists(for_update=True)
         cls._check_details(kind, amount_minor, creating=False)
         stored = cls._get_operation(book, operation, require_editable=True)
         account = cls._get_current_account(book, account)
@@ -237,7 +226,7 @@ class Journal:
     @transaction.atomic
     def update_description(cls, *, book: Book, operation: Operation, description: str) -> None:
         """Correct just the description of an editable operation."""
-        require_book(book, for_update=True)
+        book.require_exists(for_update=True)
         stored = cls._get_operation(book, operation, require_editable=True)
 
         if stored.description != description:
@@ -248,7 +237,7 @@ class Journal:
     @transaction.atomic
     def delete_operation(cls, *, book: Book, operation: Operation) -> None:
         """Remove the entire operation from the book."""
-        require_book(book, for_update=True)
+        book.require_exists(for_update=True)
         cls._get_operation(book, operation).delete()
 
     @staticmethod
