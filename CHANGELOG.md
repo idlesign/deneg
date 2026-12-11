@@ -1,6 +1,7 @@
 # deneg changelog
 
 ### Unreleased
+* ++ Add sorting by operation date in the journal.
 * ++ Basic functionality.
 * ++ Linux service installer, standalone server and database bootstrap command.
 * ++ Open and filter operations with one click and highlight linked journal rows.

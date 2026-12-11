@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from json import loads
 from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -9,7 +9,7 @@ import pytest
 from django.test.html import parse_html
 from django.utils.formats import date_format
 
-from deneg.core.forms.operations import TRANSFER_CHOICE
+from deneg.core.forms.operations import TRANSFER_CHOICE, OperationOrder
 from deneg.core.models import Currency, Operation
 from deneg.core.services.ledger import ChartOfAccounts, Journal
 
@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
     from django.http import HttpResponse
     from django.test import Client
+    from time_machine import TimeMachineFixture
 
     from deneg.core.models import Account, Book, Category, User
 
@@ -114,6 +115,50 @@ def test_amount_filter_uses_per_currency_precision(
     assert _descriptions(exact) == {ruble_entry.description, "Yen"}
     assert _descriptions(tolerant) == {ruble_entry.description, "Yen", "One more yen"}
     assert _descriptions(selected) == {"Yen"}
+
+def test_journal_sorts_by_operation_date_with_an_id_tie_breaker(
+    ledger_client: Client, url_categories: str, expense_factory: Callable[..., Operation], time_machine: TimeMachineFixture,
+) -> None:
+    clock = datetime(2025, 6, 12, 12, tzinfo=UTC)
+    time_machine.move_to(clock + timedelta(days=1), tick=False)
+    lower_id = expense_factory("Later creation, same operation date")
+    time_machine.move_to(clock, tick=False)
+    higher_id = expense_factory("Earlier creation, same operation date")
+    time_machine.move_to(clock + timedelta(days=2), tick=False)
+    backdated = expense_factory("Last added, earlier operation date", posted_on=_POSTED_ON - timedelta(days=1))
+
+    for query, order, expected in (
+        ({}, OperationOrder.ADDED, (backdated, lower_id, higher_id)),
+        ({"sort": OperationOrder.POSTED}, OperationOrder.POSTED, (higher_id, lower_id, backdated)),
+    ):
+        response = ledger_client.get(url_categories, query)
+
+        assert response.status_code == 200
+        page = parse_html(response.content.decode())
+        table = next(Markup.iter_elements(page, "tbody"))
+        assert [dict(row.attributes)["id"] for row in Markup.iter_elements(table, "tr")] == [
+            f"operation-{operation.pk}" for operation in expected
+        ]
+        sort = Markup.get_by_id(page, "select", "filter_sort")
+        options = (dict(option.attributes) for option in Markup.iter_elements(sort, "option"))
+        selected, = (option for option in options if "selected" in option)
+        assert selected["value"] == order
+
+def test_category_anchor_finds_the_page_in_operation_date_order(
+    ledger_client: Client, url_category_branch: Callable[..., str], expense_category: Category,
+    expense_factory: Callable[..., Operation],
+) -> None:
+    expense_factory("Later operation date")
+    backdated = expense_factory("Newly added with an earlier date", posted_on=_POSTED_ON - timedelta(days=1))
+
+    response = ledger_client.get(url_category_branch(expense_category), {
+        "sort": OperationOrder.POSTED, "page_size": 1, "operation": backdated.pk,
+    })
+
+    assert response.status_code == 200
+    assert _descriptions(response) == {backdated.description}
+    jump = Markup.get_by_id(parse_html(response.content.decode()), "input", "jump-page")
+    assert dict(jump.attributes)["value"] == "2"
 
 def test_date_link_opens_the_editor_and_keeps_the_filters(
     ledger_client: Client, url_categories: str, url_operation_edit: Callable[[Operation], str],

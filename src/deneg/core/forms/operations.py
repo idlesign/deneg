@@ -1,3 +1,4 @@
+from enum import StrEnum
 from fractions import Fraction
 from typing import Any
 
@@ -156,8 +157,14 @@ class OperationFilterComposer(LedgerComposer):
         "account": """<div class="fieldset min-w-0 md:col-span-2">{field}</div>""",
     }
 
+class OperationOrder(StrEnum):
+    """Date fields that can be used to order the journal."""
+
+    ADDED = "created_at"
+    POSTED = "posted_on"
+
 class OperationFilterForm(LedgerForm):
-    """Read filters and a page size from a restorable GET request."""
+    """Read filters, ordering and a page size from a restorable GET request."""
 
     Composer = OperationFilterComposer
     default_page_size = 20
@@ -168,6 +175,10 @@ class OperationFilterForm(LedgerForm):
     start = forms.DateField(label=_("From"), required=False, widget=CalendarInput, input_formats=["%Y-%m-%d"])
     end = forms.DateField(label=_("To"), required=False, widget=CalendarInput, input_formats=["%Y-%m-%d"])
     account = MonetaryAccountField(label=_("Account"), queryset=None, required=False, empty_label=_("All accounts"))
+    sort = forms.ChoiceField(
+        label=_("Sort by"), required=False, initial=OperationOrder.ADDED,
+        choices=[(OperationOrder.ADDED, _("Date added")), (OperationOrder.POSTED, _("Operation date"))],
+    )
     page_size = forms.IntegerField(
         label=_("Rows per page"), min_value=1, max_value=100, required=False, initial=default_page_size,
     )

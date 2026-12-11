@@ -634,6 +634,18 @@ msgid "All accounts"
 msgstr "Все счета"
 
 #: src/deneg/core/forms/operations.py
+msgid "Sort by"
+msgstr "Сортировка"
+
+#: src/deneg/core/forms/operations.py
+msgid "Date added"
+msgstr "По дате добавления"
+
+#: src/deneg/core/forms/operations.py
+msgid "Operation date"
+msgstr "По дате операции"
+
+#: src/deneg/core/forms/operations.py
 msgid "Rows per page"
 msgstr "Операций на странице"
 

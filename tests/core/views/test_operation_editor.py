@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from django.test.html import Element, parse_html
 
-from deneg.core.forms.operations import TRANSFER_CHOICE
+from deneg.core.forms.operations import TRANSFER_CHOICE, OperationOrder
 from deneg.core.models import Account, Category, Operation
 from deneg.core.services.ledger import ChartOfAccounts, Journal
 from deneg.core.services.reports import LedgerReports
@@ -607,3 +607,29 @@ def test_branch_shows_20_by_operation_time_and_keeps_the_filter_when_adding_a_ba
     assert [Markup.get_operation_description(row) for row in Markup.iter_elements(tbody, "tr")] == [
         expense_data["description"], *reversed(descriptions[1:]),
     ]
+
+@pytest.mark.parametrize("headers", ({}, _HTMX), ids=("ordinary", "htmx"))
+def test_save_opens_the_page_of_a_backdated_operation_when_sorted_by_date(
+    ledger_client: Client, url_categories: str, recorded_expense: Operation, expense_data: dict[str, str],
+    headers: dict[str, str],
+) -> None:
+    url = f"{url_categories}?sort={OperationOrder.POSTED}&page_size=1"
+    earlier = (recorded_expense.posted_on - timedelta(days=1)).isoformat()
+
+    response = ledger_client.post(url, {
+        **expense_data, **get_csrf_fields(ledger_client), "posted_on": earlier,
+    }, headers=headers, follow=not headers)
+
+    assert response.status_code == 200
+
+    if headers:
+        assert response.headers["HX-Replace-Url"] == f"{url}&page=2"
+
+    else:
+        assert response.redirect_chain == [(f"{url}&page=2&posted_on={earlier}", 302)]
+
+    page = parse_html(response.content.decode())
+    tbody = next(Markup.iter_elements(page, "tbody"))
+    row, = Markup.iter_elements(tbody, "tr")
+    assert Markup.get_operation_description(row) == expense_data["description"]
+    assert "Operation added." in Markup.get_by_id(page, "div", "status-toasts")

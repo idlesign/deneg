@@ -18,7 +18,7 @@ from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 
 from ..forms.categories import CategoryForm
-from ..forms.operations import TRANSFER_CHOICE, OperationFilterForm, OperationForm
+from ..forms.operations import TRANSFER_CHOICE, OperationFilterForm, OperationForm, OperationOrder
 from ..models import Account, Category, Operation
 from ..services.ledger import ChartOfAccounts
 from ..services.queries import CategoryNode, LedgerQueries
@@ -35,6 +35,7 @@ class _JournalSelection:
     operations: QuerySet[Operation]
     account: Account | None
     page_size: int
+    order: OperationOrder
 
 class CategoryTreeView(OperationEditorView):
     """Enter and browse operations on one page with the category tree."""
@@ -59,11 +60,18 @@ class CategoryTreeView(OperationEditorView):
         query.pop("operation", None)
         return query
 
-    @cached_property
-    def list_url(self) -> str:
-        """Return the filtered branch without pagination."""
+    def _get_page_query(self, page_number: int) -> QueryDict:
+        query = self.filter_query.copy()
+
+        if page_number != 1:
+            query["page"] = f"{page_number}"
+
+        return query
+
+    def _get_list_url(self, *, page_number: int = 1) -> str:
+        query = self._get_page_query(page_number)
         path = self.request.path
-        return f"{path}?{self.filter_query.urlencode()}" if self.filter_query else path
+        return f"{path}?{query.urlencode()}" if query else path
 
     def get(self, request: HttpRequest, category_id: int | None = None, *, transfers: bool = False) -> HttpResponse:
         """Show the workspace or refresh the parts requested by htmx."""
@@ -104,12 +112,21 @@ class CategoryTreeView(OperationEditorView):
             return self._render_workspace(form)
 
         defaults = {name: form.cleaned_data.get(name) for name in ("account", "target_account")}
+        selection = self._journal_selection
 
-        if self._journal_selection.operations.filter(pk=operation.pk).exists():
-            messages.success(request, _("Operation added."))
+        if selection.order == OperationOrder.POSTED:
+            operation_page = self._find_operation_page(operation.pk)
 
         else:
+            operation_page = 1 if selection.operations.filter(pk=operation.pk).exists() else None
+
+        if operation_page is None:
             messages.info(request, _("Operation added, but it does not match the current filters."))
+
+        else:
+            messages.success(request, _("Operation added."))
+
+        page_number = operation_page or 1
 
         if self.is_partial():
             empty = self._get_operation_form(initial={
@@ -117,10 +134,12 @@ class CategoryTreeView(OperationEditorView):
                 "posted_on": operation.posted_on,
                 "category": TRANSFER_CHOICE if operation.is_transfer else initial_category,
             })
-            response = self._render_saved_operation(empty, replace_url=self.list_url, first_page=True)
+            response = self._render_saved_operation(
+                empty, replace_url=self._get_list_url(page_number=page_number), page_number=page_number,
+            )
 
         else:
-            query = self.filter_query.copy()
+            query = self._get_page_query(page_number)
             query["posted_on"] = operation.posted_on.isoformat()
             response = redirect(f"{request.path}?{query.urlencode()}")
 
@@ -128,10 +147,10 @@ class CategoryTreeView(OperationEditorView):
         return response
 
     def _render_saved_operation(
-        self, form: OperationForm, *, replace_url: str, first_page: bool = False, refresh_filters: bool = False,
+        self, form: OperationForm, *, replace_url: str, page_number: int | None = None, refresh_filters: bool = False,
     ) -> HttpResponse:
         response = render(self.request, "deneg/partials/operation_saved.html", {
-            **self._get_list_context(first_page=first_page),
+            **self._get_list_context(page_number=page_number),
             **self._get_operation_context(form),
             "refresh_filters": refresh_filters,
         })
@@ -145,27 +164,30 @@ class CategoryTreeView(OperationEditorView):
         transfers = self.kwargs.get("transfers", False)
         form_data = self.filter_query.copy()
         form_data.setdefault("tolerance", "0")
+        form_data.setdefault("sort", OperationOrder.ADDED)
         form_data.setdefault("page_size", f"{OperationFilterForm.default_page_size}")
         filter_form = OperationFilterForm(book=self.book, data=form_data if self.filter_query else None, auto_id="filter_%s")
         category = selected.category if selected else None
         page_size = OperationFilterForm.default_page_size
         account = None
+        order = OperationOrder.ADDED
 
         if not filter_form.is_bound or filter_form.is_valid():
             filters = filter_form.cleaned_data.copy() if filter_form.is_bound else {}
             account = filters.get("account")
             page_size = filters.pop("page_size", None) or page_size
+            order = OperationOrder(filters.pop("sort", "") or order)
             operations = LedgerQueries.find_operations(
                 book=self.book, category=category, transfers=transfers, category_tree=self.category_tree, **filters,
             )
-            operations = operations.order_by("-created_at", "-pk")
+            operations = operations.order_by(f"-{order.value}", "-pk")
 
         else:
             operations = self.book.operations.none()
 
-        return _JournalSelection(filter_form, operations, account, page_size)
+        return _JournalSelection(filter_form, operations, account, page_size, order)
 
-    def _get_list_context(self, *, first_page: bool = False) -> dict[str, Any]:
+    def _get_list_context(self, *, page_number: int | None = None) -> dict[str, Any]:
         selection = self._journal_selection
         selected = self.selected
         transfers = self.kwargs.get("transfers", False)
@@ -174,7 +196,7 @@ class CategoryTreeView(OperationEditorView):
         page_size = selection.page_size
         request = self.request
         paginator = Paginator(operations, page_size)
-        page = paginator.get_page(1 if first_page else self._get_requested_page(operations, page_size))
+        page = paginator.get_page(page_number or self._get_requested_page())
         rows = LedgerQueries.describe_operations(page.object_list, account=account, category_tree=self.category_tree)
         page_totals: dict[str, int] = defaultdict(int)
 
@@ -185,16 +207,6 @@ class CategoryTreeView(OperationEditorView):
             (currency, page_totals[currency.code], total)
             for currency, total in LedgerQueries.get_operation_totals(operations, account=account)
         ]
-        return_query = self.filter_query.copy()
-
-        if page.number != 1:
-            return_query["page"] = f"{page.number}"
-
-        return_to = request.path
-
-        if return_query:
-            return_to = f"{return_to}?{return_query.urlencode()}"
-
         return {
             "filter_form": selection.form,
             "selected": selected,
@@ -205,7 +217,7 @@ class CategoryTreeView(OperationEditorView):
             "page_range": paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1),
             "page_url": request.path,
             "query": self.filter_query,
-            "return_to": return_to,
+            "return_to": self._get_list_url(page_number=page.number),
             "totals": totals,
             "partial": self.is_partial(),
         }
@@ -238,7 +250,7 @@ class CategoryTreeView(OperationEditorView):
         return OperationForm(book=self.book, actor=self.request.user, category_tree=self.category_tree, **kwargs)
 
     def _get_operation_context(self, form: OperationForm) -> dict[str, Any]:
-        return {"form": form, "action": self.list_url, "quick_operation": True}
+        return {"form": form, "action": self._get_list_url(), "quick_operation": True}
 
     def _get_operation_category(self) -> int | str | None:
 
@@ -250,7 +262,7 @@ class CategoryTreeView(OperationEditorView):
 
         return None
 
-    def _get_requested_page(self, operations: QuerySet[Operation], page_size: int) -> str | int:
+    def _get_requested_page(self) -> str | int:
 
         if page := self.request.GET.get("page"):
             return page
@@ -261,13 +273,19 @@ class CategoryTreeView(OperationEditorView):
         except ValueError:
             return 1
 
-        created_at = operations.filter(pk=operation_id).values_list("created_at", flat=True).first()
+        return self._find_operation_page(operation_id) or 1
 
-        if created_at is None:
-            return 1
+    def _find_operation_page(self, operation_id: int) -> int | None:
+        selection = self._journal_selection
+        operations = selection.operations
+        field = selection.order.value
+        sort_value = operations.filter(pk=operation_id).values_list(field, flat=True).first()
 
-        before = operations.filter(Q(created_at__gt=created_at) | Q(created_at=created_at, pk__gt=operation_id))
-        return before.count() // page_size + 1
+        if sort_value is None:
+            return None
+
+        before = operations.filter(Q(**{f"{field}__gt": sort_value}) | Q(pk__gt=operation_id, **{field: sort_value}))
+        return before.count() // selection.page_size + 1
 
     def _get_operation_date(self) -> date | None:
         try:
