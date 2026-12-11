@@ -1,8 +1,13 @@
 # deneg
 
-A self-hosted web ledger for personal finances.
+<https://idlesign.github.io/deneg/>
 
-https://idlesign.github.io/deneg/
+[![release](https://img.shields.io/pypi/v/deneg.svg)](https://pypi.python.org/pypi/deneg)
+[![lic](https://img.shields.io/pypi/l/deneg.svg)](https://pypi.python.org/pypi/deneg)
+
+## Description
+
+A self-hosted web ledger for personal finances.
 
 ## Features
 
