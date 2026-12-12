@@ -134,9 +134,13 @@ class OperationSuggestions:
         if not (description_key := Operation.normalize_description(description[:512])):
             return ()
 
-        available_accounts = cls.get_operation_accounts(book=book, user=user)
-        accounts = {available.pk: available for available in available_accounts}
+        history_accounts = cls.get_operation_accounts(book=book, user=user, include_archived=True)
+        accounts = {historical.pk: historical for historical in history_accounts}
         selected = accounts.get(account.pk) if account is not None else None
+
+        if selected is not None and not selected.is_active:
+            selected = None
+
         kinds = (kind,) if kind is not None else (Operation.Kind.INCOME, Operation.Kind.EXPENSE)
         history = Operation.objects.filter(
             Q(category__isnull=True) | Q(category__book=book, category__accepts_operations=True),
@@ -147,7 +151,7 @@ class OperationSuggestions:
         matches = cls._get_matching_operations(history, description_key, tokens)
         groups: dict[tuple[int, int | None], list[Operation]] = defaultdict(list)
 
-        for operation in matches.select_related("category", "currency"):
+        for operation in matches.select_related("account", "category", "currency"):
             groups[(operation.account_id, operation.category_id)].append(operation)
 
         choices: dict[tuple[int | None, int | None], list[tuple[int, int | None]]] = defaultdict(list)

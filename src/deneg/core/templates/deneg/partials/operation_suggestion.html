@@ -10,7 +10,9 @@
                 {% for operation in suggestion.examples %}
                     <button type="button" class="flex w-full cursor-pointer justify-between gap-2 rounded-field py-1.5 pr-2 pl-4 text-left text-sm hover:bg-base-200 focus:bg-accent"
                             data-operation-suggestion data-category="{{ suggestion.category.pk|unlocalize }}"
-                            data-account="{% if selected_account %}{{ selected_account.pk|unlocalize }}{% else %}{{ operation.account_id|unlocalize }}{% endif %}"
+                            {% if operation.account.is_active %}
+                                data-account="{% if selected_account %}{{ selected_account.pk|unlocalize }}{% else %}{{ operation.account_id|unlocalize }}{% endif %}"
+                            {% endif %}
                             data-currency="{{ operation.currency_id }}"
                             data-amount="{{ operation.amount_minor|input_amount:operation.currency }}" data-description="{{ operation.description }}">
                         <span class="min-w-0 wrap-anywhere">{{ operation.description }}</span>

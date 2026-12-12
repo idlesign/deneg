@@ -745,8 +745,8 @@ msgid "On this page"
 msgstr "本页合计"
 
 #: src/deneg/core/templates/deneg/partials/operation_table.html
-msgid "All matching operations"
-msgstr "所有匹配的交易"
+msgid "On all pages"
+msgstr "所有页面合计"
 
 #: src/deneg/core/templates/deneg/partials/pagination.html
 msgid "Operation pages"

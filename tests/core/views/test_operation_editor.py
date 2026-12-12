@@ -126,6 +126,30 @@ def test_suggests_account_when_current_choice_is_a_default(
     assert f"data-account=\"{reserve.pk}\"" in manual.content.decode()
     assert f"data-category=\"{expense_category.pk}\"" in manual.content.decode()
 
+def test_suggests_details_from_an_archived_account_without_autofilling_the_account(
+    ledger_client: Client, url_operation_suggestions: str, book: Book, user: User, bank: Account, reserve: Account,
+    expense_category: Category,
+) -> None:
+    description = "Абонемент в бассейн"
+    Journal.create_operation(
+        book=book, actor=user, account=bank, category=expense_category, kind=Operation.Kind.EXPENSE,
+        posted_on=_POSTED_ON, description=description, amount_minor=4600,
+    )
+    bank.status = Account.Status.ARCHIVED
+    bank.save(update_fields=["status"])
+
+    response = ledger_client.post(url_operation_suggestions, {
+        **get_csrf_fields(ledger_client), "description": "абонем", "account": reserve.pk, "manual_account": "no",
+    })
+
+    assert response.status_code == 200
+    button, = Markup.iter_elements(parse_html(response.content.decode()), "button")
+    attributes = dict(button.attributes)
+    assert "data-account" not in attributes
+    assert attributes["data-description"] == description
+    assert attributes["data-category"] == f"{expense_category.pk}"
+    assert (attributes["data-amount"], attributes["data-currency"]) == ("46", "RUB")
+
 def test_edit_operation_suggests_description_prefixes_from_other_currencies(
     ledger_client: Client, url_operation_edit: Callable[[Operation], str], url_operation_suggestions: str,
     book: Book, user: User, bank: Account, expense_category: Category, recorded_expense: Operation,

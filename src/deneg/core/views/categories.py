@@ -215,7 +215,10 @@ class CategoryTreeView(OperationEditorView):
         page_totals: dict[str, int] = defaultdict(int)
 
         for row in rows:
-            page_totals[row.operation.currency_id] += row.signed_amount_minor
+            operation = row.operation
+
+            if account is not None or not operation.is_transfer:
+                page_totals[operation.currency_id] += row.signed_amount_minor
 
         totals = [
             (currency, page_totals[currency.code], total)

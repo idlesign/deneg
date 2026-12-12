@@ -670,8 +670,8 @@ msgid "On this page"
 msgstr "На странице"
 
 #: src/deneg/core/templates/deneg/partials/operation_table.html
-msgid "All matching operations"
-msgstr "По фильтру"
+msgid "On all pages"
+msgstr "На всех страницах"
 
 #: src/deneg/core/templates/deneg/partials/pagination.html
 msgid "Page"

@@ -745,8 +745,8 @@ msgid "On this page"
 msgstr "Auf dieser Seite"
 
 #: src/deneg/core/templates/deneg/partials/operation_table.html
-msgid "All matching operations"
-msgstr "Alle passenden Buchungen"
+msgid "On all pages"
+msgstr "Auf allen Seiten"
 
 #: src/deneg/core/templates/deneg/partials/pagination.html
 msgid "Operation pages"

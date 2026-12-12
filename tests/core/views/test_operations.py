@@ -94,6 +94,35 @@ def test_categories_filter_description_amount_and_period(
     footer = next(Markup.iter_elements(parse_html(fragment.content.decode()), "tfoot"))
     assert Markup.get_text(footer).strip() == total
 
+@pytest.mark.parametrize(("description", "language", "labels", "expected_total"), [
+    pytest.param("", "ru", ["На странице", "На всех страницах"], "-5", id="empty-filter"),
+    pytest.param("ticket", "en", ["On this page", "On all pages"], "-30", id="active-filter"),
+])
+def test_journal_excludes_transfers_from_page_and_list_totals_without_an_account(
+    ledger_client: Client, url_categories: str, expense_factory: Callable[..., Operation],
+    book: Book, user: User, bank: Account, reserve: Account, income_category: Category,
+    description: str, language: str, labels: list[str], expected_total: str,
+) -> None:
+    Journal.create_operation(
+        book=book, actor=user, account=bank, category=income_category, kind=Operation.Kind.INCOME,
+        posted_on=_POSTED_ON, description="Settlement", amount_minor=2500,
+    )
+    expense_factory("Train ticket", 1000)
+    expense_factory("Bus ticket", 2000)
+    Journal.create_operation(
+        book=book, actor=user, account=bank, target_account=reserve, kind=Operation.Kind.TRANSFER,
+        posted_on=_POSTED_ON, description="Transfer for ticket", amount_minor=7000,
+    )
+
+    response = ledger_client.get(url_categories, {
+        "description": description, "amount": "", "tolerance": "0", "sort": OperationOrder.ADDED, "page_size": 2,
+    }, headers={**_HTMX, "Accept-Language": language})
+
+    assert response.status_code == 200
+    assert _descriptions(response) == {"Bus ticket", "Transfer for ticket"}
+    footer = next(Markup.iter_elements(parse_html(response.content.decode()), "tfoot"))
+    assert Markup.get_text(footer).strip() == f"{labels[0]}-20{labels[1]}{expected_total}"
+
 def test_amount_filter_uses_per_currency_precision(
     ledger_client: Client, url_categories: str, book: Book, user: User, expense_category: Category,
     expense_factory: Callable[..., Operation],
@@ -236,6 +265,7 @@ def test_transfer_list_accepts_transfers_and_filters_by_either_account(
 
     assert response.status_code == 200 and _descriptions(response) == {"Between accounts"}
     page = parse_html(response.content.decode())
+    assert not list(Markup.iter_elements(page, "tfoot"))
 
     for picker_id in ("id_account", "id_target_account"):
         picker = Markup.get_by_id(page, "select", picker_id)

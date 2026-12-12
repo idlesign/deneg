@@ -373,7 +373,7 @@ def test_operation_edit_returns_to_the_same_page_of_the_category(
     row, = _operation_rows(second_page)
     total = next(Markup.iter_elements(parse_html(second_page.content.decode()), "tfoot"))
     assert "On this page" in total and "-34.56" in total
-    assert "All matching operations" in total and "-725.76" in total
+    assert "On all pages" in total and "-725.76" in total
     assert "Total" not in total
     assert b"21 operations" not in second_page.content
     assert "Original bill" in row

@@ -21,7 +21,7 @@
                                 {% if totals|length > 1 %}<span class="mr-1 text-xs">{{ currency.code }}</span>{% endif %}
                                 {% if page_total != total %}
                                     <div><span class="mr-1 text-xs font-normal text-base-content/70">{% translate "On this page" %}</span>{{ page_total|amount_number:currency }}</div>
-                                    <div><span class="mr-1 text-xs font-normal text-base-content/70">{% translate "All matching operations" %}</span>{{ total|amount_number:currency }}</div>
+                                    <div><span class="mr-1 text-xs font-normal text-base-content/70">{% translate "On all pages" %}</span>{{ total|amount_number:currency }}</div>
                                 {% else %}
                                     {{ total|amount_number:currency }}
                                 {% endif %}

@@ -745,8 +745,8 @@ msgid "On this page"
 msgstr "इस पृष्ठ का कुल"
 
 #: src/deneg/core/templates/deneg/partials/operation_table.html
-msgid "All matching operations"
-msgstr "सभी मेल खाते लेन-देन"
+msgid "On all pages"
+msgstr "सभी पृष्ठों का कुल"
 
 #: src/deneg/core/templates/deneg/partials/pagination.html
 msgid "Operation pages"

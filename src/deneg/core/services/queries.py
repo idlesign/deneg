@@ -199,10 +199,13 @@ class LedgerQueries:
     def get_operation_totals(
         operations: QuerySet[Operation], *, account: Account | None = None,
     ) -> tuple[tuple[Currency, int], ...]:
-        """Sum the signed amounts shown in the list, before pagination."""
+        """Sum journal amounts by currency, excluding transfers unless an account is selected."""
         amount = Operation.get_amount_expression(account_side=True)
 
-        if account is not None:
+        if account is None:
+            operations = operations.exclude(kind=Operation.Kind.TRANSFER)
+
+        else:
             amount = Case(
                 When(kind=Operation.Kind.TRANSFER, target_account=account, then=F("amount_minor")),
                 default=amount, output_field=BigIntegerField(),

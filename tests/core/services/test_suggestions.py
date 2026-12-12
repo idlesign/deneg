@@ -123,24 +123,25 @@ def test_ambiguous_partial_description_offers_both_categories(
     assert {item.category for item in suggestion} == {transport, food}
     assert all(item.account == linked for item in suggestion)
 
-def test_suggestions_skip_archived_accounts_and_categories_that_do_not_accept_operations(
+def test_suggestions_use_archived_history_but_skip_categories_that_do_not_accept_operations(
     book: Book, user: User, accounts: tuple[Account, Account], categories: tuple[Category, Category],
     expense_recorder: Callable[[Account, Category, str], Operation],
 ) -> None:
     available, archived = accounts
     transport, closed = categories
     reusable = expense_recorder(available, transport, "Оплата проезда")
-    expense_recorder(archived, transport, "Проезд")
+    historical = expense_recorder(archived, transport, "Проезд")
     expense_recorder(available, closed, "Проезд")
     archived.status = Account.Status.ARCHIVED
     archived.save(update_fields=["status"])
     closed.accepts_operations = False
     closed.save(update_fields=["accepts_operations"])
 
-    suggestions = OperationSuggestions.get_operation_suggestions(book=book, user=user, description="Проезд")
+    suggestions = OperationSuggestions.get_operation_suggestions(book=book, user=user, description="проез")
 
     chosen, = suggestions
-    assert (chosen.account, chosen.category, chosen.examples) == (available, transport, (reusable,))
+    assert (chosen.account, chosen.category, chosen.examples) == (available, transport, (historical, reusable))
+    assert list(OperationSuggestions.get_operation_accounts(book=book, user=user)) == [available]
 
 def test_linked_account_wins_ties_unless_user_selected_another(
     book: Book, user: User, accounts: tuple[Account, Account], categories: tuple[Category, Category],
