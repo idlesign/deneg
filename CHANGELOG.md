@@ -1,6 +1,6 @@
 # deneg changelog
 
-### Unreleased
+### v0.6.0 [2026-12-12]
 * ++ Enable description suggestions when editing operations.
 * ++ Show current balances in operation account pickers.
 * ** Fix web updates with NoNewPrivileges enabled.
