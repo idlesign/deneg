@@ -1,6 +1,6 @@
 # deneg changelog
 
-### Unreleased
+### v0.7.0 [2026-12-12]
 * ++ Add a browser-persisted filter for your categories in the operations tree.
 * ++ Add manual data backups for SQLite in Settings.
 * ++ Add monthly income and expense charts with year comparisons and linear trends. Remember the chart mode and delay date filtering.
