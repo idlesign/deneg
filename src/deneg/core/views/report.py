@@ -8,7 +8,7 @@ from django.utils.translation import gettext_lazy as _
 
 from ..forms.report import ReportFilterForm
 from ..models import Category
-from ..services.reports import CategorySummaryRow, CurrencySummary, LedgerReports
+from ..services.reports import CategorySummaryRow, CurrencySummary, LedgerReports, MonthlySeries
 from .base import LedgerView
 
 @dataclass(frozen=True, slots=True)
@@ -17,6 +17,7 @@ class _ReportGroup:
     total_minor: int
     previous_total_minor: int | None
     rows: tuple[tuple[CategorySummaryRow, bool, int, range], ...]
+    monthly: tuple[MonthlySeries, ...]
     user_id: int
 
     @property
@@ -35,21 +36,33 @@ class _ReportGroup:
             for row, own, _, _ in self.rows if not own
         )
 
+    @property
+    def monthly_chart_data(self) -> tuple[dict[str, int | tuple[int | None, ...]], ...]:
+        """Describe the available years without substituting zero for missing months."""
+        return tuple({"year": series.year, "amounts": series.amounts_minor} for series in self.monthly)
+
 class ReportView(LedgerView):
     """Show a collapsible category report for the active book and requested dates."""
 
     varies_on_htmx = True
+    _chart_cookie_name = "deneg_report_chart"
 
     def get(self, request: HttpRequest) -> HttpResponse:
         """Show the selected period and its optional comparison."""
         filter_form = ReportFilterForm(data=request.GET or None)
+        chart = request.GET.get("chart")
+
+        if chart not in {"categories", "months"}:
+            chart = request.COOKIES.get(self._chart_cookie_name)
+
+        chart_months = chart != "categories"
         summary = None
 
         if not filter_form.is_bound or filter_form.is_valid():
             filters = filter_form.cleaned_data if filter_form.is_bound else {}
 
             try:
-                summary = LedgerReports.get_period_summary(book=self.book, **filters)
+                summary = LedgerReports.get_period_summary(book=self.book, include_monthly=chart_months, **filters)
 
             except ValidationError as error:
                 filter_form.add_error(None, error)
@@ -66,8 +79,13 @@ class ReportView(LedgerView):
 
         context = {
             "filter_form": filter_form,
+            "chart_months": chart_months,
+            "chart_cookie_name": self._chart_cookie_name,
             "summary": summary,
             "reports": tuple((report, self._get_report_groups(report)) for report in summary.currencies) if summary else (),
+            "has_monthly_data": bool(summary and any(
+                report.monthly_income or report.monthly_expense for report in summary.currencies
+            )),
         }
 
         if self.is_partial():
@@ -110,6 +128,7 @@ class ReportView(LedgerView):
                 total_minor=totals.expense_minor,
                 previous_total_minor=previous.expense_minor if previous is not None else None,
                 rows=self._get_report_rows(report, Category.Kind.EXPENSE),
+                monthly=report.monthly_expense,
                 user_id=user_id,
             ),
             _ReportGroup(
@@ -117,6 +136,7 @@ class ReportView(LedgerView):
                 total_minor=totals.income_minor,
                 previous_total_minor=previous.income_minor if previous is not None else None,
                 rows=self._get_report_rows(report, Category.Kind.INCOME),
+                monthly=report.monthly_income,
                 user_id=user_id,
             ),
         )

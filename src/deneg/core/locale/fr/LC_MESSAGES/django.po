@@ -993,3 +993,28 @@ msgstr "Utilisateur ajouté."
 #: src/deneg/core/views/users.py
 msgid "User saved."
 msgstr "Utilisateur enregistré."
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html:14
+msgid "Chart view"
+msgstr "Vue des graphiques"
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html:17
+msgid "By category"
+msgstr "Par catégorie"
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html:19
+msgid "By month"
+msgstr "Par mois"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html:5
+#, python-format
+msgid "Monthly charts use %(year)s as the reference year (from the start date)."
+msgstr "Les graphiques mensuels prennent %(year)s comme année de référence (d’après la date de début)."
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html:10
+msgid "No monthly data for these years."
+msgstr "Aucune donnée mensuelle pour ces années."
+
+#: src/deneg/core/templates/deneg/partials/report_monthly_chart.html:16
+msgid "Linear trend"
+msgstr "Tendance linéaire"

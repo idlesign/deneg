@@ -136,6 +136,14 @@
   font-family: inherit;
 }
 
+.report-chart[data-monthly-chart] {
+  --report-chart-trend: color-mix(in srgb, var(--color-base-content) 40%, var(--color-base-100));
+  --report-chart-year-minus-2: color-mix(in srgb, var(--color-secondary) 30%, var(--color-base-100));
+  --report-chart-year-minus-1: color-mix(in srgb, var(--color-info) 30%, var(--color-base-100));
+  --report-chart-year-plus-1: color-mix(in srgb, var(--color-success) 30%, var(--color-base-100));
+  --report-chart-year-plus-2: color-mix(in srgb, var(--color-error) 30%, var(--color-base-100));
+}
+
 .report-chart-swatch {
   display: inline-block;
   inline-size: 0.5rem;
@@ -146,6 +154,12 @@
 
 .report-chart-swatch-previous {
   background-color: var(--report-chart-previous);
+}
+
+.report-chart-trend-swatch {
+  display: inline-block;
+  inline-size: 0.875rem;
+  border-block-start: 2px dashed var(--report-chart-trend);
 }
 
 .report-chart-link {

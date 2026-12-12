@@ -9,10 +9,65 @@
     const axisLabelSelector = `${axisSelector} text`;
     const axisLabelGap = 4;
     const barSelector = ".dataset-units .bar[data-point-index]";
+    const yearColors = [
+        "var(--report-chart-year-minus-2)", "var(--report-chart-year-minus-1)", "var(--report-chart-current)",
+        "var(--report-chart-year-plus-1)", "var(--report-chart-year-plus-2)",
+    ];
 
     function getInitials(name) {
         const letters = Array.from(name.matchAll(/([\p{L}\p{N}]\p{M}*)[\p{L}\p{M}\p{N}]*/gu), ([, letter]) => letter);
         return letters.length ? letters : [name.match(/\S/u)?.[0] ?? ""];
+    }
+
+    function getAmountFormatter(minorDigits) {
+        return new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: minorDigits }).format;
+    }
+
+    function calculateLinearTrend(values) {
+        const points = values.flatMap((amount, month) => amount === null ? [] : [{ amount, month }]);
+        if (points.length < 2) return null;
+
+        const meanMonth = points.reduce((total, { month }) => total + month, 0) / points.length;
+        const meanAmount = points.reduce((total, { amount }) => total + amount, 0) / points.length;
+        let covariance = 0;
+        let variance = 0;
+
+        for (const { amount, month } of points) {
+            const offset = month - meanMonth;
+            covariance += offset * (amount - meanAmount);
+            variance += offset ** 2;
+        }
+
+        const slope = covariance / variance;
+        const firstMonth = points[0].month;
+        const lastMonth = points.at(-1).month;
+
+        // Draw the least-squares fit over the observed span, without extrapolating.
+        return values.map((_, month) =>
+            month < firstMonth || month > lastMonth ? null : meanAmount + slope * (month - meanMonth)
+        );
+    }
+
+    function createBarChart(plot, {
+        data, colors, barOptions, formatAmount, formatLabel, formatValue = formatAmount, labelSpaceRatio, type = "bar",
+    }) {
+        const chart = new Chart(plot, {
+            type,
+            height: 190,
+            data,
+            colors,
+            axisOptions: { yAxisMode: "span", numberFormatter: formatAmount, seriesLabelSpaceRatio: labelSpaceRatio },
+            barOptions: { radius: 2, ...barOptions },
+            tooltipOptions: { formatTooltipX: formatLabel, formatTooltipY: formatValue },
+            valuesOverPoints: false,
+            showLegend: false,
+            animate: false,
+            disableEntryAnimation: true,
+        });
+        plot.addEventListener("mousemove", ({ target }) => {
+            if (!target.closest(barSelector)) chart.hideTooltip();
+        });
+        return chart;
     }
 
     class CategoryChart {
@@ -29,9 +84,7 @@
             this.ownLabel = card.dataset.ownLabel;
             const minorDigits = Number(card.dataset.minorDigits);
             this.divisor = 10 ** minorDigits;
-            this.formatAmount = new Intl.NumberFormat(document.documentElement.lang, {
-                maximumFractionDigits: minorDigits,
-            }).format;
+            this.formatAmount = getAmountFormatter(minorDigits);
             this.path = [];
             this.children = new Map();
             const categories = JSON.parse(card.querySelector("script[type='application/json']").textContent);
@@ -50,9 +103,6 @@
             this.plot.addEventListener("click", ({ target }) => this.open(this.getPoint(target)));
             this.plot.addEventListener("pointerover", ({ target }) => {
                 target.classList.toggle("report-chart-link", this.hasChildren(this.getPoint(target)));
-            });
-            this.plot.addEventListener("mousemove", ({ target }) => {
-                if (!target.closest(barSelector)) this.chart.hideTooltip();
             });
 
             this.labelObserver = new MutationObserver((changes) => {
@@ -161,21 +211,12 @@
                 this.chart.hideTooltip();
                 this.chart.update(data);
             } else {
-                this.chart = new Chart(this.plot, {
-                    type: "bar",
-                    height: 190,
+                this.chart = createBarChart(this.plot, {
                     data,
                     colors: this.periods.map(({ color }) => color),
-                    axisOptions: { yAxisMode: "span", numberFormatter: this.formatAmount },
-                    barOptions: { radius: 2, maxWidth: 64, gap: 8 },
-                    tooltipOptions: {
-                        formatTooltipX: (label, index) => this.points[index]?.name ?? label,
-                        formatTooltipY: this.formatAmount,
-                    },
-                    valuesOverPoints: false,
-                    showLegend: false,
-                    animate: false,
-                    disableEntryAnimation: true,
+                    barOptions: { maxWidth: 64, gap: 8 },
+                    formatAmount: this.formatAmount,
+                    formatLabel: (label, index) => this.points[index]?.name ?? label,
                 });
             }
 
@@ -195,14 +236,92 @@
         }
     }
 
+    function mountMonthlyChart(card) {
+        const plot = card.querySelector("[data-chart-plot]");
+        const series = JSON.parse(card.querySelector("script[type='application/json']").textContent);
+        const minorDigits = Number(card.dataset.minorDigits);
+        const divisor = 10 ** minorDigits;
+        const anchorYear = Number(card.dataset.anchorYear);
+        const colors = series.map(({ year }) => yearColors[year - anchorYear + 2]);
+        const formatAmount = getAmountFormatter(minorDigits);
+        const language = document.documentElement.lang;
+        const formatShortMonth = new Intl.DateTimeFormat(language, { month: "short", timeZone: "UTC" }).format;
+        const formatMonth = new Intl.DateTimeFormat(language, { month: "long", timeZone: "UTC" }).format;
+        const months = Array.from({ length: 12 }, (_, month) => new Date(Date.UTC(2000, month, 1)));
+        const datasets = series.map(({ year, amounts }) => ({
+            name: `${year}`,
+            chartType: "bar",
+            values: amounts.map((amount) => amount === null ? null : amount / divisor),
+        }));
+
+        const anchor = datasets.find(({ name }) => name === `${anchorYear}`);
+        const trend = anchor && calculateLinearTrend(anchor.values);
+
+        if (trend) {
+            const legend = card.querySelector("[data-chart-trend-legend]");
+            legend.hidden = false;
+            datasets.push({
+                name: legend.textContent.trim(),
+                chartType: "line",
+                lineOptions: { dashed: true, showGaps: true, showDots: false },
+                values: trend,
+            });
+            colors.push("var(--report-chart-trend)");
+        }
+
+        for (const [index, swatch] of card.querySelectorAll("[data-chart-year-swatch]").entries()) {
+            swatch.style.backgroundColor = colors[index];
+        }
+
+        const description = card.querySelector("[data-chart-description]");
+
+        for (const [index, month] of months.entries()) {
+            const values = datasets.flatMap(({ name, values }) =>
+                values[index] === null ? [] : [`${name} — ${formatAmount(values[index])}`]
+            );
+            if (!values.length) continue;
+
+            const item = document.createElement("li");
+            item.textContent = `${formatMonth(month)}: ${values.join("; ")}`;
+            description.append(item);
+        }
+
+        return createBarChart(plot, {
+            type: trend ? "axis-mixed" : "bar",
+            data: { labels: months.map(formatShortMonth), datasets },
+            colors,
+            barOptions: { maxWidth: 32, gap: 2, spaceRatio: 0.22 },
+            labelSpaceRatio: 1,
+            formatAmount,
+            formatLabel: (_, index) => formatMonth(months[index]),
+            formatValue: (value) => value === null ? "—" : formatAmount(value),
+        });
+    }
+
     function mountCharts(root) {
         for (const card of root.querySelectorAll("[data-report-chart][hidden]")) {
             card.hidden = false;
-            charts.set(card, new CategoryChart(card));
+            charts.set(card, card.hasAttribute("data-monthly-chart") ? mountMonthlyChart(card) : new CategoryChart(card));
+        }
+    }
+
+    function saveChartPreference({ target }) {
+        if (!target.matches("[data-chart-cookie] input[type='radio'][name='chart']:checked")) return;
+        if (target.value !== "months" && target.value !== "categories") return;
+
+        const { chartCookie } = target.closest("[data-chart-cookie]").dataset;
+        const path = new URL(target.form.action).pathname;
+        const secure = window.location.protocol === "https:" ? "; Secure" : "";
+
+        try {
+            document.cookie = `${chartCookie}=${target.value}; Path=${path}; Max-Age=31536000; SameSite=Lax${secure}`;
+        } catch {
+            // The chosen mode still applies to the current address.
         }
     }
 
     mountCharts(document);
+    document.addEventListener("change", saveChartPreference, true);
     document.addEventListener("htmx:afterSettle", ({ target }) => mountCharts(target));
     document.addEventListener("htmx:beforeCleanupElement", ({ target }) => {
         charts.get(target)?.destroy();

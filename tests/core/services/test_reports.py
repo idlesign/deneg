@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -140,6 +141,58 @@ def test_summary_uses_signed_turnover_and_rolls_up_descendants(
     assert reports["RUB"].tree[1].children == (reports["RUB"].rows[2],)
     assert reports["RUB"].previous_totals is None
     assert LedgerReports.get_accounts_with_balances(book=book).get(pk=wallet.pk).balance == 1130
+
+def test_monthly_turnover_uses_five_calendar_years_around_the_start_date(
+    book: Book, rub: Currency, user: User, operation_recorder: Callable[..., Operation],
+) -> None:
+    wallet = ChartOfAccounts.save_account(book=book, name="Wallet", currency=rub, users=[user])
+    euros = Currency.objects.create(code="EUR", minor_digits=2)
+    foreign = ChartOfAccounts.save_account(book=book, name="Euro account", currency=euros, users=[user])
+    house = ChartOfAccounts.save_category(book=book, name="House", kind=Category.Kind.EXPENSE)
+    supplies = ChartOfAccounts.save_category(book=book, name="Supplies", kind=house.kind, parent=house)
+    unrelated = ChartOfAccounts.save_category(book=book, name="Transport", kind=house.kind)
+    rental = ChartOfAccounts.save_category(book=book, name="House rental", kind=Category.Kind.INCOME)
+
+    for posted_on, category, amount_minor in (
+        (date(2021, 12, 31), house, 1100),
+        (date(2022, 1, 1), house, 101),
+        (date(2024, 2, 1), house, 120),
+        (POSTED_ON, supplies, 60),
+        (POSTED_ON, unrelated, 3000),
+        (POSTED_ON, rental, 50),
+        (date(2025, 9, 10), house, 800),
+        (date(2027, 1, 1), house, 1200),
+    ):
+        operation_recorder(
+            kind=category.kind, account=wallet, category=category, posted_on=posted_on, amount_minor=amount_minor,
+        )
+
+    operation_recorder(
+        kind=rental.kind, account=foreign, category=rental, posted_on=date(2026, 12, 31), amount_minor=321,
+    )
+    _record_reversal(book=book, user=user, account=wallet, category=supplies, amount_minor=30)
+    _record_reversal(book=book, user=user, account=wallet, category=rental, amount_minor=50)
+
+    summary = LedgerReports.get_period_summary(
+        book=book, start=POSTED_ON, end=date(2025, 1, 1), category="HOUSE", amount_from=Decimal("20"),
+        include_monthly=True,
+    )
+    euro_report, ruble_report = summary.currencies
+
+    assert (euro_report.currency.code, ruble_report.currency.code) == ("EUR", "RUB")
+    assert not ruble_report.rows and ruble_report.totals.expense_minor == 30
+    assert {series.year: series.amounts_minor for series in ruble_report.monthly_expense} == {
+        2022: (101,) + (None,) * 11,
+        2024: (None, 150) + (None,) * 10,
+        2025: (None,) * 8 + (800,) + (None,) * 3,
+    }
+    assert {series.year: series.amounts_minor for series in ruble_report.monthly_income} == {
+        2024: (None, 0) + (None,) * 10,
+    }
+    assert {series.year: series.amounts_minor for series in euro_report.monthly_income} == {
+        2026: (None,) * 11 + (321,),
+    }
+    assert not euro_report.monthly_expense
 
 def test_default_period_is_inclusive_and_clamps_the_previous_year(
     book: Book, rub: Currency, user: User, operation_recorder: Callable[..., Operation], time_machine: TimeMachineFixture,

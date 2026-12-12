@@ -992,3 +992,28 @@ msgstr "用户已添加。"
 #: src/deneg/core/views/users.py
 msgid "User saved."
 msgstr "用户已保存。"
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html:14
+msgid "Chart view"
+msgstr "图表视图"
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html:17
+msgid "By category"
+msgstr "按分类"
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html:19
+msgid "By month"
+msgstr "按月"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html:5
+#, python-format
+msgid "Monthly charts use %(year)s as the reference year (from the start date)."
+msgstr "月度图表以开始日期所在的 %(year)s 年为基准。"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html:10
+msgid "No monthly data for these years."
+msgstr "这些年份没有月度数据。"
+
+#: src/deneg/core/templates/deneg/partials/report_monthly_chart.html:16
+msgid "Linear trend"
+msgstr "线性趋势"

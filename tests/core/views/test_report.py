@@ -34,7 +34,7 @@ def _report_amounts(row: Element) -> tuple[str, ...]:
         for text in cell.children if isinstance(text, str)
     )
 
-def _report_charts(panel: Element) -> list[list[dict[str, str | int | None]]]:
+def _report_charts(panel: Element) -> list[list[dict[str, str | int | list[int | None] | None]]]:
     return [
         json.loads(Markup.get_text(script))
         for script in Markup.iter_elements(panel, "script")
@@ -93,9 +93,9 @@ def test_report_defaults_to_thirty_days_inclusive(
     assert "Comparison period" not in panel
     assert "Same period last month" in panel
     assert "Same period last year" in panel
+    assert "checked" in dict(Markup.get_by_id(panel, "input", "report-chart-months").attributes)
     chart, = _report_charts(panel)
-    point, = chart
-    assert (point["amount"], point["previous"]) == (380, None)
+    assert chart == [{"year": 2025, "amounts": [None] * 4 + [1270, 910] + [None] * 6}]
 
 def test_report_shows_currency_only_in_each_block_heading(
     ledger_client: Client, url_report: str, book: Book, user: User, bank: Account, expense_category: Category,
@@ -130,7 +130,8 @@ def test_summary_marks_only_categories_linked_to_the_current_user(
     for category in (own, other, expense_category):
         turnover_recorder(category, day, 400)
 
-    response = ledger_client.get(url_report, {"start": day.isoformat(), "end": day.isoformat()}, headers={"HX-Request": "true"})
+    filters = {"start": day.isoformat(), "end": day.isoformat(), "chart": "categories"}
+    response = ledger_client.get(url_report, filters, headers={"HX-Request": "true"})
 
     assert response.status_code == 200
     panel = _report_panel(parse_html(response.content.decode()))
@@ -159,7 +160,7 @@ def test_report_compares_the_chosen_period_with_a_collapsible_tree(
     turnover_recorder(transport, previous, 1300)
     turnover_recorder(transport, previous + timedelta(days=2), 9900)
     turnover_recorder(income_category, date(2025, 6, 3), 5000)
-    filters = {"start": "2025-06-02", "end": "2025-06-03", "comparison": comparison}
+    filters = {"start": "2025-06-02", "end": "2025-06-03", "comparison": comparison, "chart": "categories"}
 
     complete = ledger_client.get(url_report, filters)
     fragment = ledger_client.get(url_report, filters, headers={"HX-Request": "true"})
@@ -276,19 +277,72 @@ def test_summary_filters_both_periods_without_losing_category_ancestry(
     assert _report_amounts(profit) == ("-12", "-14")
     assert "-2 (-16,7%)" in profit
 
+@pytest.mark.parametrize(("chart", "message"), [
+    pytest.param("months", "No monthly data for these years.", id="months"),
+    pytest.param("categories", "No income or expenses to show.", id="categories"),
+])
 def test_summary_shows_no_results_for_an_unmatched_name(
     ledger_client: Client, url_report: str, expense_category: Category,
-    turnover_recorder: Callable[[Category, date, int], Operation],
+    turnover_recorder: Callable[[Category, date, int], Operation], chart: str, message: str,
 ) -> None:
     posted_on = date(2025, 6, 2)
     turnover_recorder(expense_category, posted_on, 400)
 
-    response = ledger_client.get(url_report, {"start": posted_on.isoformat(), "end": posted_on.isoformat(), "category": "zzzz"})
+    filters = {"start": posted_on.isoformat(), "end": posted_on.isoformat(), "category": "zzzz", "chart": chart}
+    response = ledger_client.get(url_report, filters)
 
     assert response.status_code == 200
     panel = _report_panel(parse_html(response.content.decode()))
-    assert "No income or expenses to show." in panel
+    assert message in panel
     assert "Profit" not in panel
+
+def test_report_uses_the_saved_chart_unless_the_url_selects_another(ledger_client: Client, url_report: str) -> None:
+    ledger_client.cookies["deneg_report_chart"] = "categories"
+
+    saved = ledger_client.get(url_report)
+    explicit = ledger_client.get(url_report, {"chart": "months"})
+
+    assert saved.status_code == explicit.status_code == 200
+    saved_panel = _report_panel(parse_html(saved.content.decode()))
+    explicit_panel = _report_panel(parse_html(explicit.content.decode()))
+    assert "checked" in dict(Markup.get_by_id(saved_panel, "input", "report-chart-categories").attributes)
+    assert "checked" in dict(Markup.get_by_id(explicit_panel, "input", "report-chart-months").attributes)
+    assert "deneg_report_chart" not in explicit.cookies
+
+def test_monthly_tab_replaces_charts_without_changing_the_category_tables(
+    ledger_client: Client, url_report: str, expense_category: Category, income_category: Category,
+    turnover_recorder: Callable[[Category, date, int], Operation],
+) -> None:
+    selected_day = date(2024, 6, 2)
+    turnover_recorder(expense_category, selected_day, 3900)
+    turnover_recorder(income_category, selected_day, 7200)
+    turnover_recorder(expense_category, date(2022, 6, 30), 2700)
+    turnover_recorder(income_category, date(2026, 6, 30), 8100)
+    filters = {"start": selected_day.isoformat(), "end": selected_day.isoformat(), "amount_from": "20"}
+
+    categories = ledger_client.get(url_report, {**filters, "chart": "categories"})
+    monthly = ledger_client.get(url_report, filters)
+    monthly_filters = {**filters, "chart": "months"}
+    fragment = ledger_client.get(url_report, monthly_filters, headers={"HX-Request": "true"})
+
+    assert categories.status_code == monthly.status_code == fragment.status_code == 200
+    assert fragment.headers["HX-Replace-Url"] == f"{url_report}?{urlencode(monthly_filters)}"
+    category_panel = _report_panel(parse_html(categories.content.decode()))
+    month_panel = _report_panel(parse_html(monthly.content.decode()))
+    assert month_panel == parse_html(fragment.content.decode())
+    assert list(Markup.iter_elements(category_panel, "details")) == list(Markup.iter_elements(month_panel, "details"))
+    assert "checked" in dict(Markup.get_by_id(category_panel, "input", "report-chart-categories").attributes)
+    assert "checked" in dict(Markup.get_by_id(month_panel, "input", "report-chart-months").attributes)
+    assert all("id" in point for chart in _report_charts(category_panel) for point in chart)
+    charts = list(Markup.iter_elements(month_panel, "article"))
+    assert [Markup.get_text(next(Markup.iter_elements(chart, "h3"))) for chart in charts] == ["Income", "Expenses"]
+    assert all(dict(chart.attributes)["data-anchor-year"] == "2024" for chart in charts)
+    assert _report_charts(month_panel) == [
+        [{"year": 2024, "amounts": [None] * 5 + [7200] + [None] * 6},
+         {"year": 2026, "amounts": [None] * 5 + [8100] + [None] * 6}],
+        [{"year": 2022, "amounts": [None] * 5 + [2700] + [None] * 6},
+         {"year": 2024, "amounts": [None] * 5 + [3900] + [None] * 6}],
+    ]
 
 def test_summary_filters_rows_by_current_category_totals_and_keeps_paths(
     ledger_client: Client, url_report: str, book: Book, expense_category: Category,
@@ -310,7 +364,7 @@ def test_summary_filters_rows_by_current_category_totals_and_keeps_paths(
 
     filters = {
         "start": current.isoformat(), "end": current.isoformat(), "category": expense_category.name,
-        "comparison": "month", "amount_from": "20", "amount_to": "30,50",
+        "comparison": "month", "amount_from": "20", "amount_to": "30,50", "chart": "categories",
     }
     response = ledger_client.get(url_report, filters, headers={"HX-Request": "true"})
 

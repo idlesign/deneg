@@ -1,0 +1,25 @@
+{% load i18n l10n %}
+<article class="report-chart border-b border-base-300 px-3 py-2 sm:px-4"
+         data-report-chart data-monthly-chart data-minor-digits="{{ currency.minor_digits|unlocalize }}"
+         data-anchor-year="{{ summary.start.year|unlocalize }}" hidden>
+    <div class="flex min-h-7 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h3 class="text-sm font-semibold">{{ group.label }}</h3>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-base-content/70">
+            {% for series in group.monthly %}
+                <span class="inline-flex items-center gap-1.5{% if series.year == summary.start.year %} font-semibold{% endif %}">
+                    <span class="report-chart-swatch" data-chart-year-swatch aria-hidden="true"></span>
+                    {{ series.year|unlocalize }}
+                </span>
+            {% endfor %}
+            <span class="inline-flex items-center gap-1.5" data-chart-trend-legend hidden>
+                <span class="report-chart-trend-swatch" aria-hidden="true"></span>
+                {% translate "Linear trend" %}
+            </span>
+        </div>
+    </div>
+    <div class="min-w-0 overflow-x-auto" tabindex="0" role="region" aria-label="{{ group.label }}">
+        <div class="min-w-[40rem]" data-chart-plot aria-hidden="true"></div>
+    </div>
+    <ul class="sr-only" data-chart-description></ul>
+    {{ group.monthly_chart_data|json_script }}
+</article>

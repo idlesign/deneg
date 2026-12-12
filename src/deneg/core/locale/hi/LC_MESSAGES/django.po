@@ -993,3 +993,28 @@ msgstr "उपयोगकर्ता जोड़ा गया।"
 #: src/deneg/core/views/users.py
 msgid "User saved."
 msgstr "उपयोगकर्ता सहेजा गया।"
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html:14
+msgid "Chart view"
+msgstr "चार्ट दृश्य"
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html:17
+msgid "By category"
+msgstr "श्रेणी के अनुसार"
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html:19
+msgid "By month"
+msgstr "महीने के अनुसार"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html:5
+#, python-format
+msgid "Monthly charts use %(year)s as the reference year (from the start date)."
+msgstr "मासिक चार्ट में आरंभ तिथि का वर्ष %(year)s संदर्भ वर्ष है।"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html:10
+msgid "No monthly data for these years."
+msgstr "इन वर्षों के लिए मासिक आँकड़े नहीं हैं।"
+
+#: src/deneg/core/templates/deneg/partials/report_monthly_chart.html:16
+msgid "Linear trend"
+msgstr "रैखिक रुझान"

@@ -1,5 +1,15 @@
-{% load i18n %}
+{% load i18n l10n %}
 <section class="space-y-4" aria-label="{% translate 'Turnover by category' %}" data-report-tree>
+    {% if chart_months %}
+        <p class="px-3 text-xs text-base-content/70 sm:px-4">
+            {% blocktranslate trimmed with year=summary.start.year|unlocalize %}
+                Monthly charts use {{ year }} as the reference year (from the start date).
+            {% endblocktranslate %}
+        </p>
+        {% if not has_monthly_data %}
+            <p class="rounded-box border border-base-300 bg-base-100 p-4 text-sm">{% translate "No monthly data for these years." %}</p>
+        {% endif %}
+    {% endif %}
     <div class="flex flex-wrap justify-end gap-2" data-report-disclosure hidden>
         {% translate "Collapse all" as collapse_label %}
         {% translate "Expand all" as expand_label %}
@@ -31,8 +41,12 @@
                 <ul class="space-y-4">
                     {% for group in groups %}
                         <li class="rounded-box border border-base-content/15 bg-base-100">
-                            {% if group.rows %}
+                            {% if chart_months %}
+                                {% if group.monthly %}{% include "deneg/partials/report_monthly_chart.html" %}{% endif %}
+                            {% elif group.rows %}
                                 {% include "deneg/partials/report_chart.html" %}
+                            {% endif %}
+                            {% if group.rows %}
                                 <details open class="[&[open]>summary_svg]:rotate-90">
                                     <summary class="report-row flex cursor-pointer list-none items-baseline gap-2 px-3 py-3 font-semibold sm:px-4 [&::-webkit-details-marker]:hidden">
                                         {% include "deneg/partials/report_amount_row.html" with label=group.label current=group.total_minor previous=group.previous_total_minor disclosure=True %}
@@ -54,17 +68,21 @@
                     </li>
                 </ul>
                 {% if not report.rows %}
-                    <p class="rounded-box border border-base-300 bg-base-100 px-3 py-3 text-sm sm:px-4">
-                        {% if filter_form.amount_from.value or filter_form.amount_to.value %}
-                            {% translate "No categories in this amount range." %}
-                        {% else %}
-                            {% translate "No income or expenses to show." %}
-                        {% endif %}
-                    </p>
+                    {% if filter_form.amount_from.value or filter_form.amount_to.value or not chart_months %}
+                        <p class="rounded-box border border-base-300 bg-base-100 px-3 py-3 text-sm sm:px-4">
+                            {% if filter_form.amount_from.value or filter_form.amount_to.value %}
+                                {% translate "No categories in this amount range." %}
+                            {% else %}
+                                {% translate "No income or expenses to show." %}
+                            {% endif %}
+                        </p>
+                    {% endif %}
                 {% endif %}
             </div>
         {% endwith %}
     {% empty %}
-        <p class="rounded-box border border-base-300 bg-base-100 p-4 text-sm">{% translate "No income or expenses to show." %}</p>
+        {% if not chart_months %}
+            <p class="rounded-box border border-base-300 bg-base-100 p-4 text-sm">{% translate "No income or expenses to show." %}</p>
+        {% endif %}
     {% endfor %}
 </section>

@@ -1033,3 +1033,28 @@ msgstr "Суммы GnuCash в %(currency)s нельзя сохранить с п
 #, python-format
 msgid "A GnuCash posting does not fit the precision of %(currency)s."
 msgstr "Сумма проводки GnuCash не укладывается в настроенную точность %(currency)s."
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html:14
+msgid "Chart view"
+msgstr "Вид графиков"
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html:17
+msgid "By category"
+msgstr "По категориям"
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html:19
+msgid "By month"
+msgstr "По месяцам"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html:5
+#, python-format
+msgid "Monthly charts use %(year)s as the reference year (from the start date)."
+msgstr "Опорный год для графиков — %(year)s (из поля «С»)."
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html:10
+msgid "No monthly data for these years."
+msgstr "За эти годы нет данных по месяцам."
+
+#: src/deneg/core/templates/deneg/partials/report_monthly_chart.html:16
+msgid "Linear trend"
+msgstr "Линейный тренд"

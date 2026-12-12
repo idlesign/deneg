@@ -9,7 +9,7 @@ from enum import StrEnum
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db.models import BigIntegerField, F, OuterRef, Prefetch, QuerySet, Subquery, Sum
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, TruncMonth
 from django.utils import timezone
 from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy as _
@@ -18,6 +18,7 @@ from ..models import Account, Book, Category, Currency, Operation, User
 
 type _BalanceKey = tuple[int | None, bool]
 type _CategoryAmounts = dict[int, int]
+type _TurnoverKey = tuple[str, int]
 
 class ReportComparison(StrEnum):
     """Calendar offsets for the comparison column."""
@@ -68,6 +69,13 @@ class CategorySummaryRow:
     children: tuple["CategorySummaryRow", ...]
 
 @dataclass(frozen=True, slots=True)
+class MonthlySeries:
+    """Turnover from January through December, with None for missing months."""
+
+    year: int
+    amounts_minor: tuple[int | None, ...]
+
+@dataclass(frozen=True, slots=True)
 class CurrencySummary:
     """Turnover and its category branches in one currency."""
 
@@ -76,6 +84,8 @@ class CurrencySummary:
     previous_totals: SummaryTotals | None
     tree: tuple[CategorySummaryRow, ...]
     rows: tuple[CategorySummaryRow, ...]
+    monthly_income: tuple[MonthlySeries, ...]
+    monthly_expense: tuple[MonthlySeries, ...]
 
 @dataclass(frozen=True, slots=True)
 class PeriodSummary:
@@ -183,19 +193,18 @@ class LedgerReports:
         return date(year, month, day)
 
     @staticmethod
-    def _sum_categories(
-        book: Book, start: date, end: date, category_ids: set[int] | None,
-    ) -> dict[str, _CategoryAmounts]:
+    def _get_turnover_operations(book: Book, category_ids: set[int] | None) -> QuerySet[Operation]:
         operations = Operation.objects.filter(
             kind__in=(Operation.Kind.INCOME, Operation.Kind.EXPENSE),
-            book=book, category__book=book, category__kind=F("kind"), posted_on__range=(start, end),
+            book=book, category__book=book, category__kind=F("kind"),
         ).exclude(amount_minor=0, is_reversed=True)
 
-        if category_ids is not None:
-            operations = operations.filter(category_id__in=category_ids)
+        return operations if category_ids is None else operations.filter(category_id__in=category_ids)
 
+    @staticmethod
+    def _sum_categories(operations: QuerySet[Operation], start: date, end: date) -> dict[str, _CategoryAmounts]:
         movements = (
-            operations.order_by()
+            operations.filter(posted_on__range=(start, end)).order_by()
             .values("currency_id", "category_id")
             .annotate(amount=Sum(Operation.get_amount_expression()))
             .values_list("currency_id", "category_id", "amount")
@@ -206,6 +215,32 @@ class LedgerReports:
             by_currency[code][category_id] = int(amount)
 
         return by_currency
+
+    @staticmethod
+    def _sum_months(operations: QuerySet[Operation], year: int) -> dict[_TurnoverKey, tuple[MonthlySeries, ...]]:
+        start = date(max(date.min.year, year - 2), 1, 1)
+        end = date(min(date.max.year, year + 2), 12, 31)
+        movements = (
+            operations.filter(posted_on__range=(start, end)).order_by()
+            .annotate(month=TruncMonth("posted_on"))
+            .values("currency_id", "kind", "month")
+            .annotate(amount=Sum(Operation.get_amount_expression()))
+            .values_list("currency_id", "kind", "month", "amount")
+        )
+        grouped: dict[_TurnoverKey, dict[int, list[int | None]]] = defaultdict(dict)
+
+        for code, kind, month, amount in movements:
+            years = grouped[code, kind]
+
+            if month.year not in years:
+                years[month.year] = [None] * 12
+
+            years[month.year][month.month - 1] = int(amount)
+
+        return {
+            key: tuple(MonthlySeries(year, tuple(amounts)) for year, amounts in sorted(years.items()))
+            for key, years in grouped.items()
+        }
 
     @staticmethod
     def _get_category_order(children: dict[int | None, list[Category]]) -> list[tuple[Category, tuple[str, ...]]]:
@@ -310,8 +345,9 @@ class LedgerReports:
         category: str = "",
         amount_from: Decimal | None = None,
         amount_to: Decimal | None = None,
+        include_monthly: bool = False,
     ) -> PeriodSummary:
-        """Aggregate turnover by date and name, then filter displayed rows by amount."""
+        """Aggregate turnover by date and name, with optional trends around the start year."""
         start, end = cls._get_bounds(start, end)
         offset = {ReportComparison.MONTH: 1, ReportComparison.YEAR: 12}.get(comparison, 0)
         previous_start = cls._move_back_months(start, offset) if offset else None
@@ -335,13 +371,15 @@ class LedgerReports:
                 if node.parent_id in category_ids or search in node.name.casefold():
                     category_ids.add(node.pk)
 
-        current_amounts = cls._sum_categories(book, start, end, category_ids)
+        operations = cls._get_turnover_operations(book, category_ids)
+        current_amounts = cls._sum_categories(operations, start, end)
         previous_amounts = (
-            cls._sum_categories(book, previous_start, previous_end, category_ids)
+            cls._sum_categories(operations, previous_start, previous_end)
             if previous_start is not None and previous_end is not None else {}
         )
+        monthly_amounts = cls._sum_months(operations, start.year) if include_monthly else {}
 
-        currency_codes = current_amounts.keys() | previous_amounts.keys()
+        currency_codes = current_amounts.keys() | previous_amounts.keys() | {code for code, _ in monthly_amounts}
 
         if not currency_codes and not search:
             currency_codes.add(settings.DEFAULT_CURRENCY)
@@ -367,6 +405,8 @@ class LedgerReports:
                 previous_totals=cls._get_totals(previous, kinds) if previous is not None else None,
                 tree=tuple(row for row in rows if row.depth == 0),
                 rows=rows,
+                monthly_income=monthly_amounts.get((currency.code, Operation.Kind.INCOME), ()),
+                monthly_expense=monthly_amounts.get((currency.code, Operation.Kind.EXPENSE), ()),
             ))
 
         return PeriodSummary(
