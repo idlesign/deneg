@@ -8,7 +8,6 @@ WSGI_APPLICATION = "deneg.wsgi.application"
 AUTH_USER_MODEL = "core.User"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 INSTALLED_APPS = [
-    "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -19,7 +18,6 @@ INSTALLED_APPS = [
     "sitegate",
     "siteforms",
     "siteajax",
-    "admirarchy",
 ]
 
 MIDDLEWARE = [
@@ -63,7 +61,6 @@ LOGOUT_REDIRECT_URL = "deneg:signin"
 SITEGATE_SIGNUP_ENABLED = False
 LANGUAGE_CODE = "en"
 LANGUAGES = [("en", "English"), ("ru", "Русский")]
-LOCALE_PATHS = [PACKAGE_DIR / "core" / "locale"]
 USE_I18N = True
 USE_TZ = True
 STATIC_URL = "/static/"

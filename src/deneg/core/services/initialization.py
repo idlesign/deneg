@@ -53,7 +53,7 @@ class LedgerInitialization:
         """Check whether the administrator needs to be created."""
         admin = User.objects.filter(username=self.ADMIN_USERNAME).first()
 
-        if admin is not None and not (admin.is_staff and admin.is_superuser):
+        if admin is not None and not admin.is_superuser:
             raise ValidationError("The username admin already belongs to a non-administrator.")
 
         return admin is None
@@ -72,7 +72,7 @@ class LedgerInitialization:
         user.clean_fields(exclude=["password"])
         existing = User.objects.filter(username=username).first()
 
-        if existing is not None and (existing.is_staff or existing.is_superuser):
+        if existing is not None and existing.is_superuser:
             raise ValidationError("Choose a username for a regular user, not an administrator.")
 
         return existing if existing is not None else user

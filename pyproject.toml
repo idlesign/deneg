@@ -25,7 +25,6 @@ dependencies = [
     "django-etc>=1.6,<2",
     "django-siteforms>=1.4,<2",
     "django-siteajax>=1.0,<2",
-    "django-admirarchy>=1.2,<2",
     "defusedxml>=0.7.1,<1",
     "packaging>=24,<27",
     "cheroot>=11.1,<12",

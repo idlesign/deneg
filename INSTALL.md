@@ -10,7 +10,7 @@ curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh | sh
 ```
 
 To install a PyPI release, use the installer from the matching Git tag without `--from-github`.
-Set the password for `admin` (the Django superuser), then choose a username and password
+Set the password for `admin` (the Deneg administrator), then choose a username and password
 for everyday use. Open [localhost:8000](http://localhost:8000/) and sign in with the regular account.
 
 - `--port PORT` sets the port on first install.

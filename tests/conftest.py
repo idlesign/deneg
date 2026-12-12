@@ -36,11 +36,3 @@ def url_signin() -> str:
 @pytest.fixture
 def url_signout() -> str:
     return reverse("deneg:signout")
-
-@pytest.fixture
-def url_admin_user_create() -> str:
-    return reverse("admin:core_user_add")
-
-@pytest.fixture
-def url_admin_login() -> str:
-    return reverse("admin:login")

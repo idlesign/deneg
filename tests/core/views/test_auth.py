@@ -16,7 +16,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from django.test import Client
-    from pytest_djangoapp.fixtures.admin import AdminClient
 
     from deneg.core.models import Book, User
 
@@ -57,7 +56,7 @@ def test_signin_uses_the_same_versioned_icon_for_the_tab_and_header(
     assert parse_qs(target.query).get("v")
 
 def test_signin_opens_the_category_workspace(
-    request_client: Callable[..., Client], user: User, url_signin: str, url_categories: str, url_admin_user_create: str,
+    request_client: Callable[..., Client], user: User, url_signin: str, url_categories: str, url_signout: str,
 ) -> None:
     client = request_client(enforce_csrf_checks=True)
     client.get(url_signin)
@@ -65,7 +64,7 @@ def test_signin_opens_the_category_workspace(
         "signin_flow": "DenegSignin",
         "username": user.username,
         "password": user.password_plain,
-        "next": url_admin_user_create,
+        "next": url_signout,
         "csrfmiddlewaretoken": client.cookies["csrftoken"].value,
     }
 
@@ -155,20 +154,3 @@ def test_signin_does_not_offer_or_process_registration(
     assert b"name=\"signup_flow\"" not in page.content
     assert response.status_code == 200
     assert not user_model.objects.filter(username="public-registration").exists()
-
-def test_regular_user_cannot_open_admin(
-    request_client: Callable[..., Client], user: User, url_admin_user_create: str, url_admin_login: str,
-) -> None:
-
-    response = request_client(user=user).get(url_admin_user_create)
-
-    assert response.status_code == 302
-    assert urlsplit(response.headers["Location"]).path == url_admin_login
-
-def test_administrator_can_open_add_user_page(admin_client: AdminClient, user_model: type[User]) -> None:
-    admin_client.configure(app=user_model._meta.app_label, model=user_model)
-
-    response = admin_client.client.get(admin_client.url_add)
-
-    assert response.status_code == 200
-    assert b"name=\"username\"" in response.content

@@ -189,7 +189,6 @@ dependencies = [
     { name = "cheroot" },
     { name = "defusedxml" },
     { name = "django" },
-    { name = "django-admirarchy" },
     { name = "django-etc" },
     { name = "django-siteajax" },
     { name = "django-siteforms" },
@@ -219,7 +218,6 @@ requires-dist = [
     { name = "cheroot", specifier = ">=11.1,<12" },
     { name = "defusedxml", specifier = ">=0.7.1,<1" },
     { name = "django", specifier = ">=5.2,<5.3" },
-    { name = "django-admirarchy", specifier = ">=1.2,<2" },
     { name = "django-etc", specifier = ">=1.6,<2" },
     { name = "django-siteajax", specifier = ">=1.0,<2" },
     { name = "django-siteforms", specifier = ">=1.4,<2" },
@@ -256,15 +254,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/f3/8d/6acf296dc3bbc421d0f6b763aea6921083ae531e1c9a2b6840c1c8f3ce21/django-5.2.20.tar.gz", hash = "sha256:37a2895b4039ad388ffc8fb62603aba497b0c2fe884eb40ead3e8ad7a3ccad57", size = 10975285, upload-time = "2026-12-02T12:55:10.943Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/57/23/f91e3911198229e639be6984c690dba7aef21c05f72390ebc5d517c01f8b/django-5.2.20-py3-none-any.whl", hash = "sha256:3b06f7a4843dea6bc14e33daf2044a40dc6df8c2105765ea03a29c64b61be0e0", size = 8320051, upload-time = "2026-12-02T12:55:05.219Z" },
-]
-
-[[package]]
-name = "django-admirarchy"
-version = "1.2.3"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/00/d0/6b3ed4145c71c14a78430e57fdcd1db6c5ad138668d88bc3a9ee343ea30f/django_admirarchy-1.2.3.tar.gz", hash = "sha256:35f33b21c43ea0429ab32864f1aea0f34849e155b8247e28ac695a0c7924232d", size = 8356, upload-time = "2026-11-14T13:31:19.042Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/56/d6/d995097191989a7c0d9da7415dd127013c88a0071216e2010f996a594cf0/django_admirarchy-1.2.3-py3-none-any.whl", hash = "sha256:bab5c9dbdb0c3812fcb8e53591c4f3377a230bcd6dbc279b63abfdee9b366722", size = 11472, upload-time = "2026-11-14T13:31:17.54Z" },
 ]
 
 [[package]]

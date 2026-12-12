@@ -1,4 +1,3 @@
-from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
 
@@ -15,7 +14,6 @@ from .core.views.users import UserDetailView, UserListView
 app_name = "deneg"
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
     path("", include(([
         path("", RedirectView.as_view(pattern_name="deneg:categories"), name="home"),
         path("signin/", AuthViews.sign_in, name="signin"),

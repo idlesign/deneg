@@ -1,5 +1,8 @@
 # deneg changelog
 
+### Unreleased
+* -- Remove the Django admin interface.
+
 ### v0.4.0 [2026-12-11]
 * ++ Add application updates from Settings.
 * ++ Add book clearing with confirmation for superusers.

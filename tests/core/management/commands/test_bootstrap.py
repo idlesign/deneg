@@ -41,10 +41,10 @@ def test_bootstrap_creates_the_book_currency_and_both_users_in_memory(
     assert Book.objects.count() == 1
     assert Currency.objects.get(pk="RUB").minor_digits == 2
     admin = User.objects.get(username="admin")
-    assert admin.is_active and admin.is_staff and admin.is_superuser
+    assert admin.is_active and admin.is_superuser
     assert admin.password != _ADMIN_SECRET and admin.check_password(_ADMIN_SECRET)
     user = User.objects.get(username=_INITIAL_USERNAME)
-    assert user.is_active and not user.is_staff and not user.is_superuser
+    assert user.is_active and not user.is_superuser
     assert user.password != _INITIAL_SECRET and user.check_password(_INITIAL_SECRET)
     assert _ADMIN_SECRET not in output.getvalue() and _INITIAL_SECRET not in output.getvalue()
 
@@ -76,6 +76,10 @@ def test_repeated_bootstrap_leaves_existing_password_and_privileges_unchanged(
 ) -> None:
     admin = user_create(superuser=True, attributes={"username": "admin", "password": _ADMIN_SECRET})
     user = user_create(attributes={"username": "existing", "password": _INITIAL_SECRET})
+    admin.is_staff = False
+    admin.save(update_fields=["is_staff"])
+    user.is_staff = True
+    user.save(update_fields=["is_staff"])
     admin_hash = admin.password
     user_hash = user.password
     output = StringIO()
@@ -85,8 +89,8 @@ def test_repeated_bootstrap_leaves_existing_password_and_privileges_unchanged(
     admin.refresh_from_db()
     user.refresh_from_db()
     assert User.objects.count() == 2 and Book.objects.count() == 1
-    assert admin.password == admin_hash and admin.is_staff and admin.is_superuser
-    assert user.password == user_hash and not user.is_staff and not user.is_superuser
+    assert admin.password == admin_hash and not admin.is_staff and admin.is_superuser
+    assert user.password == user_hash and user.is_staff and not user.is_superuser
     assert "left unchanged" in output.getvalue()
 
 @pytest.mark.usefixtures("credentials")
@@ -175,7 +179,7 @@ def test_bootstrap_does_not_promote_an_existing_user_named_admin(
         command_run("bootstrap", options={"verbosity": 0})
 
     user.refresh_from_db()
-    assert not user.is_staff and not user.is_superuser
+    assert not user.is_superuser
     assert User.objects.count() == 1
 
 def test_bootstrap_does_not_choose_from_multiple_books(
