@@ -1,6 +1,6 @@
 # deneg changelog
 
-### Unreleased
+### v0.6.1 [2026-12-12]
 * ** Clarify the label for the journal total across all pages.
 * ** Exclude transfers from journal totals unless an account is selected.
 * ** Include archived history in operation suggestions without selecting archived accounts.
