@@ -142,8 +142,9 @@ def test_tree_marks_only_categories_linked_to_the_current_user(
     expense_category.user = user
     expense_category.save(update_fields=["user"])
     other = ChartOfAccounts.save_category(
-        book=book, name="Delivery", kind=expense_category.kind, parent=expense_category, user=user_create(),
+        book=book, name="Delivery ★", kind=expense_category.kind, parent=expense_category, user=user_create(),
     )
+    nested = ChartOfAccounts.save_category(book=book, name="Dessert", kind=lunch.kind, parent=lunch, user=user)
 
     response = ledger_client.get(url_category_branch(expense_category))
 
@@ -153,9 +154,22 @@ def test_tree_marks_only_categories_linked_to_the_current_user(
     assert Markup.get_text(heading).strip() == "Food ★"
     tree = Markup.get_by_id(page, "nav", "category-tree")
     links = {dict(link.attributes)["href"]: Markup.get_text(link).strip() for link in Markup.iter_elements(tree, "a")}
-    assert [links[url_category_branch(category)] for category in (expense_category, lunch, other)] == [
-        "Food ★", "Lunch", "Delivery",
+    assert [links[url_category_branch(category)] for category in (expense_category, lunch, other, nested)] == [
+        "Food ★", "Lunch", "Delivery ★", "Dessert ★",
     ]
+    assert {
+        attrs["data-tree-item"] for item in Markup.iter_elements(tree, "li")
+        if "data-tree-owned" in (attrs := dict(item.attributes))
+    } == {f"{expense_category.pk}", f"{nested.pk}"}
+    toolbar, = (node for node in Markup.iter_elements(tree, "div") if "data-category-search" in dict(node.attributes))
+    search, = Markup.iter_elements(toolbar, "input")
+    toggle, = Markup.iter_elements(toolbar, "button")
+    attrs = dict(toggle.attributes)
+    assert dict(search.attributes)["type"] == "search"
+    assert "data-toggle-owned-categories" in attrs
+    assert (attrs["type"], attrs["aria-controls"], attrs["aria-label"], attrs["aria-pressed"]) == (
+        "button", "category-tree-items", "Only my categories", "false",
+    )
 
 def test_subcategory_form_opens_and_saves_in_a_dialog(
     ledger_client: Client, book: Book, expense_category: Category, url_category_create: str,

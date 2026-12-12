@@ -1018,3 +1018,7 @@ msgstr "इन वर्षों के लिए मासिक आँकड�
 #: src/deneg/core/templates/deneg/partials/report_monthly_chart.html:16
 msgid "Linear trend"
 msgstr "रैखिक रुझान"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html:7
+msgid "Only my categories"
+msgstr "सिर्फ़ मेरी श्रेणियाँ"

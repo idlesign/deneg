@@ -1058,3 +1058,7 @@ msgstr "За эти годы нет данных по месяцам."
 #: src/deneg/core/templates/deneg/partials/report_monthly_chart.html:16
 msgid "Linear trend"
 msgstr "Линейный тренд"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html:7
+msgid "Only my categories"
+msgstr "Только мои категории"

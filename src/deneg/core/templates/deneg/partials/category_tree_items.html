@@ -25,6 +25,7 @@
                 {% for node in nodes %}
                     <li data-tree-item="{{ node.category.pk|unlocalize }}"
                         data-tree-parent="{{ node.category.parent_id|default_if_none:''|unlocalize }}"
+                        {% if node.category.user_id == user.pk %}data-tree-owned{% endif %}
                         {% if node.category.pk in category_ancestors %}data-tree-initial-open="ancestor"{% elif not node.depth %}data-tree-initial-open{% endif %}
                         style="padding-inline-start: min(3rem, {{ node.depth|unlocalize }} * 0.75rem)">
                         <div class="flex items-start">

@@ -31,6 +31,15 @@
     class CategoryTree {
         static storageKey = "deneg.categoryTree";
 
+        static loadPreferences() {
+            try {
+                return JSON.parse(localStorage.getItem(this.storageKey)) ?? {};
+            } catch {
+                // Storage may be unavailable in the current browser.
+                return undefined;
+            }
+        }
+
         constructor(tree) {
             this.tree = tree;
             this.toggle = tree.querySelector("[data-toggle-category-tree]");
@@ -38,22 +47,21 @@
             this.content = tree.querySelector("#category-tree-content");
             this.list = tree.querySelector("#category-tree-items");
             this.search = tree.querySelector("[data-category-search] input");
-            this.branches = {};
-            this.collapsed = false;
-
-            try {
-                const saved = JSON.parse(localStorage.getItem(CategoryTree.storageKey));
-                this.collapsed = saved?.collapsed === true;
-                this.branches = saved?.branches ?? {};
-            } catch {
-                // Storage may be unavailable in the current browser.
-            }
+            this.ownedToggle = tree.querySelector("[data-toggle-owned-categories]");
+            const preferences = CategoryTree.loadPreferences();
+            this.branches = preferences?.branches ?? {};
+            this.collapsed = preferences?.collapsed === true;
+            this.ownedOnly = preferences?.ownedOnly === true;
 
             this.toggle.hidden = false;
             this.toggle.addEventListener("click", () => {
                 this.collapsed = !this.collapsed;
                 this.refresh();
                 this.revealCurrent();
+                this.save();
+            });
+            this.ownedToggle.addEventListener("click", () => {
+                this.setOwnedOnly(!this.ownedOnly);
                 this.save();
             });
             tree.addEventListener("click", (event) => {
@@ -73,6 +81,19 @@
             this.refreshItems();
         }
 
+        setOwnedOnly(ownedOnly) {
+            if (this.ownedOnly === ownedOnly) return;
+
+            this.ownedOnly = ownedOnly;
+            this.refresh();
+            this.revealCurrent();
+        }
+
+        restoreOwnedFilter() {
+            const preferences = CategoryTree.loadPreferences();
+            if (preferences) this.setOwnedOnly(preferences.ownedOnly === true);
+        }
+
         refreshItems(reveal = true) {
             this.items = Array.from(this.list.querySelectorAll("[data-tree-item]"));
             this.byKey = new Map(this.items.map((item) => [item.dataset.treeItem, item]));
@@ -85,7 +106,7 @@
             this.refresh();
             const current = this.list.querySelector("[data-tree-item] [aria-current='page']");
 
-            if (this.search.value && current?.closest("[data-tree-item]").hidden) {
+            if (!this.ownedOnly && this.search.value && current?.closest("[data-tree-item]").hidden) {
                 this.search.value = "";
                 this.refresh();
             }
@@ -116,10 +137,11 @@
             const expanded = new Set();
 
             for (const item of this.items) {
-                const path = normalizeSearch(item.querySelector("[data-tree-link]").getAttribute("aria-label"));
+                if (this.ownedOnly && !item.hasAttribute("data-tree-owned")) continue;
 
-                if (!words.every((word) => path.includes(word))) {
-                    continue;
+                if (words.length) {
+                    const path = normalizeSearch(item.querySelector("[data-tree-link]").getAttribute("aria-label"));
+                    if (!words.every((word) => path.includes(word))) continue;
                 }
 
                 visible.add(item.dataset.treeItem);
@@ -144,9 +166,10 @@
             const label = this.collapsed ? this.toggle.dataset.expandLabel : this.toggle.dataset.collapseLabel;
             this.toggle.title = label;
             this.toggle.setAttribute("aria-label", label);
+            this.ownedToggle.setAttribute("aria-pressed", this.ownedOnly);
 
             const query = normalizeSearch(this.search.value);
-            const matches = query ? this.findBranches(query.split(/\s+/)) : null;
+            const matches = query || this.ownedOnly ? this.findBranches(query ? query.split(/\s+/) : []) : null;
             const hiddenChildren = new Set();
 
             for (const item of this.items) {
@@ -172,13 +195,13 @@
                 group.hidden = !group.querySelector("[data-tree-item]:not([hidden])");
             }
 
-            this.tree.querySelector("[data-category-empty]").hidden = !matches || matches.visible.size > 0;
+            this.tree.querySelector("[data-category-empty]").hidden = !this.items.length || !matches || matches.visible.size > 0;
         }
 
         save() {
             try {
                 localStorage.setItem(CategoryTree.storageKey, JSON.stringify({
-                    collapsed: this.collapsed, branches: this.branches,
+                    collapsed: this.collapsed, branches: this.branches, ownedOnly: this.ownedOnly,
                 }));
             } catch {
                 // The tree still works without persistent storage.
@@ -461,7 +484,10 @@
         OperationFilters.rememberToggle(event);
     });
     window.addEventListener("pageshow", ({ persisted }) => {
-        if (persisted) enhanceDisclosures(document);
+        if (!persisted) return;
+
+        enhanceDisclosures(document);
+        categoryTree?.restoreOwnedFilter();
     });
 
     const importButton = document.querySelector("[data-import-submit]");

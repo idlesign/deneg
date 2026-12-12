@@ -4,6 +4,7 @@
 {% translate "Collapse categories" as collapse_label %}
 {% translate "Expand categories" as expand_label %}
 {% translate "Find category" as search_label %}
+{% translate "Only my categories" as owned_label %}
 {% url "deneg:category_create" as category_create %}
 <nav id="category-tree" class="min-w-0 rounded-box border border-base-300 bg-base-100 lg:sticky lg:top-3 lg:flex lg:max-h-[calc(100dvh-1.5rem)] lg:flex-col" aria-label="{{ tree_label }}">
     <div class="flex items-center gap-2 p-1.5">
@@ -18,9 +19,15 @@
         </div>
     </div>
     <div id="category-tree-content" class="border-t border-base-300 lg:flex lg:min-h-0 lg:flex-col">
-        <div class="px-2 pt-2" data-category-search hidden>
-            <input type="search" class="input input-sm w-full" aria-label="{{ search_label }}"
+        <div class="flex items-center gap-1.5 px-2 pt-2" data-category-search hidden>
+            <input type="search" class="input input-sm min-w-0 flex-1" aria-label="{{ search_label }}"
                    placeholder="{{ search_label }}" autocomplete="off" aria-controls="category-tree-items">
+            <button type="button" class="btn btn-outline btn-sm btn-square shrink-0 border-base-content/30
+                                         aria-pressed:bg-primary aria-pressed:text-primary-content aria-pressed:[&_svg]:fill-current"
+                    data-toggle-owned-categories aria-pressed="false" aria-controls="category-tree-items"
+                    title="{{ owned_label }}" aria-label="{{ owned_label }}">
+                {% include "deneg/partials/icon.html" with icon="star" %}
+            </button>
         </div>
         {% include "deneg/partials/category_tree_items.html" %}
     </div>

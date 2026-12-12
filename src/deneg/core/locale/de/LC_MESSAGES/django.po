@@ -1018,3 +1018,7 @@ msgstr "Für diese Jahre liegen keine Monatsdaten vor."
 #: src/deneg/core/templates/deneg/partials/report_monthly_chart.html:16
 msgid "Linear trend"
 msgstr "Linearer Trend"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html:7
+msgid "Only my categories"
+msgstr "Nur meine Kategorien"
