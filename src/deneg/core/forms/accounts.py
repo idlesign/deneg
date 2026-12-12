@@ -37,7 +37,7 @@ class AccountForm(LedgerForm):
     status = forms.ChoiceField(label=_("Status"), choices=Account.Status.choices, initial=Account.Status.ACTIVE)
     users = LinkedUsersField(
         label=_("Linked users"), queryset=User.objects.filter(is_superuser=False).order_by("username", "pk"),
-        error_messages={"required": _("Select at least one linked user.")},
+        required=False,
     )
 
     def __init__(self, *, has_operations: bool = False, **kwargs: Any) -> None:

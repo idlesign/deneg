@@ -1,6 +1,7 @@
 # deneg changelog
 
 ### Unreleased
+* ++ Allow accounts without linked users.
 * -- Remove the Django admin interface.
 
 ### v0.4.0 [2026-12-11]

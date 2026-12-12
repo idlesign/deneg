@@ -34,10 +34,6 @@ msgstr "Валюта"
 msgid "Linked users"
 msgstr "Связанные пользователи"
 
-#: src/deneg/core/forms/accounts.py:40
-msgid "Select at least one linked user."
-msgstr "Выберите хотя бы одного связанного пользователя."
-
 #: src/deneg/core/forms/base.py:25
 msgid "Find in options"
 msgstr "Поиск по списку"
@@ -310,10 +306,6 @@ msgstr "Счёт не относится к этой книге."
 #: src/deneg/core/services/ledger.py:99
 msgid "The category is not in this book."
 msgstr "Категория не относится к этой книге."
-
-#: src/deneg/core/services/ledger.py:108
-msgid "Choose at least one linked user."
-msgstr "Выберите хотя бы одного пользователя."
 
 #: src/deneg/core/services/ledger.py:113
 msgid "Choose existing users."

@@ -109,10 +109,6 @@ class ChartOfAccounts:
     @staticmethod
     def _check_user_ids(users: Iterable[User]) -> set[int]:
         user_ids = {user.pk for user in users}
-
-        if not user_ids:
-            raise ValidationError(_("Choose at least one linked user."))
-
         existing_ids = set(User.objects.filter(pk__in=user_ids).values_list("pk", flat=True))
 
         if user_ids != existing_ids:

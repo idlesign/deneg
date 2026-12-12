@@ -222,21 +222,24 @@ def test_relinking_an_account_updates_the_user_balances_without_changing_the_tot
     }
     assert book.operations.count() == 3
 
-def test_account_edit_requires_at_least_one_linked_user(
-    ledger_client: Client, url_account_edit: Callable[[Account], str], bank: Account, user: User,
+def test_account_edit_can_unlink_the_last_user(
+    ledger_client: Client, url_accounts: str, url_account_edit: Callable[[Account], str], bank: Account, user: User,
 ) -> None:
+    _opening_balance(book=bank.book, actor=user, account=bank, amount_minor=4000)
+    target = url_account_edit(bank)
 
-    response = ledger_client.post(url_account_edit(bank), {
-        "csrfmiddlewaretoken": ledger_client.cookies["csrftoken"].value,
-        "name": "Unexpected rename", "currency": bank.currency_id,
+    saved = ledger_client.post(target, {
+        **get_csrf_fields(ledger_client),
+        "name": "Unlinked account", "currency": bank.currency_id,
         "status": Account.Status.ACTIVE,
-    })
+    }, follow=True)
+    accounts = ledger_client.get(url_accounts)
 
-    assert response.status_code == 200
-    assert b"Select at least one linked user." in response.content
+    assert saved.redirect_chain == [(target, 302)]
+    assert not _checked_users(parse_html(saved.content.decode()))
     bank.refresh_from_db()
-    assert bank.name == "Bank"
-    assert list(bank.users.values_list("pk", flat=True)) == [user.pk]
+    assert bank.name == "Unlinked account" and not bank.users.exists()
+    assert _account_balances(accounts) == ({("Total", "40\u00a0RUB")}, {("Unassigned", "40\u00a0RUB")})
 
 def test_superusers_stay_hidden_in_accounts_without_removing_existing_links(
     request_client: Callable[..., Client], url_accounts: str, url_account_create: str,

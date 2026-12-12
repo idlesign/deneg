@@ -79,10 +79,17 @@ def test_failed_zero_edit_keeps_amount_and_sides(book: Book, account: Account, e
     assignments = (expense_operation.account_id, expense_operation.target_account_id, expense_operation.category_id)
     assert assignments == original_assignments
 
-def test_account_requires_a_linked_user(book: Book, rub: Currency) -> None:
+def test_account_can_be_created_without_users(book: Book, rub: Currency) -> None:
 
-    with pytest.raises(ValidationError, match="Choose at least one linked user"):
-        ChartOfAccounts.save_account(book=book, name="Unlinked cash", currency=rub, users=[])
+    account = ChartOfAccounts.save_account(book=book, name="Unlinked cash", currency=rub, users=[])
+
+    assert book.accounts.get() == account
+    assert not account.users.exists()
+
+def test_account_rejects_a_user_that_has_not_been_saved(book: Book, rub: Currency, user_model: type[User]) -> None:
+
+    with pytest.raises(ValidationError, match="Choose existing users"):
+        ChartOfAccounts.save_account(book=book, name="Cash", currency=rub, users=[user_model(username="missing")])
 
     assert not book.accounts.exists()
 
