@@ -1022,3 +1022,39 @@ msgstr "Linearer Trend"
 #: src/deneg/core/templates/deneg/partials/category_tree.html:7
 msgid "Only my categories"
 msgstr "Nur meine Kategorien"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:6
+msgid "Data backups"
+msgstr "Datensicherungen"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:8
+msgid "Creating backup…"
+msgstr "Sicherung wird erstellt…"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:13
+msgid "Create backup"
+msgstr "Sicherung erstellen"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:20
+msgid "Backup file"
+msgstr "Sicherungsdatei"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:21
+msgid "Size"
+msgstr "Größe"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:36
+msgid "No backups yet."
+msgstr "Noch keine Sicherungen."
+
+#: src/deneg/core/views/backups.py:24
+msgid "Could not read the backup status."
+msgstr "Der Sicherungsstatus konnte nicht gelesen werden."
+
+#: src/deneg/core/views/backups.py:33
+msgid "Could not create a backup."
+msgstr "Die Sicherung konnte nicht erstellt werden."
+
+#: src/deneg/core/views/backups.py:71
+msgid "Could not start a backup."
+msgstr "Die Sicherung konnte nicht gestartet werden."

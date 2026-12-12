@@ -3,6 +3,7 @@ from django.views.generic import RedirectView
 
 from .core.views.accounts import AccountDetailView, AccountListView
 from .core.views.auth import AuthViews
+from .core.views.backups import BackupDownloadView, BackupView
 from .core.views.categories import CategoryDeleteView, CategoryDetailView, CategoryTreeView
 from .core.views.operations import (
     AccountOpeningView, OperationSuggestionsView, OperationDeleteView, OperationDescriptionView, OperationEditView,
@@ -47,6 +48,10 @@ urlpatterns = [
         path("report/", ReportView.as_view(), name="report"),
         path("settings/", include([
             path("", SettingsView.as_view(), name="settings"),
+            path("backups/", include([
+                path("", BackupView.as_view(), name="backups"),
+                path("<str:name>/", BackupDownloadView.as_view(), name="backup_download"),
+            ])),
             path("books/<int:book_id>/", BookSettingsView.as_view(), name="book_settings"),
             path("currencies/", include([
                 path("new/", CurrencyDetailView.as_view(), name="currency_create"),

@@ -1023,3 +1023,39 @@ msgstr "Tendencia lineal"
 #: src/deneg/core/templates/deneg/partials/category_tree.html:7
 msgid "Only my categories"
 msgstr "Solo mis categorías"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:6
+msgid "Data backups"
+msgstr "Copias de seguridad de datos"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:8
+msgid "Creating backup…"
+msgstr "Creando copia de seguridad…"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:13
+msgid "Create backup"
+msgstr "Crear copia de seguridad"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:20
+msgid "Backup file"
+msgstr "Archivo de copia de seguridad"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:21
+msgid "Size"
+msgstr "Tamaño"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:36
+msgid "No backups yet."
+msgstr "Aún no hay copias de seguridad."
+
+#: src/deneg/core/views/backups.py:24
+msgid "Could not read the backup status."
+msgstr "No se pudo consultar el estado de la copia de seguridad."
+
+#: src/deneg/core/views/backups.py:33
+msgid "Could not create a backup."
+msgstr "No se pudo crear una copia de seguridad."
+
+#: src/deneg/core/views/backups.py:71
+msgid "Could not start a backup."
+msgstr "No se pudo iniciar la copia de seguridad."

@@ -2,6 +2,7 @@
 
 ### Unreleased
 * ++ Add a browser-persisted filter for your categories in the operations tree.
+* ++ Add manual data backups for SQLite in Settings.
 * ++ Add monthly income and expense charts with year comparisons and linear trends. Remember the chart mode and delay date filtering.
 * ++ Use initials for crowded chart labels and show full names and amounts on hover. Remember Summary and operation filter disclosure states.
 

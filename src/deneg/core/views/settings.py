@@ -15,7 +15,9 @@ from ... import VERSION
 from ..forms.settings import BookNameForm, CurrencyForm, GnuCashImportForm
 from ..imports.ledger import GnuCashImporter
 from ..models import Book, Currency
+from ..services.backups import SQLiteBackups
 from ..services.updates import SystemUpdate, find_pypi_update
+from .backups import get_backup_context
 from .base import SuperuserView
 
 class SettingsView(SuperuserView):
@@ -92,6 +94,7 @@ class SettingsView(SuperuserView):
             books=Book.objects.order_by("name", "pk"),
             currencies=Currency.objects.order_by("code"),
         )
+        context.update(get_backup_context(SQLiteBackups.for_default_database()))
         return render(self.request, "deneg/settings.html", context)
 
 class CurrencyDetailView(SuperuserView):

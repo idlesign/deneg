@@ -1022,3 +1022,39 @@ msgstr "रैखिक रुझान"
 #: src/deneg/core/templates/deneg/partials/category_tree.html:7
 msgid "Only my categories"
 msgstr "सिर्फ़ मेरी श्रेणियाँ"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:6
+msgid "Data backups"
+msgstr "डेटा बैकअप"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:8
+msgid "Creating backup…"
+msgstr "बैकअप बनाया जा रहा है…"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:13
+msgid "Create backup"
+msgstr "बैकअप बनाएँ"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:20
+msgid "Backup file"
+msgstr "बैकअप फ़ाइल"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:21
+msgid "Size"
+msgstr "आकार"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:36
+msgid "No backups yet."
+msgstr "अभी कोई बैकअप नहीं है।"
+
+#: src/deneg/core/views/backups.py:24
+msgid "Could not read the backup status."
+msgstr "बैकअप की स्थिति नहीं पढ़ी जा सकी।"
+
+#: src/deneg/core/views/backups.py:33
+msgid "Could not create a backup."
+msgstr "बैकअप नहीं बनाया जा सका।"
+
+#: src/deneg/core/views/backups.py:71
+msgid "Could not start a backup."
+msgstr "बैकअप शुरू नहीं किया जा सका।"

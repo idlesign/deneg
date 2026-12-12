@@ -1,20 +1,24 @@
 from __future__ import annotations
 
+from contextlib import closing
 from datetime import date
 from gzip import compress
 from io import BytesIO
 from json import dumps
+from sqlite3 import connect
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.template.defaultfilters import filesizeformat
 from django.test.html import parse_html
 from django.urls import reverse
 
 from deneg import VERSION
 from deneg.core.imports.ledger import GnuCashImporter
 from deneg.core.models import AccountUser, Book, Category, Currency, Operation
+from deneg.core.services.backups import SQLiteBackups
 from deneg.core.services.ledger import Journal
 
 from .support import Markup, get_csrf_fields
@@ -62,6 +66,77 @@ def update_root(settings: SettingsProxy, tmp_path: Path) -> Path:
     (tmp_path / "config").mkdir()
     (tmp_path / "bin" / "deneg-install").touch()
     return tmp_path
+
+@pytest.fixture
+def sqlite_backups(tmp_path: Path, monkeypatch: MonkeyPatch) -> SQLiteBackups:
+    source = tmp_path / "ledger.sqlite3"
+
+    with closing(connect(source)) as database:
+        database.execute("CREATE TABLE ledger (entry INTEGER)")
+        database.execute("INSERT INTO ledger VALUES (42)")
+        database.commit()
+
+    backups = SQLiteBackups(source, tmp_path / "backups")
+    monkeypatch.setattr(SQLiteBackups, "for_default_database", classmethod(lambda cls: backups))
+    return backups
+
+def test_admin_can_create_a_backup_and_download_it_from_the_list(
+    settings_client: Client, url_settings: str, sqlite_backups: SQLiteBackups, run_backup_job: Callable[[], None],
+) -> None:
+    url = reverse("deneg:backups")
+    headers = {"HX-Request": "true", "HX-Target": "settings-backups"}
+    page = settings_client.get(url_settings)
+    rejected = settings_client.post(url, headers=headers)
+
+    started = settings_client.post(url, get_csrf_fields(settings_client), headers=headers)
+
+    assert b"Data backups" in page.content
+    assert rejected.status_code == 403
+    assert started.status_code == 200 and not sqlite_backups.list_files()
+    block = Markup.get_by_id(parse_html(started.content.decode()), "section", "settings-backups")
+    assert dict(block.attributes)["hx-trigger"] == "every 1s"
+    poll = dict(block.attributes)["hx-get"]
+    assert poll == url
+    run_backup_job()
+
+    ready = settings_client.get(poll, headers=headers)
+    snapshot, = sqlite_backups.list_files()
+    download = reverse("deneg:backup_download", args=[snapshot.name])
+    block = Markup.get_by_id(parse_html(ready.content.decode()), "section", "settings-backups")
+    link, = Markup.iter_elements(block, "a")
+    attributes = dict(link.attributes)
+    assert "hx-trigger" not in dict(block.attributes)
+    assert attributes["href"] == download and "download" in attributes and "hidden" not in attributes
+    assert Markup.get_text(link) == snapshot.name and filesizeformat(snapshot.size) in block
+
+    response = settings_client.get(download)
+
+    try:
+        assert response.status_code == 200 and response.streaming
+        assert response.headers["Content-Type"] == "application/vnd.sqlite3"
+        assert response.headers["Content-Disposition"] == f'attachment; filename="{snapshot.name}"'
+        assert "no-store" in response.headers["Cache-Control"]
+        assert b"".join(response.streaming_content).startswith(b"SQLite format 3\x00")
+
+    finally:
+        response.close()
+
+def test_sqlite_backups_require_an_administrator(ledger_client: Client, sqlite_backups: SQLiteBackups) -> None:
+    url = reverse("deneg:backups")
+    download = reverse("deneg:backup_download", args=["deneg-2026-12-12_00-00-00.000000Z.sqlite3"])
+
+    assert ledger_client.get(url).status_code == 403
+    assert ledger_client.post(url, get_csrf_fields(ledger_client)).status_code == 403
+    assert ledger_client.get(download).status_code == 403
+    assert sqlite_backups.get_job() is None
+
+def test_backup_block_is_not_available_for_an_in_memory_database(settings_client: Client, url_settings: str) -> None:
+    url = reverse("deneg:backups")
+
+    response = settings_client.get(url_settings)
+
+    assert response.status_code == 200 and b'id="settings-backups"' not in response.content
+    assert settings_client.post(url, get_csrf_fields(settings_client)).status_code == 404
 
 def test_settings_lists_books_and_shows_gear_next_to_users(
     settings_client: Client, book: Book, url_settings: str, url_book_settings: Callable[[Book], str],

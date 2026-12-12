@@ -46,6 +46,7 @@
                 </tbody>
             </table>
         </section>
+        {% if can_backup %}{% include "deneg/partials/settings_backups.html" %}{% endif %}
         {% include "deneg/partials/settings_update.html" %}
     </div>
 {% endblock %}

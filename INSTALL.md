@@ -73,3 +73,12 @@ For a standalone installation, use `.env.development` in the directory where you
   `DENEG_ALLOWED_HOSTS`, `DENEG_TLS_CERT` and `DENEG_TLS_KEY`.
 - SQLite is the default. For PostgreSQL, set `DENEG_DB_NAME`, `DENEG_DB_HOST`, `DENEG_DB_USER`
   and `DENEG_DB_PASSWORD`. Set `DENEG_DB_PORT` if it differs from `5432`.
+
+## Data backups
+
+For file-based SQLite databases, open **Settings → Data backups** as an administrator and choose
+**Create backup**. Once the copy appears in the list, select its file name to download it.
+Deneg makes a checked copy without stopping the ledger. It reuses the latest copy if the
+database has not changed and keeps the seven newest completed backups in the `backups` folder
+of `DENEG_STORAGE_DIR` (`/opt/deneg/state/backups` for the systemd installation).
+Backups are manual; keep a downloaded copy on another device.

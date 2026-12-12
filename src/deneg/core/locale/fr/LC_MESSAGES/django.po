@@ -1022,3 +1022,39 @@ msgstr "Tendance linéaire"
 #: src/deneg/core/templates/deneg/partials/category_tree.html:7
 msgid "Only my categories"
 msgstr "Uniquement mes catégories"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:6
+msgid "Data backups"
+msgstr "Sauvegardes des données"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:8
+msgid "Creating backup…"
+msgstr "Création de la sauvegarde…"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:13
+msgid "Create backup"
+msgstr "Créer une sauvegarde"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:20
+msgid "Backup file"
+msgstr "Fichier de sauvegarde"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:21
+msgid "Size"
+msgstr "Taille"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:36
+msgid "No backups yet."
+msgstr "Aucune sauvegarde pour le moment."
+
+#: src/deneg/core/views/backups.py:24
+msgid "Could not read the backup status."
+msgstr "Impossible de lire l’état de la sauvegarde."
+
+#: src/deneg/core/views/backups.py:33
+msgid "Could not create a backup."
+msgstr "Impossible de créer une sauvegarde."
+
+#: src/deneg/core/views/backups.py:71
+msgid "Could not start a backup."
+msgstr "Impossible de démarrer la sauvegarde."

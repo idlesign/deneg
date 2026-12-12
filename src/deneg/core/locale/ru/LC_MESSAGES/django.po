@@ -1062,3 +1062,39 @@ msgstr "Линейный тренд"
 #: src/deneg/core/templates/deneg/partials/category_tree.html:7
 msgid "Only my categories"
 msgstr "Только мои категории"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:6
+msgid "Data backups"
+msgstr "Резервные копии данных"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:8
+msgid "Creating backup…"
+msgstr "Создаётся копия…"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:13
+msgid "Create backup"
+msgstr "Создать копию"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:20
+msgid "Backup file"
+msgstr "Файл копии"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:21
+msgid "Size"
+msgstr "Размер"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:36
+msgid "No backups yet."
+msgstr "Резервных копий пока нет."
+
+#: src/deneg/core/views/backups.py:24
+msgid "Could not read the backup status."
+msgstr "Не удалось прочитать состояние резервного копирования."
+
+#: src/deneg/core/views/backups.py:33
+msgid "Could not create a backup."
+msgstr "Не удалось создать резервную копию."
+
+#: src/deneg/core/views/backups.py:71
+msgid "Could not start a backup."
+msgstr "Не удалось запустить резервное копирование."

@@ -1021,3 +1021,39 @@ msgstr "线性趋势"
 #: src/deneg/core/templates/deneg/partials/category_tree.html:7
 msgid "Only my categories"
 msgstr "仅显示我的分类"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:6
+msgid "Data backups"
+msgstr "数据备份"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:8
+msgid "Creating backup…"
+msgstr "正在创建备份…"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:13
+msgid "Create backup"
+msgstr "创建备份"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:20
+msgid "Backup file"
+msgstr "备份文件"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:21
+msgid "Size"
+msgstr "大小"
+
+#: src/deneg/core/templates/deneg/partials/settings_backups.html:36
+msgid "No backups yet."
+msgstr "暂无备份。"
+
+#: src/deneg/core/views/backups.py:24
+msgid "Could not read the backup status."
+msgstr "无法读取备份状态。"
+
+#: src/deneg/core/views/backups.py:33
+msgid "Could not create a backup."
+msgstr "无法创建备份。"
+
+#: src/deneg/core/views/backups.py:71
+msgid "Could not start a backup."
+msgstr "无法启动备份。"
