@@ -8,7 +8,7 @@ import pytest
 from django.test.html import Element, parse_html
 
 from deneg.core.forms.operations import TRANSFER_CHOICE, OperationOrder
-from deneg.core.models import Account, Category, Operation
+from deneg.core.models import Account, Category, Currency, Operation
 from deneg.core.services.ledger import ChartOfAccounts, Journal
 from deneg.core.services.reports import LedgerReports
 
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from django.test import Client
     from time_machine import TimeMachineFixture
 
-    from deneg.core.models import Book, Currency, User
+    from deneg.core.models import Book, User
 
 _HTMX = {"HX-Request": "true"}
 _DIALOG = {**_HTMX, "HX-Target": "action-dialog-content"}
@@ -68,16 +68,21 @@ def recorded_expense(book: Book, user: User, bank: Account, expense_category: Ca
         posted_on=_POSTED_ON, description="A grocery receipt", amount_minor=2530,
     )
 
-def test_account_pickers_mark_and_prioritize_links_to_the_current_user(
+def test_account_pickers_show_balances_and_prioritize_links_to_the_current_user(
     ledger_client: Client, url_categories: str, user_create: Callable[..., User], book: Book, user: User,
     rub: Currency, bank: Account,
 ) -> None:
     partner = user_create()
-    shared = ChartOfAccounts.save_account(book=book, name="Assets", currency=rub, users=[user, partner])
+    yen = Currency.objects.create(code="JPY", minor_digits=0)
+    shared = ChartOfAccounts.save_account(book=book, name="Assets", currency=yen, users=[user, partner])
     other = ChartOfAccounts.save_account(book=book, name="Other account", currency=rub, users=[partner])
     unlinked = ChartOfAccounts.save_account(book=book, name="Cash", currency=rub, users=[])
     archived = ChartOfAccounts.save_account(
         book=book, name="Archive", currency=rub, users=[user], status=Account.Status.ARCHIVED,
+    )
+    Journal.create_operation(
+        book=book, actor=user, account=shared, kind=Operation.Kind.OPENING, posted_on=_POSTED_ON,
+        amount_minor=1500, description="Opening amount",
     )
 
     response = ledger_client.get(url_categories, headers={"Accept-Language": "en"})
@@ -93,13 +98,16 @@ def test_account_pickers_mark_and_prioritize_links_to_the_current_user(
         if (attrs := dict(field.attributes)).get("name") in {"account", "target_account"}
     }
     active = [
-        (f"{shared.pk}", "Assets ★ · RUB"), (f"{bank.pk}", "Bank ★ · RUB"),
-        (f"{unlinked.pk}", "Cash · RUB"), (f"{other.pk}", "Other account · RUB"),
+        (f"{shared.pk}", "Assets ★ · 1,500\u00a0JPY"), (f"{bank.pk}", "Bank ★ · 0\u00a0RUB"),
+        (f"{unlinked.pk}", "Cash · 0\u00a0RUB"), (f"{other.pk}", "Other account · 0\u00a0RUB"),
     ]
     assert fields == {
         "id_account": active,
         "id_target_account": active,
-        "filter_account": [(f"{archived.pk}", "Archive ★ · RUB"), *active],
+        "filter_account": [
+            (f"{archived.pk}", "Archive ★ · RUB"), (f"{shared.pk}", "Assets ★ · JPY"), (f"{bank.pk}", "Bank ★ · RUB"),
+            (f"{unlinked.pk}", "Cash · RUB"), (f"{other.pk}", "Other account · RUB"),
+        ],
     }
 
 def test_suggests_account_when_current_choice_is_a_default(
@@ -117,6 +125,37 @@ def test_suggests_account_when_current_choice_is_a_default(
     assert f"data-account=\"{bank.pk}\"" in automatic.content.decode()
     assert f"data-account=\"{reserve.pk}\"" in manual.content.decode()
     assert f"data-category=\"{expense_category.pk}\"" in manual.content.decode()
+
+def test_edit_operation_suggests_description_prefixes_from_other_currencies(
+    ledger_client: Client, url_operation_edit: Callable[[Operation], str], url_operation_suggestions: str,
+    book: Book, user: User, bank: Account, expense_category: Category, recorded_expense: Operation,
+) -> None:
+    euros = Currency.objects.create(code="EUR", minor_digits=2)
+    abroad = ChartOfAccounts.save_account(book=book, name="Euro account", currency=euros, users=[user])
+    pool, gym = "Абонемент в бассейн", "Абонемент в зал"
+
+    for account, description, days, amount in ((bank, pool, 0, 1300), (abroad, pool, 1, 2000), (abroad, gym, 2, 2750)):
+        Journal.create_operation(
+            book=book, actor=user, account=account, category=expense_category, kind=Operation.Kind.EXPENSE,
+            posted_on=_POSTED_ON + timedelta(days=days), description=description, amount_minor=amount,
+        )
+
+    editor = ledger_client.get(url_operation_edit(recorded_expense), headers=_EDITOR)
+    page = parse_html(editor.content.decode())
+    description = dict(Markup.get_by_id(page, "input", "id_description").attributes)
+    assert description["data-operation-suggestions-url"] == url_operation_suggestions
+
+    response = ledger_client.post(description["data-operation-suggestions-url"], {
+        **get_csrf_fields(ledger_client), "description": "абонем", "account": bank.pk, "manual_account": "yes",
+    })
+
+    assert response.status_code == 200
+    buttons = [dict(button.attributes) for button in Markup.iter_elements(parse_html(response.content.decode()), "button")]
+    assert [(button["data-description"], button["data-currency"], button["data-amount"]) for button in buttons] == [
+        (pool, "RUB", "13"), (gym, "EUR", "27.50"),
+    ]
+    assert {button["data-account"] for button in buttons} == {f"{bank.pk}"}
+    assert {button["data-category"] for button in buttons} == {f"{expense_category.pk}"}
 
 def test_suggests_each_category_with_its_reusable_descriptions(
     ledger_client: Client, url_operation_suggestions: str, book: Book, user: User, bank: Account, reserve: Account,
@@ -338,7 +377,7 @@ def test_saves_calculated_amount_and_keeps_operation_form_ready(
     assert dict(panel.attributes)["data-operation-mode"] == "add"
     expected = {
         "account": f"{reserve.pk}", "posted_on": _POSTED_ON.isoformat(),
-        "amount": "", "description": "", "category": "", "target_account": "",
+        "amount": "", "description": "", "category": f"{income_category.pk}", "target_account": "",
     }
     assert _form_values(panel) == expected
 
@@ -354,14 +393,17 @@ def test_saves_calculated_amount_and_keeps_operation_form_ready(
     assert "Operation added." not in panel
 
     reopened = parse_html(ledger_client.get(url_categories).content.decode())
-    assert _form_values(Markup.get_by_id(reopened, "section", "operation-panel")) == {**expected, "posted_on": _TODAY}
+    assert _form_values(Markup.get_by_id(reopened, "section", "operation-panel")) == {
+        **expected, "posted_on": _TODAY, "category": "",
+    }
     assert not list(Markup.iter_elements(Markup.get_by_id(reopened, "div", "status-toasts"), "p"))
 
 @pytest.mark.parametrize("headers", ({}, _HTMX), ids=("ordinary", "htmx"))
-def test_save_reports_when_journal_filters_hide_the_new_operation(
-    ledger_client: Client, url_categories: str, book: Book, expense_data: dict[str, str], headers: dict[str, str],
+def test_save_keeps_the_chosen_category_when_the_operation_is_outside_the_current_branch(
+    ledger_client: Client, url_categories: str, url_category_branch: Callable[..., str], income_category: Category,
+    book: Book, expense_data: dict[str, str], headers: dict[str, str],
 ) -> None:
-    filtered_url = f"{url_categories}?description=demo&account={expense_data['account']}"
+    filtered_url = url_category_branch(income_category, description="demo", account=expense_data["account"])
 
     response = ledger_client.post(filtered_url, {**expense_data, **get_csrf_fields(ledger_client)}, headers=headers, follow=True)
 
@@ -369,6 +411,10 @@ def test_save_reports_when_journal_filters_hide_the_new_operation(
     operation = book.operations.get()
     assert operation.description == expense_data["description"]
     page = parse_html(response.content.decode())
+    panel = Markup.get_by_id(page, "section", "operation-panel")
+    values = _form_values(panel)
+    assert all(values[field] == expense_data[field] for field in ("category", "posted_on", "account"))
+    assert dict(next(Markup.iter_elements(panel, "form")).attributes)["action"] == filtered_url
     recent = Markup.get_by_id(page, "div", "category-results")
     toasts = Markup.get_by_id(page, "div", "status-toasts")
     toast, = Markup.iter_elements(toasts, "p")
@@ -564,7 +610,9 @@ def test_save_as_new_creates_an_operation_from_the_submitted_fields(
 
     else:
         header = "HX-Redirect" if mode == "standalone" else "Location"
-        assert response.headers[header] == f"{journal_url}&posted_on={new_date.isoformat()}"
+        assert response.headers[header] == (
+            f"{journal_url}&posted_on={new_date.isoformat()}&operation_category={expense_data['category']}"
+        )
         refreshed = ledger_client.get(response.headers[header])
 
     recorded_expense.refresh_from_db()
@@ -578,6 +626,8 @@ def test_save_as_new_creates_an_operation_from_the_submitted_fields(
     )
     assert (created.description, created.amount_minor, created.posted_on) == ("Copied receipt", 4425, new_date)
     page = parse_html(refreshed.content.decode())
+    next_panel = Markup.get_by_id(page, "section", "operation-panel")
+    assert _form_values(next_panel)["category"] == expense_data["category"]
     assert "Copied receipt" in Markup.get_by_id(page, "div", "category-results")
     assert "Operation added." in Markup.get_by_id(page, "div", "status-toasts")
 
@@ -822,7 +872,7 @@ def test_save_opens_the_page_of_a_backdated_operation_when_sorted_by_date(
         assert response.headers["HX-Replace-Url"] == f"{url}&page=2"
 
     else:
-        assert response.redirect_chain == [(f"{url}&page=2&posted_on={earlier}", 302)]
+        assert response.redirect_chain == [(f"{url}&page=2&posted_on={earlier}&operation_category={expense_data['category']}", 302)]
 
     page = parse_html(response.content.decode())
     tbody = next(Markup.iter_elements(page, "tbody"))

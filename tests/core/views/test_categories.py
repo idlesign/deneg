@@ -87,22 +87,26 @@ def test_branch_includes_descendants_and_can_be_filtered_in_place(
     assert index.status_code == branch.status_code == 200
     assert category_reads == 1
     assert f"href=\"{branch_url}\"".encode() in index.content
-    assert len(_operation_rows(index)) == 4
+    index_rows = _operation_rows(index)
+    assert len(index_rows) == 4
     assert b"Taxi fare" not in branch.content
     rows = _operation_rows(branch)
     assert len(rows) == len(selected_rows)
     index_table = next(Markup.iter_elements(parse_html(index.content.decode()), "thead"))
     branch_page = parse_html(branch.content.decode())
     branch_table = next(Markup.iter_elements(branch_page, "thead"))
-    assert "Category" in index_table and "Category" not in branch_table
+    for header in (index_table, branch_table):
+        assert [Markup.get_text(cell) for cell in Markup.iter_elements(header, "th")] == ["Date", "Description", "Amount"]
     navigation = next(Markup.iter_elements(branch_page, "nav"))
     operations_link = next(link for link in Markup.iter_elements(navigation, "a") if "Operations" in link)
     menu_attributes = dict(operations_link.attributes)
     assert menu_attributes["href"] == url_categories and "bg-accent" in menu_attributes["class"]
 
     for description, path in selected_rows.items():
-        row = next(row for row in rows if description in row)
-        assert (path in row) == (path != expense_category.name)
+        for is_branch, listing in ((False, index_rows), (True, rows)):
+            row = next(row for row in listing if description in row)
+            _, description_cell, _ = Markup.iter_elements(row, "td")
+            assert (path in description_cell) == (not is_branch or path != expense_category.name)
 
     assert filtered.status_code == 200
     filtered_row, = _operation_rows(filtered)

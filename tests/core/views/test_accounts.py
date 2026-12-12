@@ -173,6 +173,8 @@ def test_saves_opening_balance_for_the_selected_account_without_a_category(
     assert {dict(field.attributes)["name"] for field in Markup.iter_elements(form, "input")} == {
         "csrfmiddlewaretoken", "amount", "description", "posted_on",
     }
+    description = Markup.get_by_id(form, "input", "id_description")
+    assert "data-operation-suggestions-url" not in dict(description.attributes)
     assert not book.operations.exists()
 
     saved = ledger_client.post(endpoint, {

@@ -9,6 +9,7 @@ from siteforms.composers.base import ALL_FIELDS, FORM
 from siteforms.composers.daisyui import Daisyui
 
 from ..models import Account, Book, Category
+from ..services.amounts import MoneyAmounts
 from ..services.queries import LedgerQueries
 
 class AmountField(forms.DecimalField):
@@ -67,9 +68,15 @@ class MonetaryAccountField(forms.ModelChoiceField):
     widget = AccountSelect
 
     def label_from_instance(self, obj: Account) -> str:
-        """Display the account name and currency, marking linked accounts."""
+        """Show the account's currency and its balance when available."""
         suffix = " ★" if getattr(obj, "linked_to_user", False) else ""
-        return f"{obj.name}{suffix} · {obj.currency_id}"
+        money = obj.currency_id
+
+        if (balance := getattr(obj, "balance", None)) is not None:
+            amount = MoneyAmounts.format_localized_amount(int(balance), obj.currency.minor_digits)
+            money = f"{amount}\u00a0{money}"
+
+        return f"{obj.name}{suffix} · {money}"
 
 class CategorySelect(SearchableSelect):
     """Identify the category type so the editor can narrow the options."""

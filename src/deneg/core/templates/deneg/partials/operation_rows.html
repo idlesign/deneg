@@ -29,15 +29,8 @@
                         {% endif %}
                     </div>
                 {% endif %}
-                {% if show_category %}
-                    <div class="lg:hidden">{% include "deneg/partials/operation_category_link.html" %}</div>
-                {% elif row.category_path and row.operation.category_id != selected.category.pk %}
-                    {% include "deneg/partials/operation_category_link.html" %}
-                {% endif %}
+                {% include "deneg/partials/operation_category_link.html" %}
             </td>
-            {% if show_category %}
-                <td class="hidden wrap-anywhere lg:table-cell">{% include "deneg/partials/operation_category_link.html" %}</td>
-            {% endif %}
             <td class="whitespace-nowrap text-right tabular-nums" title="{{ row.operation.currency_id }}">
                 {{ row.signed_amount_minor|amount_number:row.operation.currency }}
             </td>

@@ -189,6 +189,7 @@
             const filters = new URLSearchParams(window.location.search);
             filters.delete("page");
             filters.delete("posted_on");
+            filters.delete("operation_category");
             filters.delete("operation");
 
             for (const link of this.tree.querySelectorAll("[data-tree-link]")) {

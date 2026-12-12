@@ -121,14 +121,16 @@ class LedgerReports:
         return Coalesce(Subquery(total), 0, output_field=BigIntegerField())
 
     @classmethod
+    def annotate_account_balances(cls, accounts: QuerySet[Account], *, book: Book) -> QuerySet[Account]:
+        """Add signed balances to the chosen accounts in this book."""
+        return accounts.annotate(balance=cls._sum_account_side(book) + cls._sum_account_side(book, incoming=True))
+
+    @classmethod
     def get_accounts_with_balances(cls, *, book: Book) -> QuerySet[Account]:
         """Fetch signed balances and the user links shown in the ledger."""
         visible_users = User.objects.filter(is_superuser=False).order_by("username", "pk")
-        return (
-            book.accounts.select_related("currency")
-            .prefetch_related(Prefetch("users", queryset=visible_users))
-            .annotate(balance=cls._sum_account_side(book) + cls._sum_account_side(book, incoming=True))
-        )
+        accounts = book.accounts.select_related("currency").prefetch_related(Prefetch("users", queryset=visible_users))
+        return cls.annotate_account_balances(accounts, book=book)
 
     @classmethod
     def summarize_balances(cls, accounts: Iterable[Account]) -> tuple[CurrencyBalance, ...]:

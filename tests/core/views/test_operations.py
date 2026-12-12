@@ -236,6 +236,14 @@ def test_transfer_list_accepts_transfers_and_filters_by_either_account(
 
     assert response.status_code == 200 and _descriptions(response) == {"Between accounts"}
     page = parse_html(response.content.decode())
+
+    for picker_id in ("id_account", "id_target_account"):
+        picker = Markup.get_by_id(page, "select", picker_id)
+        assert {
+            value: Markup.get_text(option) for option in Markup.iter_elements(picker, "option")
+            if (value := dict(option.attributes)["value"])
+        } == {f"{bank.pk}": "Bank ★ · -62.50\u00a0RUB", f"{reserve.pk}": "Reserve ★ · 50\u00a0RUB"}
+
     row, = Markup.iter_elements(next(Markup.iter_elements(page, "tbody")), "tr")
     description_cell = list(Markup.iter_elements(row, "td"))[1]
     outgoing_link, incoming_link = Markup.iter_elements(description_cell, "a")

@@ -14,7 +14,7 @@
             this.target = fields.namedItem("target_account");
             this.description = fields.namedItem("description");
             this.suggestions = panel.querySelector("[data-operation-suggestions]");
-            this.manualAccount = panel.hasAttribute("data-operation-invalid");
+            this.manualAccount = panel.hasAttribute("data-operation-invalid") || panel.hasAttribute("data-edit-operation");
 
             this.category?.addEventListener("change", () => {
                 this.updateFields();
@@ -78,7 +78,7 @@
 
             this.clearSuggestions();
             if (this.description.value.trim()) {
-                this.timer = window.setTimeout(() => this.requestSuggestions(), 180);
+                this.timer = window.setTimeout(() => this.requestSuggestions(), 500);
             }
         }
 
@@ -118,12 +118,14 @@
         }
 
         acceptSuggestion(choice) {
-            const { account, category, description, amount } = choice.dataset;
+            const { account, category, description, amount, currency } = choice.dataset;
 
             if (account && !this.manualAccount) this.account.value = account;
             if (category) this.category.value = category;
             this.description.value = description;
-            this.amount.value = amount;
+            if (currency === this.account.selectedOptions[0]?.dataset.currency) {
+                this.amount.value = amount;
+            }
 
             this.updateFields();
             this.clearSuggestions();

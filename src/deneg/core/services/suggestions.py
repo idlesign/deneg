@@ -93,9 +93,13 @@ class OperationSuggestions:
         return operation.posted_on, operation.created_at, operation.pk
 
     @classmethod
-    def _get_description_choices(cls, operations: list[Operation], description_key: str) -> tuple[Operation, ...]:
+    def _get_description_choices(
+        cls, operations: list[Operation], description_key: str, *, currency_id: str | None,
+    ) -> tuple[Operation, ...]:
         ranked = sorted(
-            operations, key=lambda operation: (operation.description_key == description_key, *cls._get_recency(operation)),
+            operations, key=lambda operation: (
+                operation.description_key == description_key, operation.currency_id == currency_id, *cls._get_recency(operation),
+            ),
             reverse=True,
         )
         seen = set()
@@ -139,9 +143,6 @@ class OperationSuggestions:
             book=book, kind__in=kinds, account_id__in=accounts.keys(), is_reversed=False,
         )
 
-        if selected is not None:
-            history = history.filter(currency_id=selected.currency_id)
-
         tokens = _WORD.findall(description_key)
         matches = cls._get_matching_operations(history, description_key, tokens)
         groups: dict[tuple[int, int | None], list[Operation]] = defaultdict(list)
@@ -174,9 +175,11 @@ class OperationSuggestions:
             supported = [item for item in ranked if item[0][0] or len(item[1]) > 1]
             ranked = supported or ranked
 
+        currency_id = selected.currency_id if selected is not None else None
         return tuple(
             OperationSuggestion(
-                account=account, category=category, examples=cls._get_description_choices(operations, description_key),
+                account=account, category=category,
+                examples=cls._get_description_choices(operations, description_key, currency_id=currency_id),
             )
             for _, operations, account, category in sorted(ranked, key=lambda item: item[0], reverse=True)[:5]
         )

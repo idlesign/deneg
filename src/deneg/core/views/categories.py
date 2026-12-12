@@ -62,6 +62,7 @@ class CategoryTreeView(OperationEditorView):
         query = self.request.GET.copy()
         query.pop("page", None)
         query.pop("posted_on", None)
+        query.pop("operation_category", None)
         query.pop("operation", None)
         return query
 
@@ -106,7 +107,7 @@ class CategoryTreeView(OperationEditorView):
 
     def post(self, request: HttpRequest, category_id: int | None = None, *, transfers: bool = False) -> HttpResponse:
         """Save an operation, keep the operation defaults and refresh the same list."""
-        initial_category = self._get_operation_category()
+        selection = self._journal_selection
         source = self._get_copy_source(request.POST.get("copy_operation"))
         form = self._get_operation_form(data=request.POST, operation=source.operation if source else None)
         partial = self.is_partial()
@@ -125,7 +126,7 @@ class CategoryTreeView(OperationEditorView):
             return self._render_workspace(form)
 
         defaults = {name: form.cleaned_data.get(name) for name in ("account", "target_account")}
-        selection = self._journal_selection
+        category = TRANSFER_CHOICE if operation.is_transfer else operation.category_id
 
         if selection.order == OperationOrder.POSTED:
             operation_page = self._find_operation_page(operation.pk)
@@ -145,13 +146,14 @@ class CategoryTreeView(OperationEditorView):
             empty = self._get_operation_form(initial={
                 **defaults,
                 "posted_on": operation.posted_on,
-                "category": TRANSFER_CHOICE if operation.is_transfer else initial_category,
+                "category": category,
             })
             response = self._render_journal_update(empty, page_number=page_number, refresh_filters=source is not None)
 
         else:
             query = self._get_page_query(page_number)
             query["posted_on"] = operation.posted_on.isoformat()
+            query["operation_category"] = f"{category}"
             target = f"{request.path}?{query.urlencode()}"
             response = HttpResponse(headers={"HX-Redirect": target}) if partial else redirect(target)
 
@@ -227,7 +229,6 @@ class CategoryTreeView(OperationEditorView):
                 selected is not None and selected.category.pk not in self.category_parents and selected.category.is_empty()
             ),
             "transfers": transfers,
-            "show_category": selected is None and not transfers,
             "rows": rows,
             "linked_account_ids": set(links.values_list("account_id", flat=True)) if rows else set(),
             "page": page,
@@ -289,12 +290,27 @@ class CategoryTreeView(OperationEditorView):
         return {"form": form, "action": self._get_list_url(), "quick_operation": True}
 
     def _get_operation_category(self) -> int | str | None:
+        """Use a just-saved choice before the journal branch's default."""
+        selected = self.selected
+        choice = self.request.GET.get("operation_category", "")
+
+        if choice == TRANSFER_CHOICE:
+            return TRANSFER_CHOICE
+
+        try:
+            node = self.category_tree.nodes.get(int(choice))
+
+        except ValueError:
+            node = None
+
+        if node is not None and node.category.accepts_operations:
+            return node.category.pk
 
         if self.kwargs.get("transfers"):
             return TRANSFER_CHOICE
 
-        if self.selected is not None and self.selected.category.accepts_operations:
-            return self.selected.category.pk
+        if selected is not None and selected.category.accepts_operations:
+            return selected.category.pk
 
         return None
 

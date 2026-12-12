@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 from ..models import Account, Book, Category, Operation, User
 from ..services.amounts import MoneyAmounts
 from ..services.queries import CategoryTree, LedgerQueries
+from ..services.reports import LedgerReports
 from ..services.suggestions import OperationSuggestions
 from .base import AmountField, CalendarInput, LedgerComposer, LedgerForm, MonetaryAccountField, SearchableSelect
 
@@ -66,7 +67,9 @@ class OperationForm(LedgerForm):
             del self.fields["account"]
 
         else:
-            accounts = OperationSuggestions.get_operation_accounts(book=book, user=actor)
+            accounts = LedgerReports.annotate_account_balances(
+                OperationSuggestions.get_operation_accounts(book=book, user=actor), book=book,
+            )
             self.fields["account"].queryset = accounts
 
             if not self._is_opening:
@@ -79,7 +82,7 @@ class OperationForm(LedgerForm):
                     *((f"{node.category.pk}", node.category.get_display_name(actor.pk, path=node.path)) for node in nodes),
                 ]
 
-        if operation is None and opening_account is None:
+        if not self._is_opening:
             self.fields["description"].widget.attrs["data-operation-suggestions-url"] = reverse("deneg:operation_suggestions")
 
     def clean_amount(self) -> Fraction:

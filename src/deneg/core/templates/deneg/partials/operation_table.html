@@ -5,9 +5,6 @@
             <tr>
                 <th scope="col" class="w-px">{% translate "Date" %}</th>
                 <th scope="col">{% translate "Description" %}</th>
-                {% if show_category %}
-                    <th scope="col" class="hidden w-1/5 lg:table-cell">{% translate "Category" %}</th>
-                {% endif %}
                 <th scope="col" class="w-px text-right">{% translate "Amount" %}</th>
             </tr>
         </thead>
@@ -18,7 +15,6 @@
             <tfoot class="bg-base-200 text-base-content">
                 <tr>
                     <td colspan="2"></td>
-                    {% if show_category %}<td class="hidden lg:table-cell"></td>{% endif %}
                     <td class="whitespace-nowrap text-right tabular-nums">
                         {% for currency, page_total, total in totals %}
                             <div>

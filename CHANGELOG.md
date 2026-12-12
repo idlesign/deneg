@@ -1,5 +1,12 @@
 # deneg changelog
 
+### Unreleased
+* ++ Enable description suggestions when editing operations.
+* ++ Show current balances in operation account pickers.
+* ** Keep the selected category after adding an operation.
+* ** Search suggestion history across currencies and increase the typing delay.
+* ** Show categories below operation descriptions in the journal.
+
 ### v0.5.0 [2026-12-12]
 * ++ Add currency creation and precision editing to Settings.
 * ++ Add empty category deletion and preserve category list position.
