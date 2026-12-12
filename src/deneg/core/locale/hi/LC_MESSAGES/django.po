@@ -1,0 +1,995 @@
+# Hindi translations for deneg.
+# This file is distributed under the same license as deneg.
+msgid ""
+msgstr ""
+"Project-Id-Version: deneg\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-12 10:51+0700\n"
+"PO-Revision-Date: 2026-12-12 10:51+0700\n"
+"Last-Translator: deneg contributors\n"
+"Language-Team: Hindi\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/deneg/core/apps.py
+msgid "Ledger"
+msgstr "बहीखाता"
+
+#: src/deneg/core/forms/accounts.py src/deneg/core/forms/categories.py src/deneg/core/models/account.py src/deneg/core/models/category.py
+msgid "Name"
+msgstr "नाम"
+
+#: src/deneg/core/forms/accounts.py
+msgid "Currency"
+msgstr "मुद्रा"
+
+#: src/deneg/core/forms/accounts.py src/deneg/core/models/account.py src/deneg/core/templates/deneg/accounts.html
+#: src/deneg/core/templates/deneg/users.html
+msgid "Status"
+msgstr "स्थिति"
+
+#: src/deneg/core/forms/accounts.py
+msgid "Linked users"
+msgstr "संबद्ध उपयोगकर्ता"
+
+#: src/deneg/core/forms/base.py
+msgid "Find in options"
+msgstr "विकल्पों में खोजें"
+
+#: src/deneg/core/forms/base.py
+msgid "No matching options."
+msgstr "कोई मेल खाता विकल्प नहीं है।"
+
+#: src/deneg/core/forms/categories.py
+msgid "Type"
+msgstr "प्रकार"
+
+#: src/deneg/core/forms/categories.py
+msgid "Parent category"
+msgstr "मूल श्रेणी"
+
+#: src/deneg/core/forms/categories.py
+msgid "No parent (top level)"
+msgstr "कोई मूल श्रेणी नहीं (शीर्ष स्तर)"
+
+#: src/deneg/core/forms/categories.py src/deneg/core/models/category.py src/deneg/core/templates/deneg/users.html
+msgid "User"
+msgstr "उपयोगकर्ता"
+
+#: src/deneg/core/forms/categories.py src/deneg/core/services/reports.py
+msgid "Unassigned"
+msgstr "असाइन नहीं किया गया"
+
+#: src/deneg/core/forms/categories.py src/deneg/core/models/category.py
+msgid "Accepts operations"
+msgstr "इसमें लेन-देन दर्ज किए जा सकते हैं"
+
+#: src/deneg/core/forms/categories.py
+msgid "The parent category must be of the same type."
+msgstr "मूल श्रेणी का प्रकार समान होना चाहिए।"
+
+#: src/deneg/core/forms/operations.py
+msgid "Enter a number or use +, −, × and ÷."
+msgstr "संख्या दर्ज करें या +, −, × और ÷ का उपयोग करें।"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "Amount"
+msgstr "राशि"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "Description"
+msgstr "विवरण"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/forms/report.py src/deneg/core/models/category.py
+#: src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "Category"
+msgstr "श्रेणी"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/templates/deneg/accounts.html
+msgid "Account"
+msgstr "खाता"
+
+#: src/deneg/core/forms/operations.py
+msgid "Destination account"
+msgstr "गंतव्य खाता"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "Date"
+msgstr "तारीख"
+
+#: src/deneg/core/forms/operations.py
+msgid "Choose a category"
+msgstr "श्रेणी चुनें"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/models/operation.py
+msgid "Transfer"
+msgstr "अंतरण"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/services/ledger.py
+msgid "Choose an account."
+msgstr "कोई खाता चुनें।"
+
+#: src/deneg/core/forms/operations.py
+msgid "Choose a destination account."
+msgstr "गंतव्य खाता चुनें।"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/services/ledger.py
+msgid "Choose distinct accounts for the transfer."
+msgstr "अंतरण के लिए दो अलग-अलग खाते चुनें।"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/services/ledger.py
+msgid "Transfer accounts must have the same currency."
+msgstr "अंतरण के दोनों खातों की मुद्रा एक ही होनी चाहिए।"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/services/ledger.py
+msgid "Choose a category for an income or expense."
+msgstr "आय या खर्च की श्रेणी चुनें।"
+
+#: src/deneg/core/forms/operations.py
+msgid "Tolerance ±"
+msgstr "सहन-सीमा ±"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/forms/report.py
+msgid "From"
+msgstr "से"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/forms/report.py
+msgid "To"
+msgstr "तक"
+
+#: src/deneg/core/forms/operations.py
+msgid "All accounts"
+msgstr "सभी खाते"
+
+#: src/deneg/core/forms/operations.py
+msgid "Sort by"
+msgstr "क्रम का आधार"
+
+#: src/deneg/core/forms/operations.py
+msgid "Date added"
+msgstr "दर्ज करने की तारीख"
+
+#: src/deneg/core/forms/operations.py
+msgid "Operation date"
+msgstr "लेन-देन की तारीख"
+
+#: src/deneg/core/forms/operations.py
+msgid "Rows per page"
+msgstr "प्रति पृष्ठ पंक्तियाँ"
+
+#: src/deneg/core/forms/operations.py
+msgid "The end date must not precede the start date."
+msgstr "समाप्ति की तारीख, शुरुआत की तारीख से पहले नहीं हो सकती।"
+
+#: src/deneg/core/forms/report.py
+msgid "Part of the name"
+msgstr "नाम का हिस्सा"
+
+#: src/deneg/core/forms/report.py
+msgid "Amount from"
+msgstr "न्यूनतम राशि"
+
+#: src/deneg/core/forms/report.py
+msgid "Amount to"
+msgstr "अधिकतम राशि"
+
+#: src/deneg/core/forms/report.py
+msgid "Compare"
+msgstr "तुलना"
+
+#: src/deneg/core/forms/report.py
+msgid "No comparison"
+msgstr "कोई तुलना नहीं"
+
+#: src/deneg/core/forms/report.py
+msgid "Same period last month"
+msgstr "पिछले महीने की यही अवधि"
+
+#: src/deneg/core/forms/report.py
+msgid "Same period last year"
+msgstr "पिछले साल की यही अवधि"
+
+#: src/deneg/core/forms/report.py
+msgid "The upper amount must be at least the lower amount."
+msgstr "अधिकतम राशि, न्यूनतम राशि से कम नहीं हो सकती।"
+
+#: src/deneg/core/forms/settings.py
+msgid "Book name"
+msgstr "बही का नाम"
+
+#: src/deneg/core/forms/settings.py src/deneg/core/templates/deneg/settings.html
+msgid "Currency code"
+msgstr "मुद्रा कोड"
+
+#: src/deneg/core/forms/settings.py
+msgid "Use a three-letter currency code."
+msgstr "तीन अक्षरों वाला मुद्रा कोड दर्ज करें।"
+
+#: src/deneg/core/forms/settings.py src/deneg/core/templates/deneg/settings.html
+msgid "Decimal places"
+msgstr "दशमलव के बाद अंक"
+
+#: src/deneg/core/forms/settings.py
+msgid "GnuCash file"
+msgstr "GnuCash फ़ाइल"
+
+#: src/deneg/core/forms/settings.py
+msgid "Import as"
+msgstr "इस उपयोगकर्ता के नाम से आयात करें"
+
+#: src/deneg/core/forms/settings.py
+#, python-format
+msgid "The file exceeds the %(limit)d MiB size limit."
+msgstr "फ़ाइल का आकार %(limit)d MiB की सीमा से अधिक है।"
+
+#: src/deneg/core/forms/users.py src/deneg/core/templates/deneg/user_form.html src/deneg/core/templates/deneg/users.html
+msgid "Username"
+msgstr "उपयोगकर्ता नाम"
+
+#: src/deneg/core/forms/users.py
+msgid "Active account"
+msgstr "सक्रिय उपयोगकर्ता खाता"
+
+#: src/deneg/core/forms/users.py
+msgid "You cannot deactivate your own account."
+msgstr "आप अपना खाता निष्क्रिय नहीं कर सकते।"
+
+#: src/deneg/core/imports/gnucash.py
+#, python-format
+msgid "The GnuCash XML exceeds the %(limit)d MiB size limit."
+msgstr "GnuCash XML का आकार %(limit)d MiB की सीमा से अधिक है।"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "GnuCash XML must not contain DTDs or entity declarations."
+msgstr "GnuCash XML में DTD या एंटिटी घोषणाएँ नहीं होनी चाहिए।"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "Read a valid GnuCash XML or gzip file."
+msgstr "मान्य GnuCash XML या gzip फ़ाइल का उपयोग करें।"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "Import one GnuCash book at a time."
+msgstr "एक बार में केवल एक GnuCash बही आयात करें।"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash account identifier is missing or repeated."
+msgstr "GnuCash खाते का पहचानकर्ता गायब है या दोहराया गया है।"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "No GnuCash book was found in the XML document."
+msgstr "XML दस्तावेज़ में कोई GnuCash बही नहीं मिली।"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "GnuCash declares an invalid currency fraction."
+msgstr "GnuCash में मुद्रा की छोटी इकाई का मान अमान्य है।"
+
+#: src/deneg/core/imports/gnucash.py
+#, python-format
+msgid "GnuCash declares conflicting fractions for %(currency)s."
+msgstr "GnuCash में %(currency)s की छोटी इकाई के अलग-अलग मान दिए गए हैं।"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash operation must use a three-letter currency code."
+msgstr "GnuCash के लेन-देन में तीन अक्षरों वाला मुद्रा कोड होना चाहिए।"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "GnuCash currency exchanges and commodity trades are not supported."
+msgstr "GnuCash से मुद्रा विनिमय और वस्तुओं के सौदों का आयात समर्थित नहीं है।"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash operation is not balanced."
+msgstr "GnuCash का एक लेन-देन संतुलित नहीं है।"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash operation has an invalid date or time zone."
+msgstr "GnuCash के एक लेन-देन की तारीख या समय क्षेत्र अमान्य है।"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash posting has an invalid fractional amount."
+msgstr "GnuCash की एक प्रविष्टि में भिन्न के रूप में दी गई राशि अमान्य है।"
+
+#: src/deneg/core/imports/ledger.py
+msgid "Choose an existing active user."
+msgstr "मौजूदा सक्रिय उपयोगकर्ता चुनें।"
+
+#: src/deneg/core/imports/ledger.py src/deneg/core/templates/deneg/book_settings.html
+msgid "GnuCash import is only available in an empty book."
+msgstr "GnuCash से केवल खाली बही में आयात किया जा सकता है।"
+
+#: src/deneg/core/imports/ledger.py
+msgid "A monetary GnuCash account must use a three-letter currency code."
+msgstr "GnuCash के मौद्रिक खाते में तीन अक्षरों वाला मुद्रा कोड होना चाहिए।"
+
+#: src/deneg/core/imports/ledger.py
+#, python-format
+msgid "The GnuCash amounts for %(currency)s require an unsupported precision."
+msgstr "GnuCash में %(currency)s की राशियों के लिए ऐसी सटीकता चाहिए जो समर्थित नहीं है।"
+
+#: src/deneg/core/imports/ledger.py
+#, python-format
+msgid "A GnuCash posting does not fit the precision of %(currency)s."
+msgstr "GnuCash की एक प्रविष्टि को %(currency)s की सटीकता में नहीं दर्शाया जा सकता।"
+
+#: src/deneg/core/imports/ledger.py
+msgid "The GnuCash account tree contains a cycle."
+msgstr "GnuCash के खाता वृक्ष में चक्र है।"
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash posting uses a different currency from its operation."
+msgstr "GnuCash की एक प्रविष्टि की मुद्रा उसके लेन-देन की मुद्रा से अलग है।"
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash operation with movement must have two sides."
+msgstr "राशि के आवागमन वाले GnuCash लेन-देन में दो पक्ष होने चाहिए।"
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash posting references a missing account."
+msgstr "GnuCash की एक प्रविष्टि ऐसे खाते का उल्लेख करती है जो मौजूद नहीं है।"
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash operation with nonzero amounts has no monetary account."
+msgstr "शून्य से अलग राशि वाले GnuCash लेन-देन का कोई मौद्रिक खाता नहीं है।"
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash operation uses an unsupported account kind."
+msgstr "GnuCash के एक लेन-देन में ऐसा खाता प्रकार है जो समर्थित नहीं है।"
+
+#: src/deneg/core/imports/ledger.py
+msgid "The GnuCash book has no monetary account for a zero-amount operation."
+msgstr "शून्य राशि वाले लेन-देन के लिए GnuCash बही में कोई मौद्रिक खाता नहीं है।"
+
+#: src/deneg/core/imports/ledger.py
+msgid "The GnuCash book has no root expense category for a zero-amount operation."
+msgstr "शून्य राशि वाले लेन-देन के लिए GnuCash बही में कोई शीर्ष-स्तरीय खर्च श्रेणी नहीं है।"
+
+#: src/deneg/core/imports/ledger.py
+msgid "The imported account balances do not match the GnuCash file."
+msgstr "आयातित खातों की शेष राशियाँ GnuCash फ़ाइल से मेल नहीं खातीं।"
+
+#: src/deneg/core/models/account.py src/deneg/core/templates/deneg/users.html
+msgid "Active"
+msgstr "सक्रिय"
+
+#: src/deneg/core/models/account.py
+msgid "Archived"
+msgstr "संग्रहीत"
+
+#: src/deneg/core/models/book.py
+msgid "Choose an existing book."
+msgstr "मौजूदा बही चुनें।"
+
+#: src/deneg/core/models/category.py src/deneg/core/models/operation.py src/deneg/core/views/categories.py src/deneg/core/views/report.py
+msgid "Income"
+msgstr "आय"
+
+#: src/deneg/core/models/category.py src/deneg/core/models/operation.py
+msgid "Expense"
+msgstr "खर्च"
+
+#: src/deneg/core/models/category.py
+msgid "Kind"
+msgstr "किस्म"
+
+#: src/deneg/core/models/category.py src/deneg/core/templates/deneg/partials/category_tree.html
+#: src/deneg/core/templates/deneg/partials/operation_suggestion.html
+msgid "Categories"
+msgstr "श्रेणियाँ"
+
+#: src/deneg/core/models/currency.py
+msgid "Some amounts are too large for this precision."
+msgstr "कुछ राशियाँ इस सटीकता के लिए बहुत बड़ी हैं।"
+
+#: src/deneg/core/models/currency.py
+msgid "Existing amounts cannot be represented without rounding."
+msgstr "पूर्णांकन के बिना मौजूदा राशियाँ नहीं दर्शाई जा सकतीं।"
+
+#: src/deneg/core/models/operation.py src/deneg/core/templates/deneg/operation_form.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "Opening balance"
+msgstr "प्रारंभिक शेष"
+
+#: src/deneg/core/models/operation.py
+msgid "Enter a whole amount in minor currency units."
+msgstr "मुद्रा की सबसे छोटी इकाई में पूर्णांक राशि दर्ज करें।"
+
+#: src/deneg/core/services/ledger.py
+msgid "The currency cannot change once an account has operations."
+msgstr "खाते में लेन-देन होने के बाद उसकी मुद्रा नहीं बदली जा सकती।"
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose an income or expense category."
+msgstr "आय या खर्च की श्रेणी चुनें।"
+
+#: src/deneg/core/services/ledger.py
+msgid "The category kind cannot change."
+msgstr "श्रेणी का प्रकार नहीं बदला जा सकता।"
+
+#: src/deneg/core/services/ledger.py src/deneg/core/templates/deneg/partials/category_delete.html
+msgid "Only categories without operations or subcategories can be deleted."
+msgstr "केवल वे श्रेणियाँ हटाई जा सकती हैं जिनमें कोई लेन-देन या उपश्रेणी नहीं है।"
+
+#: src/deneg/core/services/ledger.py
+msgid "The account is not in this book."
+msgstr "यह खाता इस बही का नहीं है।"
+
+#: src/deneg/core/services/ledger.py
+msgid "The category is not in this book."
+msgstr "यह श्रेणी इस बही की नहीं है।"
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose existing users."
+msgstr "मौजूदा उपयोगकर्ता चुनें।"
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose a parent category of the same kind in this book."
+msgstr "इस बही में उसी प्रकार की मूल श्रेणी चुनें।"
+
+#: src/deneg/core/services/ledger.py
+msgid "A category cannot be its own ancestor."
+msgstr "कोई श्रेणी अपनी ही ऊपरी श्रेणी नहीं हो सकती।"
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose an existing author."
+msgstr "दर्ज करने के लिए मौजूदा उपयोगकर्ता चुनें।"
+
+#: src/deneg/core/services/ledger.py
+msgid "The currency of an existing operation cannot change."
+msgstr "मौजूदा लेन-देन की मुद्रा नहीं बदली जा सकती।"
+
+#: src/deneg/core/services/ledger.py
+msgid "Keep the existing accounts and category for a zero amount."
+msgstr "शून्य राशि के लिए मौजूदा खाते और श्रेणी बनाए रखें।"
+
+#: src/deneg/core/services/ledger.py
+msgid "The account currency has changed. Check the amount and try again."
+msgstr "खाते की मुद्रा बदल गई है। राशि जाँचें और फिर से कोशिश करें।"
+
+#: src/deneg/core/services/ledger.py
+msgid "The currency precision has changed. Check the amount and try again."
+msgstr "मुद्रा की सटीकता बदल गई है। राशि जाँचें और फिर से कोशिश करें।"
+
+#: src/deneg/core/services/ledger.py
+msgid "The operation is not in this book."
+msgstr "यह लेन-देन इस बही का नहीं है।"
+
+#: src/deneg/core/services/ledger.py src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "Editing is unavailable: a required account or category is missing or unavailable."
+msgstr "बदलाव नहीं किया जा सकता: ज़रूरी खाता या श्रेणी मौजूद नहीं है या उपलब्ध नहीं है।"
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose a supported kind of operation."
+msgstr "समर्थित लेन-देन प्रकार चुनें।"
+
+#: src/deneg/core/services/ledger.py
+msgid "The amount must be positive for a new operation."
+msgstr "नए लेन-देन की राशि शून्य से अधिक होनी चाहिए।"
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose an active account."
+msgstr "सक्रिय खाता चुनें।"
+
+#: src/deneg/core/services/ledger.py
+msgid "Only transfers can have a destination account."
+msgstr "केवल अंतरण में गंतव्य खाता हो सकता है।"
+
+#: src/deneg/core/services/ledger.py
+msgid "The category must match the kind of operation."
+msgstr "श्रेणी का प्रकार लेन-देन के प्रकार से मेल खाना चाहिए।"
+
+#: src/deneg/core/services/ledger.py
+msgid "This category does not accept operations."
+msgstr "इस श्रेणी में लेन-देन दर्ज नहीं किए जा सकते।"
+
+#: src/deneg/core/services/ledger.py
+msgid "This kind of operation cannot have a category."
+msgstr "इस प्रकार के लेन-देन में श्रेणी नहीं हो सकती।"
+
+#: src/deneg/core/services/reports.py
+msgid "Shared"
+msgstr "साझा"
+
+#: src/deneg/core/services/reports.py
+msgid "The start date must not be after the end date."
+msgstr "शुरुआत की तारीख, समाप्ति की तारीख के बाद नहीं हो सकती।"
+
+#: src/deneg/core/services/reports.py
+msgid "The selected period has no matching earlier period."
+msgstr "चुनी गई अवधि से मेल खाती कोई पिछली अवधि नहीं है।"
+
+#: src/deneg/core/templates/deneg/account_detail.html
+msgid "Edit account"
+msgstr "खाता संपादित करें"
+
+#: src/deneg/core/templates/deneg/account_detail.html src/deneg/core/templates/deneg/accounts.html
+msgid "Add account"
+msgstr "खाता जोड़ें"
+
+#: src/deneg/core/templates/deneg/account_detail.html src/deneg/core/templates/deneg/accounts.html
+msgid "Balance"
+msgstr "शेष"
+
+#: src/deneg/core/templates/deneg/account_detail.html
+msgid "Enter an opening balance"
+msgstr "प्रारंभिक शेष दर्ज करें"
+
+#: src/deneg/core/templates/deneg/account_detail.html src/deneg/core/templates/deneg/book_settings.html
+#: src/deneg/core/templates/deneg/currency_form.html
+#: src/deneg/core/templates/deneg/partials/category_form.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html src/deneg/core/templates/deneg/user_form.html
+msgid "Save"
+msgstr "सहेजें"
+
+#: src/deneg/core/templates/deneg/accounts.html src/deneg/core/templatetags/deneg_tags.py
+msgid "Accounts"
+msgstr "खाते"
+
+#: src/deneg/core/templates/deneg/accounts.html
+msgid "Total"
+msgstr "कुल"
+
+#: src/deneg/core/templates/deneg/accounts.html
+msgid "Balances by user"
+msgstr "उपयोगकर्ता के अनुसार शेष"
+
+#: src/deneg/core/templates/deneg/accounts.html
+msgid "No accounts yet."
+msgstr "अभी कोई खाता नहीं है।"
+
+#: src/deneg/core/templates/deneg/base.html src/deneg/core/templates/deneg/categories.html
+#: src/deneg/core/templatetags/deneg_tags.py
+msgid "Operations"
+msgstr "लेन-देन"
+
+#: src/deneg/core/templates/deneg/base.html
+msgid "Skip to content"
+msgstr "सीधे सामग्री पर जाएँ"
+
+#: src/deneg/core/templates/deneg/base.html
+msgid "Main navigation"
+msgstr "मुख्य नेविगेशन"
+
+#: src/deneg/core/templates/deneg/base.html src/deneg/core/templates/deneg/settings.html
+msgid "Settings"
+msgstr "सेटिंग्स"
+
+#: src/deneg/core/templates/deneg/base.html src/deneg/core/templates/deneg/users.html
+msgid "Users"
+msgstr "उपयोगकर्ता"
+
+#: src/deneg/core/templates/deneg/base.html
+msgid "Sign out"
+msgstr "साइन आउट करें"
+
+#: src/deneg/core/templates/deneg/book_settings.html
+msgid "GnuCash import"
+msgstr "GnuCash से आयात"
+
+#: src/deneg/core/templates/deneg/book_settings.html
+msgid "Import"
+msgstr "आयात करें"
+
+#: src/deneg/core/templates/deneg/book_settings.html src/deneg/core/templates/deneg/partials/book_clear.html
+msgid "Clear"
+msgstr "खाली करें"
+
+#: src/deneg/core/templates/deneg/book_settings.html src/deneg/core/templates/deneg/partials/book_clear.html
+msgid "Clear book"
+msgstr "बही खाली करें"
+
+#: src/deneg/core/templates/deneg/category_form.html
+#: src/deneg/core/templates/deneg/partials/category_actions.html
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+msgid "Delete category"
+msgstr "श्रेणी हटाएँ"
+
+#: src/deneg/core/templates/deneg/category_form.html
+#: src/deneg/core/templates/deneg/partials/category_actions.html
+#: src/deneg/core/templates/deneg/partials/category_form.html
+msgid "Edit category"
+msgstr "श्रेणी संपादित करें"
+
+#: src/deneg/core/templates/deneg/category_form.html
+#: src/deneg/core/templates/deneg/partials/category_form.html
+#: src/deneg/core/templates/deneg/partials/category_tree.html
+msgid "Add category"
+msgstr "श्रेणी जोड़ें"
+
+#: src/deneg/core/templates/deneg/currency_form.html src/deneg/core/templates/deneg/settings.html
+msgid "Add currency"
+msgstr "मुद्रा जोड़ें"
+
+#: src/deneg/core/templates/deneg/currency_form.html src/deneg/core/templates/deneg/partials/book_clear.html
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+#: src/deneg/core/templates/deneg/partials/form_submit.html src/deneg/core/templates/deneg/user_form.html
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: src/deneg/core/templates/deneg/operation_form.html
+#: src/deneg/core/templates/deneg/partials/form_submit.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "Delete operation"
+msgstr "लेन-देन हटाएँ"
+
+#: src/deneg/core/templates/deneg/operation_form.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "View operation"
+msgstr "लेन-देन देखें"
+
+#: src/deneg/core/templates/deneg/operation_form.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Edit operation"
+msgstr "लेन-देन संपादित करें"
+
+#: src/deneg/core/templates/deneg/partials/book_clear.html
+#, python-format
+msgid "All operations, accounts and categories in “%(name)s” will be deleted permanently. The book will remain."
+msgstr "“%(name)s” के सभी लेन-देन, खाते और श्रेणियाँ हमेशा के लिए हट जाएँगी। बही बनी रहेगी।"
+
+#: src/deneg/core/templates/deneg/partials/category_actions.html
+msgid "Add subcategory"
+msgstr "उपश्रेणी जोड़ें"
+
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+#, python-format
+msgid "Delete “%(name)s”? This cannot be undone."
+msgstr "क्या “%(name)s” हटाएँ? यह बदलाव वापस नहीं लिया जा सकता।"
+
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+msgid "Delete"
+msgstr "हटाएँ"
+
+#: src/deneg/core/templates/deneg/partials/category_journal.html
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+#: src/deneg/core/templates/deneg/partials/operation_suggestion.html
+msgid "Transfers"
+msgstr "अंतरण"
+
+#: src/deneg/core/templates/deneg/partials/category_journal.html
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+msgid "All operations"
+msgstr "सभी लेन-देन"
+
+#: src/deneg/core/templates/deneg/partials/category_results.html
+msgid "Could not save the description."
+msgstr "विवरण सहेजा नहीं जा सका।"
+
+#: src/deneg/core/templates/deneg/partials/category_results.html
+msgid "No matching operations."
+msgstr "कोई मेल खाता लेन-देन नहीं है।"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html
+msgid "Collapse categories"
+msgstr "श्रेणियाँ समेटें"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html
+msgid "Expand categories"
+msgstr "श्रेणियाँ फैलाएँ"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html
+msgid "Find category"
+msgstr "श्रेणी खोजें"
+
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+msgid "Expand or collapse branch"
+msgstr "शाखा फैलाएँ या समेटें"
+
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+msgid "No categories yet."
+msgstr "अभी कोई श्रेणी नहीं है।"
+
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+msgid "No matching categories."
+msgstr "कोई मेल खाती श्रेणी नहीं है।"
+
+#: src/deneg/core/templates/deneg/partials/dialog_close.html
+msgid "Close"
+msgstr "बंद करें"
+
+#: src/deneg/core/templates/deneg/partials/form_submit.html
+msgctxt "operation action"
+msgid "Save as new"
+msgstr "नए लेन-देन के रूप में सहेजें"
+
+#: src/deneg/core/templates/deneg/partials/form_submit.html
+msgid "Save as a new operation with the same date?"
+msgstr "क्या उसी तारीख पर नए लेन-देन के रूप में सहेजें?"
+
+#: src/deneg/core/templates/deneg/partials/operation_filters.html
+msgid "Filters"
+msgstr "फ़िल्टर"
+
+#: src/deneg/core/templates/deneg/partials/operation_filters.html
+msgid "Clear filters"
+msgstr "फ़िल्टर हटाएँ"
+
+#: src/deneg/core/templates/deneg/partials/operation_filters.html
+msgid "Search"
+msgstr "खोजें"
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "New operation"
+msgstr "नया लेन-देन"
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "This will delete the operation. This cannot be undone."
+msgstr "यह लेन-देन हटा दिया जाएगा। यह बदलाव वापस नहीं लिया जा सकता।"
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "This is a reversal. The movement has the opposite sign."
+msgstr "यह एक उलटी प्रविष्टि है। राशि का चिह्न मूल लेन-देन के विपरीत है।"
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Created:"
+msgstr "बनाया गया:"
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Modified:"
+msgstr "बदला गया:"
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "User:"
+msgstr "उपयोगकर्ता:"
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Edit description"
+msgstr "विवरण संपादित करें"
+
+#: src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "On this page"
+msgstr "इस पृष्ठ का कुल"
+
+#: src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "All matching operations"
+msgstr "सभी मेल खाते लेन-देन"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Operation pages"
+msgstr "लेन-देन के पृष्ठ"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Previous"
+msgstr "पिछला"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Page"
+msgstr "पृष्ठ"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Enter a page number and press Enter"
+msgstr "पृष्ठ संख्या दर्ज करें और Enter दबाएँ"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Next"
+msgstr "अगला"
+
+#: src/deneg/core/templates/deneg/partials/report_amount_row.html
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "Comparison period"
+msgstr "तुलना की अवधि"
+
+#: src/deneg/core/templates/deneg/partials/report_amount_row.html
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "Selected period"
+msgstr "चुनी गई अवधि"
+
+#: src/deneg/core/templates/deneg/partials/report_amount_row.html
+msgid "Difference from the comparison period"
+msgstr "तुलना की अवधि से अंतर"
+
+#: src/deneg/core/templates/deneg/partials/report_branch_rows.html
+msgid "<in category>"
+msgstr "<श्रेणी के भीतर>"
+
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "In this category"
+msgstr "इस श्रेणी में"
+
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "Back"
+msgstr "वापस"
+
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "The amount filter hides categories without changing parent totals."
+msgstr "राशि का फ़िल्टर श्रेणियाँ छिपाता है, लेकिन उनकी मूल श्रेणियों का कुल नहीं बदलता।"
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html
+msgid "Update summary"
+msgstr "सारांश रीफ़्रेश करें"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "Turnover by category"
+msgstr "श्रेणी के अनुसार कुल आवागमन"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "Collapse all"
+msgstr "सब समेटें"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "Expand all"
+msgstr "सब फैलाएँ"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "Profit"
+msgstr "लाभ"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "No categories in this amount range."
+msgstr "राशि की इस सीमा में कोई श्रेणी नहीं है।"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "No income or expenses to show."
+msgstr "दिखाने के लिए कोई आय या खर्च नहीं है।"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Update"
+msgstr "अपडेट"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Installed version:"
+msgstr "इंस्टॉल किया गया संस्करण:"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Updating…"
+msgstr "अपडेट हो रहा है…"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Install update"
+msgstr "अपडेट इंस्टॉल करें"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+#, python-format
+msgid "Available version: %(update_available)s"
+msgstr "उपलब्ध संस्करण: %(update_available)s"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "No updates available."
+msgstr "कोई अपडेट उपलब्ध नहीं है।"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Update complete."
+msgstr "अपडेट पूरा हुआ।"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Update failed."
+msgstr "अपडेट विफल रहा।"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Check for updates"
+msgstr "अपडेट की जाँच करें"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Run install.sh to enable updates here."
+msgstr "यहाँ अपडेट चालू करने के लिए install.sh चलाएँ।"
+
+#: src/deneg/core/templates/deneg/partials/signin_form.html src/deneg/core/templates/deneg/signin.html
+msgid "Sign in"
+msgstr "साइन इन करें"
+
+#: src/deneg/core/templates/deneg/report.html src/deneg/core/templatetags/deneg_tags.py
+msgid "Summary"
+msgstr "सारांश"
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "Books"
+msgstr "बहियाँ"
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "No books yet."
+msgstr "अभी कोई बही नहीं है।"
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "Currencies"
+msgstr "मुद्राएँ"
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "No currencies yet."
+msgstr "अभी कोई मुद्रा नहीं है।"
+
+#: src/deneg/core/templates/deneg/user_form.html
+msgid "Edit user"
+msgstr "उपयोगकर्ता संपादित करें"
+
+#: src/deneg/core/templates/deneg/user_form.html src/deneg/core/templates/deneg/users.html
+msgid "Add user"
+msgstr "उपयोगकर्ता जोड़ें"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Full name"
+msgstr "पूरा नाम"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Role"
+msgstr "भूमिका"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Administrator"
+msgstr "व्यवस्थापक"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Inactive"
+msgstr "निष्क्रिय"
+
+#: src/deneg/core/views/accounts.py
+msgid "Account saved."
+msgstr "खाता सहेजा गया।"
+
+#: src/deneg/core/views/categories.py
+msgid "Operation added, but it does not match the current filters."
+msgstr "लेन-देन जोड़ दिया गया, लेकिन वह मौजूदा फ़िल्टर से मेल नहीं खाता।"
+
+#: src/deneg/core/views/categories.py src/deneg/core/views/operations.py
+msgid "Operation added."
+msgstr "लेन-देन जोड़ा गया।"
+
+#: src/deneg/core/views/categories.py src/deneg/core/views/report.py
+msgid "Expenses"
+msgstr "खर्च"
+
+#: src/deneg/core/views/categories.py
+msgid "Category deleted."
+msgstr "श्रेणी हटा दी गई।"
+
+#: src/deneg/core/views/operations.py
+msgid "Operation updated."
+msgstr "लेन-देन अपडेट किया गया।"
+
+#: src/deneg/core/views/operations.py
+msgid "Operation deleted."
+msgstr "लेन-देन हटाया गया।"
+
+#: src/deneg/core/views/settings.py
+msgid "Could not check for updates."
+msgstr "अपडेट की जाँच नहीं हो सकी।"
+
+#: src/deneg/core/views/settings.py
+msgid "Could not request an update."
+msgstr "अपडेट का अनुरोध नहीं किया जा सका।"
+
+#: src/deneg/core/views/settings.py
+msgid "Currency added."
+msgstr "मुद्रा जोड़ी गई।"
+
+#: src/deneg/core/views/settings.py
+msgid "This currency already exists."
+msgstr "यह मुद्रा पहले से मौजूद है।"
+
+#: src/deneg/core/views/settings.py
+msgid "Currency saved."
+msgstr "मुद्रा सहेजी गई।"
+
+#: src/deneg/core/views/settings.py
+msgid "Book saved."
+msgstr "बही सहेजी गई।"
+
+#: src/deneg/core/views/settings.py
+msgid "The book cannot be cleared because its data is used elsewhere."
+msgstr "बही को खाली नहीं किया जा सकता, क्योंकि उसके डेटा का कहीं और उपयोग हो रहा है।"
+
+#: src/deneg/core/views/settings.py
+msgid "Book cleared."
+msgstr "बही खाली कर दी गई।"
+
+#: src/deneg/core/views/settings.py
+msgid "Could not read the GnuCash file."
+msgstr "GnuCash फ़ाइल पढ़ी नहीं जा सकी।"
+
+#: src/deneg/core/views/settings.py
+#, python-format
+msgid "Imported %(count)d operation."
+msgid_plural "Imported %(count)d operations."
+msgstr[0] "%(count)d लेन-देन आयात किया गया।"
+msgstr[1] "%(count)d लेन-देन आयात किए गए।"
+
+#: src/deneg/core/views/users.py
+msgid "User added."
+msgstr "उपयोगकर्ता जोड़ा गया।"
+
+#: src/deneg/core/views/users.py
+msgid "User saved."
+msgstr "उपयोगकर्ता सहेजा गया।"

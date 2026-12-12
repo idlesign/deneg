@@ -1,0 +1,996 @@
+# Spanish translations for deneg.
+# This file is distributed under the same license as deneg.
+msgid ""
+msgstr ""
+"Project-Id-Version: deneg\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-12 10:51+0700\n"
+"PO-Revision-Date: 2026-12-12 10:51+0700\n"
+"Last-Translator: deneg contributors\n"
+"Language-Team: Spanish\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: src/deneg/core/apps.py
+msgid "Ledger"
+msgstr "Registro contable"
+
+#: src/deneg/core/forms/accounts.py src/deneg/core/forms/categories.py src/deneg/core/models/account.py src/deneg/core/models/category.py
+msgid "Name"
+msgstr "Nombre"
+
+#: src/deneg/core/forms/accounts.py
+msgid "Currency"
+msgstr "Moneda"
+
+#: src/deneg/core/forms/accounts.py src/deneg/core/models/account.py src/deneg/core/templates/deneg/accounts.html
+#: src/deneg/core/templates/deneg/users.html
+msgid "Status"
+msgstr "Estado"
+
+#: src/deneg/core/forms/accounts.py
+msgid "Linked users"
+msgstr "Usuarios vinculados"
+
+#: src/deneg/core/forms/base.py
+msgid "Find in options"
+msgstr "Buscar en la lista"
+
+#: src/deneg/core/forms/base.py
+msgid "No matching options."
+msgstr "No hay opciones que coincidan."
+
+#: src/deneg/core/forms/categories.py
+msgid "Type"
+msgstr "Tipo"
+
+#: src/deneg/core/forms/categories.py
+msgid "Parent category"
+msgstr "Categoría superior"
+
+#: src/deneg/core/forms/categories.py
+msgid "No parent (top level)"
+msgstr "Sin categoría superior (nivel principal)"
+
+#: src/deneg/core/forms/categories.py src/deneg/core/models/category.py src/deneg/core/templates/deneg/users.html
+msgid "User"
+msgstr "Usuario"
+
+#: src/deneg/core/forms/categories.py src/deneg/core/services/reports.py
+msgid "Unassigned"
+msgstr "Sin asignar"
+
+#: src/deneg/core/forms/categories.py src/deneg/core/models/category.py
+msgid "Accepts operations"
+msgstr "Admite operaciones"
+
+#: src/deneg/core/forms/categories.py
+msgid "The parent category must be of the same type."
+msgstr "La categoría superior debe ser del mismo tipo."
+
+#: src/deneg/core/forms/operations.py
+msgid "Enter a number or use +, −, × and ÷."
+msgstr "Introduzca un número o utilice +, −, × y ÷."
+
+#: src/deneg/core/forms/operations.py src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "Amount"
+msgstr "Importe"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "Description"
+msgstr "Descripción"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/forms/report.py src/deneg/core/models/category.py
+#: src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "Category"
+msgstr "Categoría"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/templates/deneg/accounts.html
+msgid "Account"
+msgstr "Cuenta"
+
+#: src/deneg/core/forms/operations.py
+msgid "Destination account"
+msgstr "Cuenta de destino"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "Date"
+msgstr "Fecha"
+
+#: src/deneg/core/forms/operations.py
+msgid "Choose a category"
+msgstr "Seleccione una categoría"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/models/operation.py
+msgid "Transfer"
+msgstr "Transferencia"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/services/ledger.py
+msgid "Choose an account."
+msgstr "Seleccione una cuenta."
+
+#: src/deneg/core/forms/operations.py
+msgid "Choose a destination account."
+msgstr "Seleccione una cuenta de destino."
+
+#: src/deneg/core/forms/operations.py src/deneg/core/services/ledger.py
+msgid "Choose distinct accounts for the transfer."
+msgstr "Seleccione dos cuentas distintas para la transferencia."
+
+#: src/deneg/core/forms/operations.py src/deneg/core/services/ledger.py
+msgid "Transfer accounts must have the same currency."
+msgstr "Las cuentas de la transferencia deben tener la misma moneda."
+
+#: src/deneg/core/forms/operations.py src/deneg/core/services/ledger.py
+msgid "Choose a category for an income or expense."
+msgstr "Seleccione una categoría de ingreso o de gasto."
+
+#: src/deneg/core/forms/operations.py
+msgid "Tolerance ±"
+msgstr "Tolerancia ±"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/forms/report.py
+msgid "From"
+msgstr "Desde"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/forms/report.py
+msgid "To"
+msgstr "Hasta"
+
+#: src/deneg/core/forms/operations.py
+msgid "All accounts"
+msgstr "Todas las cuentas"
+
+#: src/deneg/core/forms/operations.py
+msgid "Sort by"
+msgstr "Ordenar por"
+
+#: src/deneg/core/forms/operations.py
+msgid "Date added"
+msgstr "Fecha de registro"
+
+#: src/deneg/core/forms/operations.py
+msgid "Operation date"
+msgstr "Fecha de la operación"
+
+#: src/deneg/core/forms/operations.py
+msgid "Rows per page"
+msgstr "Filas por página"
+
+#: src/deneg/core/forms/operations.py
+msgid "The end date must not precede the start date."
+msgstr "La fecha de fin no puede ser anterior a la de inicio."
+
+#: src/deneg/core/forms/report.py
+msgid "Part of the name"
+msgstr "Parte del nombre"
+
+#: src/deneg/core/forms/report.py
+msgid "Amount from"
+msgstr "Importe mínimo"
+
+#: src/deneg/core/forms/report.py
+msgid "Amount to"
+msgstr "Importe máximo"
+
+#: src/deneg/core/forms/report.py
+msgid "Compare"
+msgstr "Comparar"
+
+#: src/deneg/core/forms/report.py
+msgid "No comparison"
+msgstr "Sin comparación"
+
+#: src/deneg/core/forms/report.py
+msgid "Same period last month"
+msgstr "Mismo período del mes pasado"
+
+#: src/deneg/core/forms/report.py
+msgid "Same period last year"
+msgstr "Mismo período del año pasado"
+
+#: src/deneg/core/forms/report.py
+msgid "The upper amount must be at least the lower amount."
+msgstr "El importe máximo debe ser igual o superior al mínimo."
+
+#: src/deneg/core/forms/settings.py
+msgid "Book name"
+msgstr "Nombre del libro"
+
+#: src/deneg/core/forms/settings.py src/deneg/core/templates/deneg/settings.html
+msgid "Currency code"
+msgstr "Código de moneda"
+
+#: src/deneg/core/forms/settings.py
+msgid "Use a three-letter currency code."
+msgstr "Introduzca un código de moneda de tres letras."
+
+#: src/deneg/core/forms/settings.py src/deneg/core/templates/deneg/settings.html
+msgid "Decimal places"
+msgstr "Decimales"
+
+#: src/deneg/core/forms/settings.py
+msgid "GnuCash file"
+msgstr "Archivo de GnuCash"
+
+#: src/deneg/core/forms/settings.py
+msgid "Import as"
+msgstr "Importar como"
+
+#: src/deneg/core/forms/settings.py
+#, python-format
+msgid "The file exceeds the %(limit)d MiB size limit."
+msgstr "El archivo supera el límite de %(limit)d MiB."
+
+#: src/deneg/core/forms/users.py src/deneg/core/templates/deneg/user_form.html src/deneg/core/templates/deneg/users.html
+msgid "Username"
+msgstr "Nombre de usuario"
+
+#: src/deneg/core/forms/users.py
+msgid "Active account"
+msgstr "Cuenta de usuario activa"
+
+#: src/deneg/core/forms/users.py
+msgid "You cannot deactivate your own account."
+msgstr "No puede desactivar su propia cuenta."
+
+#: src/deneg/core/imports/gnucash.py
+#, python-format
+msgid "The GnuCash XML exceeds the %(limit)d MiB size limit."
+msgstr "El XML de GnuCash supera el límite de %(limit)d MiB."
+
+#: src/deneg/core/imports/gnucash.py
+msgid "GnuCash XML must not contain DTDs or entity declarations."
+msgstr "El XML de GnuCash no debe contener DTD ni declaraciones de entidades."
+
+#: src/deneg/core/imports/gnucash.py
+msgid "Read a valid GnuCash XML or gzip file."
+msgstr "Utilice un archivo de GnuCash válido en formato XML o gzip."
+
+#: src/deneg/core/imports/gnucash.py
+msgid "Import one GnuCash book at a time."
+msgstr "Importe solo un libro de GnuCash a la vez."
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash account identifier is missing or repeated."
+msgstr "Falta un identificador de cuenta de GnuCash o está duplicado."
+
+#: src/deneg/core/imports/gnucash.py
+msgid "No GnuCash book was found in the XML document."
+msgstr "No se encontró ningún libro de GnuCash en el documento XML."
+
+#: src/deneg/core/imports/gnucash.py
+msgid "GnuCash declares an invalid currency fraction."
+msgstr "GnuCash indica una subdivisión monetaria no válida."
+
+#: src/deneg/core/imports/gnucash.py
+#, python-format
+msgid "GnuCash declares conflicting fractions for %(currency)s."
+msgstr "GnuCash indica subdivisiones contradictorias para %(currency)s."
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash operation must use a three-letter currency code."
+msgstr "Una operación de GnuCash debe utilizar un código de moneda de tres letras."
+
+#: src/deneg/core/imports/gnucash.py
+msgid "GnuCash currency exchanges and commodity trades are not supported."
+msgstr "No se admiten los cambios de divisas ni las operaciones con valores y mercancías de GnuCash."
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash operation is not balanced."
+msgstr "Una operación de GnuCash no está cuadrada."
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash operation has an invalid date or time zone."
+msgstr "Una operación de GnuCash tiene una fecha o zona horaria no válida."
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash posting has an invalid fractional amount."
+msgstr "Un apunte de GnuCash tiene un importe fraccionario no válido."
+
+#: src/deneg/core/imports/ledger.py
+msgid "Choose an existing active user."
+msgstr "Seleccione un usuario activo existente."
+
+#: src/deneg/core/imports/ledger.py src/deneg/core/templates/deneg/book_settings.html
+msgid "GnuCash import is only available in an empty book."
+msgstr "Solo se puede importar desde GnuCash a un libro vacío."
+
+#: src/deneg/core/imports/ledger.py
+msgid "A monetary GnuCash account must use a three-letter currency code."
+msgstr "Una cuenta monetaria de GnuCash debe utilizar un código de moneda de tres letras."
+
+#: src/deneg/core/imports/ledger.py
+#, python-format
+msgid "The GnuCash amounts for %(currency)s require an unsupported precision."
+msgstr "Los importes en %(currency)s de GnuCash requieren una precisión no admitida."
+
+#: src/deneg/core/imports/ledger.py
+#, python-format
+msgid "A GnuCash posting does not fit the precision of %(currency)s."
+msgstr "Un apunte de GnuCash no se puede representar con la precisión de %(currency)s."
+
+#: src/deneg/core/imports/ledger.py
+msgid "The GnuCash account tree contains a cycle."
+msgstr "El árbol de cuentas de GnuCash contiene un ciclo."
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash posting uses a different currency from its operation."
+msgstr "Un apunte de GnuCash utiliza una moneda distinta de la de su operación."
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash operation with movement must have two sides."
+msgstr "Una operación de GnuCash con movimiento debe tener dos apuntes."
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash posting references a missing account."
+msgstr "Un apunte de GnuCash hace referencia a una cuenta que no existe."
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash operation with nonzero amounts has no monetary account."
+msgstr "Una operación de GnuCash con un importe distinto de cero no tiene cuenta monetaria."
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash operation uses an unsupported account kind."
+msgstr "Una operación de GnuCash utiliza un tipo de cuenta no admitido."
+
+#: src/deneg/core/imports/ledger.py
+msgid "The GnuCash book has no monetary account for a zero-amount operation."
+msgstr "El libro de GnuCash no tiene ninguna cuenta monetaria para una operación de importe cero."
+
+#: src/deneg/core/imports/ledger.py
+msgid "The GnuCash book has no root expense category for a zero-amount operation."
+msgstr "El libro de GnuCash no tiene ninguna categoría principal de gasto para una operación de importe cero."
+
+#: src/deneg/core/imports/ledger.py
+msgid "The imported account balances do not match the GnuCash file."
+msgstr "Los saldos importados no coinciden con los del archivo de GnuCash."
+
+#: src/deneg/core/models/account.py src/deneg/core/templates/deneg/users.html
+msgid "Active"
+msgstr "Activa"
+
+#: src/deneg/core/models/account.py
+msgid "Archived"
+msgstr "Archivada"
+
+#: src/deneg/core/models/book.py
+msgid "Choose an existing book."
+msgstr "Seleccione un libro existente."
+
+#: src/deneg/core/models/category.py src/deneg/core/models/operation.py src/deneg/core/views/categories.py src/deneg/core/views/report.py
+msgid "Income"
+msgstr "Ingreso"
+
+#: src/deneg/core/models/category.py src/deneg/core/models/operation.py
+msgid "Expense"
+msgstr "Gasto"
+
+#: src/deneg/core/models/category.py
+msgid "Kind"
+msgstr "Clase"
+
+#: src/deneg/core/models/category.py src/deneg/core/templates/deneg/partials/category_tree.html
+#: src/deneg/core/templates/deneg/partials/operation_suggestion.html
+msgid "Categories"
+msgstr "Categorías"
+
+#: src/deneg/core/models/currency.py
+msgid "Some amounts are too large for this precision."
+msgstr "Algunos importes son demasiado grandes para esta precisión."
+
+#: src/deneg/core/models/currency.py
+msgid "Existing amounts cannot be represented without rounding."
+msgstr "Los importes existentes no se pueden representar sin redondear."
+
+#: src/deneg/core/models/operation.py src/deneg/core/templates/deneg/operation_form.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "Opening balance"
+msgstr "Saldo inicial"
+
+#: src/deneg/core/models/operation.py
+msgid "Enter a whole amount in minor currency units."
+msgstr "Introduzca un importe entero en la unidad mínima de la moneda."
+
+#: src/deneg/core/services/ledger.py
+msgid "The currency cannot change once an account has operations."
+msgstr "No se puede cambiar la moneda de una cuenta que ya tiene operaciones."
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose an income or expense category."
+msgstr "Seleccione una categoría de ingreso o de gasto."
+
+#: src/deneg/core/services/ledger.py
+msgid "The category kind cannot change."
+msgstr "No se puede cambiar el tipo de la categoría."
+
+#: src/deneg/core/services/ledger.py src/deneg/core/templates/deneg/partials/category_delete.html
+msgid "Only categories without operations or subcategories can be deleted."
+msgstr "Solo se pueden eliminar las categorías que no tengan operaciones ni subcategorías."
+
+#: src/deneg/core/services/ledger.py
+msgid "The account is not in this book."
+msgstr "La cuenta no pertenece a este libro."
+
+#: src/deneg/core/services/ledger.py
+msgid "The category is not in this book."
+msgstr "La categoría no pertenece a este libro."
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose existing users."
+msgstr "Seleccione usuarios existentes."
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose a parent category of the same kind in this book."
+msgstr "Seleccione una categoría superior del mismo tipo en este libro."
+
+#: src/deneg/core/services/ledger.py
+msgid "A category cannot be its own ancestor."
+msgstr "Una categoría no puede ser su propia categoría antecesora."
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose an existing author."
+msgstr "Seleccione un autor existente."
+
+#: src/deneg/core/services/ledger.py
+msgid "The currency of an existing operation cannot change."
+msgstr "No se puede cambiar la moneda de una operación existente."
+
+#: src/deneg/core/services/ledger.py
+msgid "Keep the existing accounts and category for a zero amount."
+msgstr "Para un importe de cero, mantenga las cuentas y la categoría existentes."
+
+#: src/deneg/core/services/ledger.py
+msgid "The account currency has changed. Check the amount and try again."
+msgstr "La moneda de la cuenta ha cambiado. Compruebe el importe y vuelva a intentarlo."
+
+#: src/deneg/core/services/ledger.py
+msgid "The currency precision has changed. Check the amount and try again."
+msgstr "La precisión de la moneda ha cambiado. Compruebe el importe y vuelva a intentarlo."
+
+#: src/deneg/core/services/ledger.py
+msgid "The operation is not in this book."
+msgstr "La operación no pertenece a este libro."
+
+#: src/deneg/core/services/ledger.py src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "Editing is unavailable: a required account or category is missing or unavailable."
+msgstr "No se puede editar: falta una cuenta o una categoría necesaria, o no está disponible."
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose a supported kind of operation."
+msgstr "Seleccione un tipo de operación admitido."
+
+#: src/deneg/core/services/ledger.py
+msgid "The amount must be positive for a new operation."
+msgstr "El importe de una operación nueva debe ser positivo."
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose an active account."
+msgstr "Seleccione una cuenta activa."
+
+#: src/deneg/core/services/ledger.py
+msgid "Only transfers can have a destination account."
+msgstr "Solo las transferencias pueden tener una cuenta de destino."
+
+#: src/deneg/core/services/ledger.py
+msgid "The category must match the kind of operation."
+msgstr "La categoría debe corresponder al tipo de operación."
+
+#: src/deneg/core/services/ledger.py
+msgid "This category does not accept operations."
+msgstr "Esta categoría no admite operaciones."
+
+#: src/deneg/core/services/ledger.py
+msgid "This kind of operation cannot have a category."
+msgstr "Este tipo de operación no admite categorías."
+
+#: src/deneg/core/services/reports.py
+msgid "Shared"
+msgstr "Compartido"
+
+#: src/deneg/core/services/reports.py
+msgid "The start date must not be after the end date."
+msgstr "La fecha de inicio no puede ser posterior a la de fin."
+
+#: src/deneg/core/services/reports.py
+msgid "The selected period has no matching earlier period."
+msgstr "El período seleccionado no tiene un período anterior equivalente."
+
+#: src/deneg/core/templates/deneg/account_detail.html
+msgid "Edit account"
+msgstr "Editar cuenta"
+
+#: src/deneg/core/templates/deneg/account_detail.html src/deneg/core/templates/deneg/accounts.html
+msgid "Add account"
+msgstr "Añadir cuenta"
+
+#: src/deneg/core/templates/deneg/account_detail.html src/deneg/core/templates/deneg/accounts.html
+msgid "Balance"
+msgstr "Saldo"
+
+#: src/deneg/core/templates/deneg/account_detail.html
+msgid "Enter an opening balance"
+msgstr "Introducir saldo inicial"
+
+#: src/deneg/core/templates/deneg/account_detail.html src/deneg/core/templates/deneg/book_settings.html
+#: src/deneg/core/templates/deneg/currency_form.html
+#: src/deneg/core/templates/deneg/partials/category_form.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html src/deneg/core/templates/deneg/user_form.html
+msgid "Save"
+msgstr "Guardar"
+
+#: src/deneg/core/templates/deneg/accounts.html src/deneg/core/templatetags/deneg_tags.py
+msgid "Accounts"
+msgstr "Cuentas"
+
+#: src/deneg/core/templates/deneg/accounts.html
+msgid "Total"
+msgstr "Total"
+
+#: src/deneg/core/templates/deneg/accounts.html
+msgid "Balances by user"
+msgstr "Saldos por usuario"
+
+#: src/deneg/core/templates/deneg/accounts.html
+msgid "No accounts yet."
+msgstr "Todavía no hay cuentas."
+
+#: src/deneg/core/templates/deneg/base.html src/deneg/core/templates/deneg/categories.html
+#: src/deneg/core/templatetags/deneg_tags.py
+msgid "Operations"
+msgstr "Operaciones"
+
+#: src/deneg/core/templates/deneg/base.html
+msgid "Skip to content"
+msgstr "Ir al contenido"
+
+#: src/deneg/core/templates/deneg/base.html
+msgid "Main navigation"
+msgstr "Navegación principal"
+
+#: src/deneg/core/templates/deneg/base.html src/deneg/core/templates/deneg/settings.html
+msgid "Settings"
+msgstr "Configuración"
+
+#: src/deneg/core/templates/deneg/base.html src/deneg/core/templates/deneg/users.html
+msgid "Users"
+msgstr "Usuarios"
+
+#: src/deneg/core/templates/deneg/base.html
+msgid "Sign out"
+msgstr "Cerrar sesión"
+
+#: src/deneg/core/templates/deneg/book_settings.html
+msgid "GnuCash import"
+msgstr "Importación de GnuCash"
+
+#: src/deneg/core/templates/deneg/book_settings.html
+msgid "Import"
+msgstr "Importar"
+
+#: src/deneg/core/templates/deneg/book_settings.html src/deneg/core/templates/deneg/partials/book_clear.html
+msgid "Clear"
+msgstr "Vaciar"
+
+#: src/deneg/core/templates/deneg/book_settings.html src/deneg/core/templates/deneg/partials/book_clear.html
+msgid "Clear book"
+msgstr "Vaciar libro"
+
+#: src/deneg/core/templates/deneg/category_form.html
+#: src/deneg/core/templates/deneg/partials/category_actions.html
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+msgid "Delete category"
+msgstr "Eliminar categoría"
+
+#: src/deneg/core/templates/deneg/category_form.html
+#: src/deneg/core/templates/deneg/partials/category_actions.html
+#: src/deneg/core/templates/deneg/partials/category_form.html
+msgid "Edit category"
+msgstr "Editar categoría"
+
+#: src/deneg/core/templates/deneg/category_form.html
+#: src/deneg/core/templates/deneg/partials/category_form.html
+#: src/deneg/core/templates/deneg/partials/category_tree.html
+msgid "Add category"
+msgstr "Añadir categoría"
+
+#: src/deneg/core/templates/deneg/currency_form.html src/deneg/core/templates/deneg/settings.html
+msgid "Add currency"
+msgstr "Añadir moneda"
+
+#: src/deneg/core/templates/deneg/currency_form.html src/deneg/core/templates/deneg/partials/book_clear.html
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+#: src/deneg/core/templates/deneg/partials/form_submit.html src/deneg/core/templates/deneg/user_form.html
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/deneg/core/templates/deneg/operation_form.html
+#: src/deneg/core/templates/deneg/partials/form_submit.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "Delete operation"
+msgstr "Eliminar operación"
+
+#: src/deneg/core/templates/deneg/operation_form.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "View operation"
+msgstr "Ver operación"
+
+#: src/deneg/core/templates/deneg/operation_form.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Edit operation"
+msgstr "Editar operación"
+
+#: src/deneg/core/templates/deneg/partials/book_clear.html
+#, python-format
+msgid "All operations, accounts and categories in “%(name)s” will be deleted permanently. The book will remain."
+msgstr "Se eliminarán de forma permanente todas las operaciones, cuentas y categorías de «%(name)s». El libro se conservará."
+
+#: src/deneg/core/templates/deneg/partials/category_actions.html
+msgid "Add subcategory"
+msgstr "Añadir subcategoría"
+
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+#, python-format
+msgid "Delete “%(name)s”? This cannot be undone."
+msgstr "¿Eliminar «%(name)s»? Esta acción no se puede deshacer."
+
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+msgid "Delete"
+msgstr "Eliminar"
+
+#: src/deneg/core/templates/deneg/partials/category_journal.html
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+#: src/deneg/core/templates/deneg/partials/operation_suggestion.html
+msgid "Transfers"
+msgstr "Transferencias"
+
+#: src/deneg/core/templates/deneg/partials/category_journal.html
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+msgid "All operations"
+msgstr "Todas las operaciones"
+
+#: src/deneg/core/templates/deneg/partials/category_results.html
+msgid "Could not save the description."
+msgstr "No se pudo guardar la descripción."
+
+#: src/deneg/core/templates/deneg/partials/category_results.html
+msgid "No matching operations."
+msgstr "No hay operaciones que coincidan."
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html
+msgid "Collapse categories"
+msgstr "Contraer categorías"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html
+msgid "Expand categories"
+msgstr "Expandir categorías"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html
+msgid "Find category"
+msgstr "Buscar categoría"
+
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+msgid "Expand or collapse branch"
+msgstr "Expandir o contraer rama"
+
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+msgid "No categories yet."
+msgstr "Todavía no hay categorías."
+
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+msgid "No matching categories."
+msgstr "No hay categorías que coincidan."
+
+#: src/deneg/core/templates/deneg/partials/dialog_close.html
+msgid "Close"
+msgstr "Cerrar"
+
+#: src/deneg/core/templates/deneg/partials/form_submit.html
+msgctxt "operation action"
+msgid "Save as new"
+msgstr "Guardar como nueva"
+
+#: src/deneg/core/templates/deneg/partials/form_submit.html
+msgid "Save as a new operation with the same date?"
+msgstr "¿Guardar como una nueva operación con la misma fecha?"
+
+#: src/deneg/core/templates/deneg/partials/operation_filters.html
+msgid "Filters"
+msgstr "Filtros"
+
+#: src/deneg/core/templates/deneg/partials/operation_filters.html
+msgid "Clear filters"
+msgstr "Borrar filtros"
+
+#: src/deneg/core/templates/deneg/partials/operation_filters.html
+msgid "Search"
+msgstr "Buscar"
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "New operation"
+msgstr "Nueva operación"
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "This will delete the operation. This cannot be undone."
+msgstr "Se eliminará esta operación. Esta acción no se puede deshacer."
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "This is a reversal. The movement has the opposite sign."
+msgstr "Esta operación es una reversión. El movimiento tiene el signo contrario."
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Created:"
+msgstr "Creada:"
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Modified:"
+msgstr "Modificada:"
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "User:"
+msgstr "Usuario:"
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Edit description"
+msgstr "Editar descripción"
+
+#: src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "On this page"
+msgstr "En esta página"
+
+#: src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "All matching operations"
+msgstr "Todas las operaciones que coinciden"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Operation pages"
+msgstr "Páginas de operaciones"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Previous"
+msgstr "Anterior"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Page"
+msgstr "Página"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Enter a page number and press Enter"
+msgstr "Introduzca un número de página y pulse Intro"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Next"
+msgstr "Siguiente"
+
+#: src/deneg/core/templates/deneg/partials/report_amount_row.html
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "Comparison period"
+msgstr "Período de comparación"
+
+#: src/deneg/core/templates/deneg/partials/report_amount_row.html
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "Selected period"
+msgstr "Período seleccionado"
+
+#: src/deneg/core/templates/deneg/partials/report_amount_row.html
+msgid "Difference from the comparison period"
+msgstr "Diferencia respecto al período de comparación"
+
+#: src/deneg/core/templates/deneg/partials/report_branch_rows.html
+msgid "<in category>"
+msgstr "<en la categoría>"
+
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "In this category"
+msgstr "En esta categoría"
+
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "Back"
+msgstr "Volver"
+
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "The amount filter hides categories without changing parent totals."
+msgstr "El filtro de importe oculta categorías sin cambiar los totales de las categorías superiores."
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html
+msgid "Update summary"
+msgstr "Actualizar resumen"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "Turnover by category"
+msgstr "Movimientos por categoría"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "Collapse all"
+msgstr "Contraer todo"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "Expand all"
+msgstr "Expandir todo"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "Profit"
+msgstr "Beneficio"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "No categories in this amount range."
+msgstr "No hay categorías en este intervalo de importes."
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "No income or expenses to show."
+msgstr "No hay ingresos ni gastos que mostrar."
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Update"
+msgstr "Actualización"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Installed version:"
+msgstr "Versión instalada:"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Updating…"
+msgstr "Actualizando…"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Install update"
+msgstr "Instalar actualización"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+#, python-format
+msgid "Available version: %(update_available)s"
+msgstr "Versión disponible: %(update_available)s"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "No updates available."
+msgstr "No hay actualizaciones disponibles."
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Update complete."
+msgstr "Actualización completada."
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Update failed."
+msgstr "No se pudo completar la actualización."
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Check for updates"
+msgstr "Buscar actualizaciones"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Run install.sh to enable updates here."
+msgstr "Ejecute install.sh para habilitar las actualizaciones aquí."
+
+#: src/deneg/core/templates/deneg/partials/signin_form.html src/deneg/core/templates/deneg/signin.html
+msgid "Sign in"
+msgstr "Iniciar sesión"
+
+#: src/deneg/core/templates/deneg/report.html src/deneg/core/templatetags/deneg_tags.py
+msgid "Summary"
+msgstr "Resumen"
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "Books"
+msgstr "Libros"
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "No books yet."
+msgstr "Todavía no hay libros."
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "Currencies"
+msgstr "Monedas"
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "No currencies yet."
+msgstr "Todavía no hay monedas."
+
+#: src/deneg/core/templates/deneg/user_form.html
+msgid "Edit user"
+msgstr "Editar usuario"
+
+#: src/deneg/core/templates/deneg/user_form.html src/deneg/core/templates/deneg/users.html
+msgid "Add user"
+msgstr "Añadir usuario"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Full name"
+msgstr "Nombre completo"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Role"
+msgstr "Rol"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Administrator"
+msgstr "Administrador"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Inactive"
+msgstr "Inactivo"
+
+#: src/deneg/core/views/accounts.py
+msgid "Account saved."
+msgstr "Cuenta guardada."
+
+#: src/deneg/core/views/categories.py
+msgid "Operation added, but it does not match the current filters."
+msgstr "Se añadió la operación, pero no coincide con los filtros actuales."
+
+#: src/deneg/core/views/categories.py src/deneg/core/views/operations.py
+msgid "Operation added."
+msgstr "Operación añadida."
+
+#: src/deneg/core/views/categories.py src/deneg/core/views/report.py
+msgid "Expenses"
+msgstr "Gastos"
+
+#: src/deneg/core/views/categories.py
+msgid "Category deleted."
+msgstr "Categoría eliminada."
+
+#: src/deneg/core/views/operations.py
+msgid "Operation updated."
+msgstr "Operación actualizada."
+
+#: src/deneg/core/views/operations.py
+msgid "Operation deleted."
+msgstr "Operación eliminada."
+
+#: src/deneg/core/views/settings.py
+msgid "Could not check for updates."
+msgstr "No se pudieron buscar actualizaciones."
+
+#: src/deneg/core/views/settings.py
+msgid "Could not request an update."
+msgstr "No se pudo solicitar la actualización."
+
+#: src/deneg/core/views/settings.py
+msgid "Currency added."
+msgstr "Moneda añadida."
+
+#: src/deneg/core/views/settings.py
+msgid "This currency already exists."
+msgstr "Esta moneda ya existe."
+
+#: src/deneg/core/views/settings.py
+msgid "Currency saved."
+msgstr "Moneda guardada."
+
+#: src/deneg/core/views/settings.py
+msgid "Book saved."
+msgstr "Libro guardado."
+
+#: src/deneg/core/views/settings.py
+msgid "The book cannot be cleared because its data is used elsewhere."
+msgstr "No se puede vaciar el libro porque sus datos se utilizan en otro lugar."
+
+#: src/deneg/core/views/settings.py
+msgid "Book cleared."
+msgstr "Libro vaciado."
+
+#: src/deneg/core/views/settings.py
+msgid "Could not read the GnuCash file."
+msgstr "No se pudo leer el archivo de GnuCash."
+
+#: src/deneg/core/views/settings.py
+#, python-format
+msgid "Imported %(count)d operation."
+msgid_plural "Imported %(count)d operations."
+msgstr[0] "Se importó %(count)d operación."
+msgstr[1] "Se importaron %(count)d operaciones."
+msgstr[2] "Se importaron %(count)d operaciones."
+
+#: src/deneg/core/views/users.py
+msgid "User added."
+msgstr "Usuario añadido."
+
+#: src/deneg/core/views/users.py
+msgid "User saved."
+msgstr "Usuario guardado."

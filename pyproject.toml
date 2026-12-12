@@ -69,7 +69,7 @@ exclude = [
     "/tools/.cache/",
 ]
 artifacts = [
-    "/src/deneg/core/locale/ru/LC_MESSAGES/django.mo",
+    "/src/deneg/core/locale/*/LC_MESSAGES/django.mo",
     "/src/deneg/static/deneg/app.css",
     "/src/deneg/static/deneg/frappe-charts.min.css",
     "/src/deneg/static/deneg/frappe-charts.min.js",

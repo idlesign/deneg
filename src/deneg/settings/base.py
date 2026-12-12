@@ -60,7 +60,15 @@ LOGIN_REDIRECT_URL = "deneg:categories"
 LOGOUT_REDIRECT_URL = "deneg:signin"
 SITEGATE_SIGNUP_ENABLED = False
 LANGUAGE_CODE = "en"
-LANGUAGES = [("en", "English"), ("ru", "Русский")]
+LANGUAGES = [
+    ("en", "English"),
+    ("ru", "Русский"),
+    ("de", "Deutsch"),
+    ("es", "Español"),
+    ("fr", "Français"),
+    ("zh-hans", "简体中文"),
+    ("hi", "हिन्दी"),
+]
 USE_I18N = True
 USE_TZ = True
 STATIC_URL = "/static/"

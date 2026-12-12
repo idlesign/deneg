@@ -1,0 +1,994 @@
+# Simplified Chinese translations for deneg.
+# This file is distributed under the same license as deneg.
+msgid ""
+msgstr ""
+"Project-Id-Version: deneg\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-12 10:51+0700\n"
+"PO-Revision-Date: 2026-12-12 10:51+0700\n"
+"Last-Translator: deneg contributors\n"
+"Language-Team: Simplified Chinese\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: src/deneg/core/apps.py
+msgid "Ledger"
+msgstr "账簿"
+
+#: src/deneg/core/forms/accounts.py src/deneg/core/forms/categories.py src/deneg/core/models/account.py src/deneg/core/models/category.py
+msgid "Name"
+msgstr "名称"
+
+#: src/deneg/core/forms/accounts.py
+msgid "Currency"
+msgstr "货币"
+
+#: src/deneg/core/forms/accounts.py src/deneg/core/models/account.py src/deneg/core/templates/deneg/accounts.html
+#: src/deneg/core/templates/deneg/users.html
+msgid "Status"
+msgstr "状态"
+
+#: src/deneg/core/forms/accounts.py
+msgid "Linked users"
+msgstr "关联用户"
+
+#: src/deneg/core/forms/base.py
+msgid "Find in options"
+msgstr "搜索选项"
+
+#: src/deneg/core/forms/base.py
+msgid "No matching options."
+msgstr "没有匹配的选项。"
+
+#: src/deneg/core/forms/categories.py
+msgid "Type"
+msgstr "类型"
+
+#: src/deneg/core/forms/categories.py
+msgid "Parent category"
+msgstr "上级分类"
+
+#: src/deneg/core/forms/categories.py
+msgid "No parent (top level)"
+msgstr "无上级分类（顶级）"
+
+#: src/deneg/core/forms/categories.py src/deneg/core/models/category.py src/deneg/core/templates/deneg/users.html
+msgid "User"
+msgstr "用户"
+
+#: src/deneg/core/forms/categories.py src/deneg/core/services/reports.py
+msgid "Unassigned"
+msgstr "未分配"
+
+#: src/deneg/core/forms/categories.py src/deneg/core/models/category.py
+msgid "Accepts operations"
+msgstr "允许记录交易"
+
+#: src/deneg/core/forms/categories.py
+msgid "The parent category must be of the same type."
+msgstr "上级分类必须为同一类型。"
+
+#: src/deneg/core/forms/operations.py
+msgid "Enter a number or use +, −, × and ÷."
+msgstr "请输入数字，或使用 +、−、× 和 ÷。"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "Amount"
+msgstr "金额"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "Description"
+msgstr "说明"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/forms/report.py src/deneg/core/models/category.py
+#: src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "Category"
+msgstr "分类"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/templates/deneg/accounts.html
+msgid "Account"
+msgstr "账户"
+
+#: src/deneg/core/forms/operations.py
+msgid "Destination account"
+msgstr "转入账户"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "Date"
+msgstr "日期"
+
+#: src/deneg/core/forms/operations.py
+msgid "Choose a category"
+msgstr "选择分类"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/models/operation.py
+msgid "Transfer"
+msgstr "转账"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/services/ledger.py
+msgid "Choose an account."
+msgstr "请选择账户。"
+
+#: src/deneg/core/forms/operations.py
+msgid "Choose a destination account."
+msgstr "请选择转入账户。"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/services/ledger.py
+msgid "Choose distinct accounts for the transfer."
+msgstr "请选择两个不同的账户进行转账。"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/services/ledger.py
+msgid "Transfer accounts must have the same currency."
+msgstr "转账双方的账户必须使用同一种货币。"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/services/ledger.py
+msgid "Choose a category for an income or expense."
+msgstr "请选择收入或支出分类。"
+
+#: src/deneg/core/forms/operations.py
+msgid "Tolerance ±"
+msgstr "误差范围 ±"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/forms/report.py
+msgid "From"
+msgstr "开始日期"
+
+#: src/deneg/core/forms/operations.py src/deneg/core/forms/report.py
+msgid "To"
+msgstr "结束日期"
+
+#: src/deneg/core/forms/operations.py
+msgid "All accounts"
+msgstr "所有账户"
+
+#: src/deneg/core/forms/operations.py
+msgid "Sort by"
+msgstr "排序依据"
+
+#: src/deneg/core/forms/operations.py
+msgid "Date added"
+msgstr "录入日期"
+
+#: src/deneg/core/forms/operations.py
+msgid "Operation date"
+msgstr "交易日期"
+
+#: src/deneg/core/forms/operations.py
+msgid "Rows per page"
+msgstr "每页行数"
+
+#: src/deneg/core/forms/operations.py
+msgid "The end date must not precede the start date."
+msgstr "结束日期不能早于开始日期。"
+
+#: src/deneg/core/forms/report.py
+msgid "Part of the name"
+msgstr "名称关键词"
+
+#: src/deneg/core/forms/report.py
+msgid "Amount from"
+msgstr "最低金额"
+
+#: src/deneg/core/forms/report.py
+msgid "Amount to"
+msgstr "最高金额"
+
+#: src/deneg/core/forms/report.py
+msgid "Compare"
+msgstr "对比"
+
+#: src/deneg/core/forms/report.py
+msgid "No comparison"
+msgstr "不对比"
+
+#: src/deneg/core/forms/report.py
+msgid "Same period last month"
+msgstr "上月同期"
+
+#: src/deneg/core/forms/report.py
+msgid "Same period last year"
+msgstr "去年同期"
+
+#: src/deneg/core/forms/report.py
+msgid "The upper amount must be at least the lower amount."
+msgstr "最高金额不能低于最低金额。"
+
+#: src/deneg/core/forms/settings.py
+msgid "Book name"
+msgstr "账簿名称"
+
+#: src/deneg/core/forms/settings.py src/deneg/core/templates/deneg/settings.html
+msgid "Currency code"
+msgstr "货币代码"
+
+#: src/deneg/core/forms/settings.py
+msgid "Use a three-letter currency code."
+msgstr "请输入由三个字母组成的货币代码。"
+
+#: src/deneg/core/forms/settings.py src/deneg/core/templates/deneg/settings.html
+msgid "Decimal places"
+msgstr "小数位数"
+
+#: src/deneg/core/forms/settings.py
+msgid "GnuCash file"
+msgstr "GnuCash 文件"
+
+#: src/deneg/core/forms/settings.py
+msgid "Import as"
+msgstr "以此用户身份导入"
+
+#: src/deneg/core/forms/settings.py
+#, python-format
+msgid "The file exceeds the %(limit)d MiB size limit."
+msgstr "文件超过 %(limit)d MiB 的大小限制。"
+
+#: src/deneg/core/forms/users.py src/deneg/core/templates/deneg/user_form.html src/deneg/core/templates/deneg/users.html
+msgid "Username"
+msgstr "用户名"
+
+#: src/deneg/core/forms/users.py
+msgid "Active account"
+msgstr "启用用户账号"
+
+#: src/deneg/core/forms/users.py
+msgid "You cannot deactivate your own account."
+msgstr "不能停用自己的账号。"
+
+#: src/deneg/core/imports/gnucash.py
+#, python-format
+msgid "The GnuCash XML exceeds the %(limit)d MiB size limit."
+msgstr "GnuCash XML 文件超过 %(limit)d MiB 的大小限制。"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "GnuCash XML must not contain DTDs or entity declarations."
+msgstr "GnuCash XML 不得包含 DTD 或实体声明。"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "Read a valid GnuCash XML or gzip file."
+msgstr "请使用有效的 GnuCash XML 或 gzip 文件。"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "Import one GnuCash book at a time."
+msgstr "每次只能导入一本 GnuCash 账簿。"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash account identifier is missing or repeated."
+msgstr "GnuCash 账户标识缺失或重复。"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "No GnuCash book was found in the XML document."
+msgstr "XML 文档中没有找到 GnuCash 账簿。"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "GnuCash declares an invalid currency fraction."
+msgstr "GnuCash 声明的货币最小单位无效。"
+
+#: src/deneg/core/imports/gnucash.py
+#, python-format
+msgid "GnuCash declares conflicting fractions for %(currency)s."
+msgstr "GnuCash 为 %(currency)s 声明了互相冲突的最小单位。"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash operation must use a three-letter currency code."
+msgstr "GnuCash 交易必须使用三个字母的货币代码。"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "GnuCash currency exchanges and commodity trades are not supported."
+msgstr "不支持导入 GnuCash 的货币兑换和商品交易。"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash operation is not balanced."
+msgstr "一笔 GnuCash 交易未达到借贷平衡。"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash operation has an invalid date or time zone."
+msgstr "一笔 GnuCash 交易的日期或时区无效。"
+
+#: src/deneg/core/imports/gnucash.py
+msgid "A GnuCash posting has an invalid fractional amount."
+msgstr "一条 GnuCash 分录的分数金额无效。"
+
+#: src/deneg/core/imports/ledger.py
+msgid "Choose an existing active user."
+msgstr "请选择一个现有且已启用的用户。"
+
+#: src/deneg/core/imports/ledger.py src/deneg/core/templates/deneg/book_settings.html
+msgid "GnuCash import is only available in an empty book."
+msgstr "只能将 GnuCash 数据导入空账簿。"
+
+#: src/deneg/core/imports/ledger.py
+msgid "A monetary GnuCash account must use a three-letter currency code."
+msgstr "GnuCash 货币账户必须使用三个字母的货币代码。"
+
+#: src/deneg/core/imports/ledger.py
+#, python-format
+msgid "The GnuCash amounts for %(currency)s require an unsupported precision."
+msgstr "GnuCash 中 %(currency)s 的金额需要不受支持的精度。"
+
+#: src/deneg/core/imports/ledger.py
+#, python-format
+msgid "A GnuCash posting does not fit the precision of %(currency)s."
+msgstr "一条 GnuCash 分录无法按 %(currency)s 的精度表示。"
+
+#: src/deneg/core/imports/ledger.py
+msgid "The GnuCash account tree contains a cycle."
+msgstr "GnuCash 账户树中存在循环。"
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash posting uses a different currency from its operation."
+msgstr "一条 GnuCash 分录使用的货币与所属交易不同。"
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash operation with movement must have two sides."
+msgstr "有资金变动的 GnuCash 交易必须包含借贷两方。"
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash posting references a missing account."
+msgstr "一条 GnuCash 分录引用了不存在的账户。"
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash operation with nonzero amounts has no monetary account."
+msgstr "一笔金额非零的 GnuCash 交易没有货币账户。"
+
+#: src/deneg/core/imports/ledger.py
+msgid "A GnuCash operation uses an unsupported account kind."
+msgstr "一笔 GnuCash 交易使用了不受支持的账户类型。"
+
+#: src/deneg/core/imports/ledger.py
+msgid "The GnuCash book has no monetary account for a zero-amount operation."
+msgstr "GnuCash 账簿中没有可用于零金额交易的货币账户。"
+
+#: src/deneg/core/imports/ledger.py
+msgid "The GnuCash book has no root expense category for a zero-amount operation."
+msgstr "GnuCash 账簿中没有可用于零金额交易的顶级支出分类。"
+
+#: src/deneg/core/imports/ledger.py
+msgid "The imported account balances do not match the GnuCash file."
+msgstr "导入的账户余额与 GnuCash 文件不符。"
+
+#: src/deneg/core/models/account.py src/deneg/core/templates/deneg/users.html
+msgid "Active"
+msgstr "启用"
+
+#: src/deneg/core/models/account.py
+msgid "Archived"
+msgstr "已归档"
+
+#: src/deneg/core/models/book.py
+msgid "Choose an existing book."
+msgstr "请选择现有账簿。"
+
+#: src/deneg/core/models/category.py src/deneg/core/models/operation.py src/deneg/core/views/categories.py src/deneg/core/views/report.py
+msgid "Income"
+msgstr "收入"
+
+#: src/deneg/core/models/category.py src/deneg/core/models/operation.py
+msgid "Expense"
+msgstr "支出"
+
+#: src/deneg/core/models/category.py
+msgid "Kind"
+msgstr "类别"
+
+#: src/deneg/core/models/category.py src/deneg/core/templates/deneg/partials/category_tree.html
+#: src/deneg/core/templates/deneg/partials/operation_suggestion.html
+msgid "Categories"
+msgstr "分类"
+
+#: src/deneg/core/models/currency.py
+msgid "Some amounts are too large for this precision."
+msgstr "部分金额过大，无法使用此精度。"
+
+#: src/deneg/core/models/currency.py
+msgid "Existing amounts cannot be represented without rounding."
+msgstr "现有金额无法在不舍入的情况下按此精度表示。"
+
+#: src/deneg/core/models/operation.py src/deneg/core/templates/deneg/operation_form.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "Opening balance"
+msgstr "期初余额"
+
+#: src/deneg/core/models/operation.py
+msgid "Enter a whole amount in minor currency units."
+msgstr "请输入以最小货币单位计量的整数金额。"
+
+#: src/deneg/core/services/ledger.py
+msgid "The currency cannot change once an account has operations."
+msgstr "账户已有交易后，不能更改其货币。"
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose an income or expense category."
+msgstr "请选择收入或支出分类。"
+
+#: src/deneg/core/services/ledger.py
+msgid "The category kind cannot change."
+msgstr "不能更改分类类型。"
+
+#: src/deneg/core/services/ledger.py src/deneg/core/templates/deneg/partials/category_delete.html
+msgid "Only categories without operations or subcategories can be deleted."
+msgstr "只能删除没有交易或子分类的分类。"
+
+#: src/deneg/core/services/ledger.py
+msgid "The account is not in this book."
+msgstr "该账户不属于此账簿。"
+
+#: src/deneg/core/services/ledger.py
+msgid "The category is not in this book."
+msgstr "该分类不属于此账簿。"
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose existing users."
+msgstr "请选择现有用户。"
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose a parent category of the same kind in this book."
+msgstr "请选择此账簿中类型相同的上级分类。"
+
+#: src/deneg/core/services/ledger.py
+msgid "A category cannot be its own ancestor."
+msgstr "分类不能是自己的祖先分类。"
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose an existing author."
+msgstr "请选择现有作者。"
+
+#: src/deneg/core/services/ledger.py
+msgid "The currency of an existing operation cannot change."
+msgstr "不能更改已有交易的货币。"
+
+#: src/deneg/core/services/ledger.py
+msgid "Keep the existing accounts and category for a zero amount."
+msgstr "金额为零时，请保留现有账户和分类。"
+
+#: src/deneg/core/services/ledger.py
+msgid "The account currency has changed. Check the amount and try again."
+msgstr "账户货币已更改。请核对金额后重试。"
+
+#: src/deneg/core/services/ledger.py
+msgid "The currency precision has changed. Check the amount and try again."
+msgstr "货币精度已更改。请核对金额后重试。"
+
+#: src/deneg/core/services/ledger.py
+msgid "The operation is not in this book."
+msgstr "该交易不属于此账簿。"
+
+#: src/deneg/core/services/ledger.py src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "Editing is unavailable: a required account or category is missing or unavailable."
+msgstr "无法编辑：所需的账户或分类缺失或不可用。"
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose a supported kind of operation."
+msgstr "请选择受支持的交易类型。"
+
+#: src/deneg/core/services/ledger.py
+msgid "The amount must be positive for a new operation."
+msgstr "新交易的金额必须大于零。"
+
+#: src/deneg/core/services/ledger.py
+msgid "Choose an active account."
+msgstr "请选择已启用的账户。"
+
+#: src/deneg/core/services/ledger.py
+msgid "Only transfers can have a destination account."
+msgstr "只有转账可以指定转入账户。"
+
+#: src/deneg/core/services/ledger.py
+msgid "The category must match the kind of operation."
+msgstr "分类必须与交易类型一致。"
+
+#: src/deneg/core/services/ledger.py
+msgid "This category does not accept operations."
+msgstr "此分类不允许记录交易。"
+
+#: src/deneg/core/services/ledger.py
+msgid "This kind of operation cannot have a category."
+msgstr "此类交易不能指定分类。"
+
+#: src/deneg/core/services/reports.py
+msgid "Shared"
+msgstr "共享"
+
+#: src/deneg/core/services/reports.py
+msgid "The start date must not be after the end date."
+msgstr "开始日期不能晚于结束日期。"
+
+#: src/deneg/core/services/reports.py
+msgid "The selected period has no matching earlier period."
+msgstr "所选时段没有对应的历史时段。"
+
+#: src/deneg/core/templates/deneg/account_detail.html
+msgid "Edit account"
+msgstr "编辑账户"
+
+#: src/deneg/core/templates/deneg/account_detail.html src/deneg/core/templates/deneg/accounts.html
+msgid "Add account"
+msgstr "添加账户"
+
+#: src/deneg/core/templates/deneg/account_detail.html src/deneg/core/templates/deneg/accounts.html
+msgid "Balance"
+msgstr "余额"
+
+#: src/deneg/core/templates/deneg/account_detail.html
+msgid "Enter an opening balance"
+msgstr "录入期初余额"
+
+#: src/deneg/core/templates/deneg/account_detail.html src/deneg/core/templates/deneg/book_settings.html
+#: src/deneg/core/templates/deneg/currency_form.html
+#: src/deneg/core/templates/deneg/partials/category_form.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html src/deneg/core/templates/deneg/user_form.html
+msgid "Save"
+msgstr "保存"
+
+#: src/deneg/core/templates/deneg/accounts.html src/deneg/core/templatetags/deneg_tags.py
+msgid "Accounts"
+msgstr "账户"
+
+#: src/deneg/core/templates/deneg/accounts.html
+msgid "Total"
+msgstr "合计"
+
+#: src/deneg/core/templates/deneg/accounts.html
+msgid "Balances by user"
+msgstr "各用户余额"
+
+#: src/deneg/core/templates/deneg/accounts.html
+msgid "No accounts yet."
+msgstr "暂无账户。"
+
+#: src/deneg/core/templates/deneg/base.html src/deneg/core/templates/deneg/categories.html
+#: src/deneg/core/templatetags/deneg_tags.py
+msgid "Operations"
+msgstr "交易"
+
+#: src/deneg/core/templates/deneg/base.html
+msgid "Skip to content"
+msgstr "跳到正文"
+
+#: src/deneg/core/templates/deneg/base.html
+msgid "Main navigation"
+msgstr "主导航"
+
+#: src/deneg/core/templates/deneg/base.html src/deneg/core/templates/deneg/settings.html
+msgid "Settings"
+msgstr "设置"
+
+#: src/deneg/core/templates/deneg/base.html src/deneg/core/templates/deneg/users.html
+msgid "Users"
+msgstr "用户"
+
+#: src/deneg/core/templates/deneg/base.html
+msgid "Sign out"
+msgstr "退出登录"
+
+#: src/deneg/core/templates/deneg/book_settings.html
+msgid "GnuCash import"
+msgstr "GnuCash 导入"
+
+#: src/deneg/core/templates/deneg/book_settings.html
+msgid "Import"
+msgstr "导入"
+
+#: src/deneg/core/templates/deneg/book_settings.html src/deneg/core/templates/deneg/partials/book_clear.html
+msgid "Clear"
+msgstr "清空"
+
+#: src/deneg/core/templates/deneg/book_settings.html src/deneg/core/templates/deneg/partials/book_clear.html
+msgid "Clear book"
+msgstr "清空账簿"
+
+#: src/deneg/core/templates/deneg/category_form.html
+#: src/deneg/core/templates/deneg/partials/category_actions.html
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+msgid "Delete category"
+msgstr "删除分类"
+
+#: src/deneg/core/templates/deneg/category_form.html
+#: src/deneg/core/templates/deneg/partials/category_actions.html
+#: src/deneg/core/templates/deneg/partials/category_form.html
+msgid "Edit category"
+msgstr "编辑分类"
+
+#: src/deneg/core/templates/deneg/category_form.html
+#: src/deneg/core/templates/deneg/partials/category_form.html
+#: src/deneg/core/templates/deneg/partials/category_tree.html
+msgid "Add category"
+msgstr "添加分类"
+
+#: src/deneg/core/templates/deneg/currency_form.html src/deneg/core/templates/deneg/settings.html
+msgid "Add currency"
+msgstr "添加货币"
+
+#: src/deneg/core/templates/deneg/currency_form.html src/deneg/core/templates/deneg/partials/book_clear.html
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+#: src/deneg/core/templates/deneg/partials/form_submit.html src/deneg/core/templates/deneg/user_form.html
+msgid "Cancel"
+msgstr "取消"
+
+#: src/deneg/core/templates/deneg/operation_form.html
+#: src/deneg/core/templates/deneg/partials/form_submit.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "Delete operation"
+msgstr "删除交易"
+
+#: src/deneg/core/templates/deneg/operation_form.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "View operation"
+msgstr "查看交易"
+
+#: src/deneg/core/templates/deneg/operation_form.html
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Edit operation"
+msgstr "编辑交易"
+
+#: src/deneg/core/templates/deneg/partials/book_clear.html
+#, python-format
+msgid "All operations, accounts and categories in “%(name)s” will be deleted permanently. The book will remain."
+msgstr "将永久删除“%(name)s”中的所有交易、账户和分类。账簿本身将保留。"
+
+#: src/deneg/core/templates/deneg/partials/category_actions.html
+msgid "Add subcategory"
+msgstr "添加子分类"
+
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+#, python-format
+msgid "Delete “%(name)s”? This cannot be undone."
+msgstr "删除“%(name)s”？此操作无法撤销。"
+
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+msgid "Delete"
+msgstr "删除"
+
+#: src/deneg/core/templates/deneg/partials/category_journal.html
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+#: src/deneg/core/templates/deneg/partials/operation_suggestion.html
+msgid "Transfers"
+msgstr "转账"
+
+#: src/deneg/core/templates/deneg/partials/category_journal.html
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+msgid "All operations"
+msgstr "所有交易"
+
+#: src/deneg/core/templates/deneg/partials/category_results.html
+msgid "Could not save the description."
+msgstr "无法保存说明。"
+
+#: src/deneg/core/templates/deneg/partials/category_results.html
+msgid "No matching operations."
+msgstr "没有匹配的交易。"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html
+msgid "Collapse categories"
+msgstr "收起分类"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html
+msgid "Expand categories"
+msgstr "展开分类"
+
+#: src/deneg/core/templates/deneg/partials/category_tree.html
+msgid "Find category"
+msgstr "搜索分类"
+
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+msgid "Expand or collapse branch"
+msgstr "展开或收起分支"
+
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+msgid "No categories yet."
+msgstr "暂无分类。"
+
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html
+msgid "No matching categories."
+msgstr "没有匹配的分类。"
+
+#: src/deneg/core/templates/deneg/partials/dialog_close.html
+msgid "Close"
+msgstr "关闭"
+
+#: src/deneg/core/templates/deneg/partials/form_submit.html
+msgctxt "operation action"
+msgid "Save as new"
+msgstr "另存为新交易"
+
+#: src/deneg/core/templates/deneg/partials/form_submit.html
+msgid "Save as a new operation with the same date?"
+msgstr "按同一日期另存为新交易？"
+
+#: src/deneg/core/templates/deneg/partials/operation_filters.html
+msgid "Filters"
+msgstr "筛选条件"
+
+#: src/deneg/core/templates/deneg/partials/operation_filters.html
+msgid "Clear filters"
+msgstr "清除筛选条件"
+
+#: src/deneg/core/templates/deneg/partials/operation_filters.html
+msgid "Search"
+msgstr "搜索"
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "New operation"
+msgstr "新建交易"
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "This will delete the operation. This cannot be undone."
+msgstr "将删除这笔交易。此操作无法撤销。"
+
+#: src/deneg/core/templates/deneg/partials/operation_panel.html
+msgid "This is a reversal. The movement has the opposite sign."
+msgstr "这是一笔冲销交易，资金变动的符号与原交易相反。"
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Created:"
+msgstr "创建时间："
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Modified:"
+msgstr "修改时间："
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "User:"
+msgstr "用户："
+
+#: src/deneg/core/templates/deneg/partials/operation_rows.html
+msgid "Edit description"
+msgstr "编辑说明"
+
+#: src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "On this page"
+msgstr "本页合计"
+
+#: src/deneg/core/templates/deneg/partials/operation_table.html
+msgid "All matching operations"
+msgstr "所有匹配的交易"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Operation pages"
+msgstr "交易分页"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Previous"
+msgstr "上一页"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Page"
+msgstr "页码"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Enter a page number and press Enter"
+msgstr "输入页码后按回车键"
+
+#: src/deneg/core/templates/deneg/partials/pagination.html
+msgid "Next"
+msgstr "下一页"
+
+#: src/deneg/core/templates/deneg/partials/report_amount_row.html
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "Comparison period"
+msgstr "对比时段"
+
+#: src/deneg/core/templates/deneg/partials/report_amount_row.html
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "Selected period"
+msgstr "所选时段"
+
+#: src/deneg/core/templates/deneg/partials/report_amount_row.html
+msgid "Difference from the comparison period"
+msgstr "与对比时段的差额"
+
+#: src/deneg/core/templates/deneg/partials/report_branch_rows.html
+msgid "<in category>"
+msgstr "<此分类内>"
+
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "In this category"
+msgstr "此分类内"
+
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "Back"
+msgstr "返回"
+
+#: src/deneg/core/templates/deneg/partials/report_chart.html
+msgid "The amount filter hides categories without changing parent totals."
+msgstr "按金额筛选会隐藏分类，但不会更改上级分类的合计。"
+
+#: src/deneg/core/templates/deneg/partials/report_panel.html
+msgid "Update summary"
+msgstr "刷新汇总"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "Turnover by category"
+msgstr "各分类收支"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "Collapse all"
+msgstr "全部收起"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "Expand all"
+msgstr "全部展开"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "Profit"
+msgstr "盈余"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "No categories in this amount range."
+msgstr "此金额范围内没有分类。"
+
+#: src/deneg/core/templates/deneg/partials/report_tree.html
+msgid "No income or expenses to show."
+msgstr "暂无收入或支出。"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Update"
+msgstr "更新"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Installed version:"
+msgstr "已安装版本："
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Updating…"
+msgstr "正在更新…"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Install update"
+msgstr "安装更新"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+#, python-format
+msgid "Available version: %(update_available)s"
+msgstr "可用版本：%(update_available)s"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "No updates available."
+msgstr "没有可用更新。"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Update complete."
+msgstr "更新完成。"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Update failed."
+msgstr "更新失败。"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Check for updates"
+msgstr "检查更新"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Run install.sh to enable updates here."
+msgstr "运行 install.sh 即可在此启用更新。"
+
+#: src/deneg/core/templates/deneg/partials/signin_form.html src/deneg/core/templates/deneg/signin.html
+msgid "Sign in"
+msgstr "登录"
+
+#: src/deneg/core/templates/deneg/report.html src/deneg/core/templatetags/deneg_tags.py
+msgid "Summary"
+msgstr "汇总"
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "Books"
+msgstr "账簿"
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "No books yet."
+msgstr "暂无账簿。"
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "Currencies"
+msgstr "货币"
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "No currencies yet."
+msgstr "暂无货币。"
+
+#: src/deneg/core/templates/deneg/user_form.html
+msgid "Edit user"
+msgstr "编辑用户"
+
+#: src/deneg/core/templates/deneg/user_form.html src/deneg/core/templates/deneg/users.html
+msgid "Add user"
+msgstr "添加用户"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Full name"
+msgstr "姓名"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Role"
+msgstr "角色"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Administrator"
+msgstr "管理员"
+
+#: src/deneg/core/templates/deneg/users.html
+msgid "Inactive"
+msgstr "已停用"
+
+#: src/deneg/core/views/accounts.py
+msgid "Account saved."
+msgstr "账户已保存。"
+
+#: src/deneg/core/views/categories.py
+msgid "Operation added, but it does not match the current filters."
+msgstr "交易已添加，但不符合当前筛选条件。"
+
+#: src/deneg/core/views/categories.py src/deneg/core/views/operations.py
+msgid "Operation added."
+msgstr "交易已添加。"
+
+#: src/deneg/core/views/categories.py src/deneg/core/views/report.py
+msgid "Expenses"
+msgstr "支出"
+
+#: src/deneg/core/views/categories.py
+msgid "Category deleted."
+msgstr "分类已删除。"
+
+#: src/deneg/core/views/operations.py
+msgid "Operation updated."
+msgstr "交易已更新。"
+
+#: src/deneg/core/views/operations.py
+msgid "Operation deleted."
+msgstr "交易已删除。"
+
+#: src/deneg/core/views/settings.py
+msgid "Could not check for updates."
+msgstr "无法检查更新。"
+
+#: src/deneg/core/views/settings.py
+msgid "Could not request an update."
+msgstr "无法请求更新。"
+
+#: src/deneg/core/views/settings.py
+msgid "Currency added."
+msgstr "货币已添加。"
+
+#: src/deneg/core/views/settings.py
+msgid "This currency already exists."
+msgstr "该货币已存在。"
+
+#: src/deneg/core/views/settings.py
+msgid "Currency saved."
+msgstr "货币已保存。"
+
+#: src/deneg/core/views/settings.py
+msgid "Book saved."
+msgstr "账簿已保存。"
+
+#: src/deneg/core/views/settings.py
+msgid "The book cannot be cleared because its data is used elsewhere."
+msgstr "此账簿的数据仍在其他地方使用，无法清空。"
+
+#: src/deneg/core/views/settings.py
+msgid "Book cleared."
+msgstr "账簿已清空。"
+
+#: src/deneg/core/views/settings.py
+msgid "Could not read the GnuCash file."
+msgstr "无法读取 GnuCash 文件。"
+
+#: src/deneg/core/views/settings.py
+#, python-format
+msgid "Imported %(count)d operation."
+msgid_plural "Imported %(count)d operations."
+msgstr[0] "已导入 %(count)d 笔交易。"
+
+#: src/deneg/core/views/users.py
+msgid "User added."
+msgstr "用户已添加。"
+
+#: src/deneg/core/views/users.py
+msgid "User saved."
+msgstr "用户已保存。"

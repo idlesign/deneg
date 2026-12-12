@@ -3,6 +3,7 @@
 ### Unreleased
 * ++ Add currency creation and precision editing to Settings.
 * ++ Add empty category deletion and preserve category list position.
+* ++ Add German, Spanish, French, Simplified Chinese, and Hindi localizations.
 * ++ Allow accounts without linked users.
 * -- Remove the Django admin interface.
 * ** Fix operation tab order and destination account flicker.
