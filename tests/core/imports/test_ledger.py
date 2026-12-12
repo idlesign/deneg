@@ -1,17 +1,23 @@
+from __future__ import annotations
+
 from copy import deepcopy
 from datetime import UTC, date, datetime
 from io import BytesIO
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from xml.etree import ElementTree
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from deneg.core.imports.gnucash import GnuCashBook, GnuCashParser
 from deneg.core.imports.ledger import GnuCashImporter
 from deneg.core.models import Book, Category, Currency, Operation, User
 from deneg.core.services.ledger import ChartOfAccounts, Journal
 from deneg.core.services.reports import LedgerReports
+
+if TYPE_CHECKING:
+    from time_machine import TimeMachineFixture
 
 def test_import_preserves_source_data(book: Book, rub: Currency, user: User, gnucash_stream: BytesIO) -> None:
 
@@ -51,6 +57,54 @@ def test_import_preserves_source_data(book: Book, rub: Currency, user: User, gnu
         ("Zero line", Operation.Kind.EXPENSE, True, "Bank", "Lunch"),
         ("Zero correction", Operation.Kind.EXPENSE, True, "Cash", "Food"),
     }
+
+@pytest.mark.parametrize(("posted", "entered", "calendar_date", "expected"), [
+    pytest.param("2025-03-01 00:00:00 +0700", None, None, datetime(2025, 2, 28, 17, tzinfo=UTC), id="known-time"),
+    pytest.param(
+        "2025-03-01 01:00:00 +0700", "1970-01-01 03:00:00 +0300", None,
+        datetime(2025, 2, 28, 18, tzinfo=UTC), id="unset-entered-timestamp",
+    ),
+    pytest.param("2025-03-01", None, None, datetime(2025, 2, 28, 19, 23, 41, tzinfo=UTC), id="date-only"),
+    pytest.param(
+        "2025-02-28 23:00:00 +0000", None, "2025-03-01",
+        datetime(2025, 2, 28, 19, 23, 41, tzinfo=UTC), id="gnucash-gdate",
+    ),
+    pytest.param(
+        "2025-03-01 01:00:00 +0700", "2025-03-02", None,
+        datetime(2025, 3, 1, 19, 23, 41, tzinfo=UTC), id="entered-date-without-time",
+    ),
+])
+def test_import_fills_in_missing_dates_and_times(
+    book: Book, user: User, gnucash_xml: bytes, time_machine: TimeMachineFixture,
+    posted: str, entered: str | None, calendar_date: str | None, expected: datetime,
+) -> None:
+    namespaces = {prefix: f"http://www.gnucash.org/XML/{prefix}" for prefix in ("gnc", "slot", "trn", "ts")}
+    document = ElementTree.fromstring(gnucash_xml)
+    transaction = document.find("gnc:book/gnc:transaction[trn:description='Lunch']", namespaces)
+    transaction.find("trn:date-posted/ts:date", namespaces).text = posted
+    entered_node = transaction.find("trn:date-entered", namespaces)
+
+    if entered is None:
+        transaction.remove(entered_node)
+
+    else:
+        entered_node.find("ts:date", namespaces).text = entered
+
+    if calendar_date is not None:
+        slots = ElementTree.SubElement(transaction, f"{{{namespaces['trn']}}}slots")
+        slot = ElementTree.SubElement(slots, "slot")
+        ElementTree.SubElement(slot, f"{{{namespaces['slot']}}}key").text = "date-posted"
+        value = ElementTree.SubElement(slot, f"{{{namespaces['slot']}}}value", {"type": "gdate"})
+        ElementTree.SubElement(value, "gdate").text = calendar_date
+
+    time_machine.move_to(datetime(2026, 1, 16, 19, 23, 41, tzinfo=UTC), tick=False)
+
+    with timezone.override("Asia/Novosibirsk"):
+        GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=BytesIO(ElementTree.tostring(document)))
+
+    operation = book.operations.get(description="Lunch")
+    assert operation.posted_on == date(2025, 3, 1)
+    assert operation.created_at == operation.updated_at == expected
 
 def test_import_preserves_balances_in_multiple_currencies(book: Book, user: User, gnucash_xml: bytes) -> None:
     book_tag = "{http://www.gnucash.org/XML/gnc}book"

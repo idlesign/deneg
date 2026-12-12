@@ -1,7 +1,7 @@
 import gzip
 import zlib
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from fractions import Fraction
 from typing import BinaryIO
 from xml.etree.ElementTree import Element
@@ -10,10 +10,12 @@ from defusedxml.ElementTree import ParseError, iterparse
 from defusedxml.common import DefusedXmlException
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.utils.translation import gettext_lazy as _
 
 _XML_LIMIT_MIB = 128
 _CURRENCY_SPACES = {"", "ISO4217", "CURRENCY"}
+_UNSET_TIMESTAMP = datetime(1970, 1, 1, tzinfo=UTC)
 
 def _is_currency(code: str, space: str) -> bool:
     return space in _CURRENCY_SPACES and len(code) == 3 and code.isascii() and code.isalpha()
@@ -70,7 +72,7 @@ class _XmlStream:
 class GnuCashParser:
     """Read the fields deneg needs from a plain or gzip-compressed GnuCash file."""
 
-    _NS = {prefix: f"http://www.gnucash.org/XML/{prefix}" for prefix in ("act", "cmdty", "gnc", "split", "trn", "ts")}
+    _NS = {prefix: f"http://www.gnucash.org/XML/{prefix}" for prefix in ("act", "cmdty", "gnc", "slot", "split", "trn", "ts")}
     _BOOK_TAG = f"{{{_NS["gnc"]}}}book"
     _ACCOUNT_TAG = f"{{{_NS["gnc"]}}}account"
     _OPERATION_TAG = f"{{{_NS["gnc"]}}}transaction"
@@ -196,7 +198,9 @@ class GnuCashParser:
         if sum(movements.values()):
             raise ValidationError(_("A GnuCash operation is not balanced."))
 
-        posted_at = cls._read_timestamp(element, "trn:date-posted")
+        # A GDate slot distinguishes a calendar date from an actual timestamp.
+        posted_date = cls._read_text(element, "trn:slots/slot[slot:key='date-posted']/slot:value[@type='gdate']/gdate")
+        posted_at = cls._parse_timestamp(posted_date) if posted_date else cls._read_timestamp(element, "trn:date-posted")
         return GnuCashOperation(
             posted_on=posted_at.date(),
             entered_at=cls._read_timestamp(element, "trn:date-entered", default=posted_at),
@@ -216,12 +220,20 @@ class GnuCashParser:
         if not text and default is not None:
             return default
 
-        if "T" not in text:
-            text = text.replace(" ", "T", 1)
+        instant = cls._parse_timestamp(text, nanoseconds=cls._read_text(element, f"{path}/ts:ns"))
+        return default if default is not None and instant == _UNSET_TIMESTAMP else instant
+
+    @staticmethod
+    def _parse_timestamp(text: str, *, nanoseconds: str = "") -> datetime:
 
         try:
-            instant = datetime.fromisoformat(text.replace(" ", ""))
-            nanoseconds = cls._read_text(element, f"{path}/ts:ns")
+
+            if (day := parse_date(text)) is not None:
+                instant = datetime.combine(day, timezone.localtime().time().replace(microsecond=0))
+
+            else:
+                normalized = text if "T" in text else text.replace(" ", "T", 1)
+                instant = datetime.fromisoformat(normalized.replace(" ", ""))
 
             if nanoseconds and not instant.microsecond:
                 instant = instant.replace(microsecond=int(nanoseconds) // 1000)
