@@ -1,6 +1,6 @@
 # deneg changelog
 
-### Unreleased
+### v0.5.0 [2026-12-12]
 * ++ Add currency creation and precision editing to Settings.
 * ++ Add empty category deletion and preserve category list position.
 * ++ Add German, Spanish, French, Simplified Chinese, and Hindi localizations.
