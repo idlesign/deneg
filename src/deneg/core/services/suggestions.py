@@ -23,9 +23,13 @@ class OperationSuggestions:
     """Find useful default fields in the current book's history."""
 
     @staticmethod
-    def get_operation_accounts(*, book: Book, user: User) -> QuerySet[Account]:
-        """List active accounts with linked ones first."""
-        accounts = Account.objects.filter(book=book, status=Account.Status.ACTIVE).select_related("currency")
+    def get_operation_accounts(*, book: Book, user: User, include_archived: bool = False) -> QuerySet[Account]:
+        """List accounts with linked ones first, excluding archived by default."""
+        accounts = book.accounts.select_related("currency")
+
+        if not include_archived:
+            accounts = accounts.filter(status=Account.Status.ACTIVE)
+
         return LedgerQueries.annotate_account_links(accounts, user=user).order_by("-linked_to_user", "name", "pk")
 
     @staticmethod

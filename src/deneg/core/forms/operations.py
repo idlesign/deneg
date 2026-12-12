@@ -185,8 +185,9 @@ class OperationFilterForm(LedgerForm):
 
     def __init__(self, *, book: Book, actor: User, **kwargs: Any) -> None:
         super().__init__(**kwargs)
-        accounts = book.accounts.select_related("currency").order_by("name", "pk")
-        self.fields["account"].queryset = LedgerQueries.annotate_account_links(accounts, user=actor)
+        self.fields["account"].queryset = OperationSuggestions.get_operation_accounts(
+            book=book, user=actor, include_archived=True,
+        )
 
     def clean(self) -> dict[str, Any]:
         """Validate the inclusive date range."""
