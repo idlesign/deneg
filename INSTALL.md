@@ -2,7 +2,8 @@
 
 ## Linux with systemd
 
-Requires systemd, system Python 3.12+, [uv](https://docs.astral.sh/uv/), curl, flock and sudo.
+Requires systemd, system Python 3.12+, [uv](https://docs.astral.sh/uv/), curl, sudo,
+and util-linux (`flock` and `setpriv`).
 To install from GitHub, also install gettext and run as a regular user:
 
 ```bash

@@ -102,15 +102,34 @@ done
 
 if [ "$web_update" -eq 1 ]; then
     [ "$(id -u)" -eq 0 ] || fail "--web-update requires root"
+    privilege_tool=setpriv
 else
     [ "$(id -u)" -ne 0 ] || fail "run without sudo; the installer asks for it when needed"
+    privilege_tool=sudo
 fi
 [ -d /run/systemd/system ] || fail "a systemd-based Linux installation is required"
 /usr/bin/python3 -I -c "import sys; sys.exit(sys.version_info < (3, 12))" || fail "system Python 3.12+ is required"
 
-for command_name in sudo flock; do
+for command_name in "$privilege_tool" flock; do
     command -v "$command_name" >/dev/null || fail "$command_name is required"
 done
+
+as_root() {
+    # The systemd updater is already root and runs with NoNewPrivileges enabled.
+    if [ "$web_update" -eq 1 ]; then
+        "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+as_deneg() {
+    if [ "$web_update" -eq 1 ]; then
+        setpriv --reuid=deneg --regid=deneg --init-groups --reset-env --no-new-privs -- "$@"
+    else
+        sudo --preserve-env=DENEG_ADMIN_PASSWORD,DENEG_INIT_USERNAME,DENEG_INIT_PASSWORD -u deneg "$@"
+    fi
+}
 
 app_dir=/opt/deneg
 config_dir=$app_dir/config
@@ -129,7 +148,7 @@ if [ "$web_update" -eq 1 ]; then
 else
     uv_tool=$(command -v uv) || fail "uv is required"
     uv_tool=$(readlink -f -- "$uv_tool")
-    sudo install -d -o root -g root -m 0755 "$app_dir" "$bundle_dir" "$bin_dir"
+    as_root install -d -o root -g root -m 0755 "$app_dir" "$bundle_dir" "$bin_dir"
 fi
 
 exec 9< "$bundle_dir"
@@ -147,16 +166,18 @@ if [ "$lan" -eq 1 ]; then
 fi
 
 # Do not initialize a new ledger in place of data from the previous layout.
-if { ! sudo test -e "$config_file" && sudo test -e /etc/deneg/.env.production; } ||
-    { ! sudo test -d "$state_dir" && sudo test -e /var/lib/deneg/deneg.sqlite3; }; then
+if { ! as_root test -e "$config_file" && as_root test -e /etc/deneg/.env.production; } ||
+    { ! as_root test -d "$state_dir" && as_root test -e /var/lib/deneg/deneg.sqlite3; }; then
     fail "existing deneg configuration or data found outside $app_dir; back it up before moving it"
 fi
 
-if sudo test -e "$config_file"; then
+if as_root test -e "$config_file"; then
     if [ "$lan" -eq 1 ] || [ -n "$port_override" ]; then
         printf "Keeping %s; --lan and --port only apply to new configurations.\n" "$config_file" >&2
     fi
     lan=0
+elif [ "$web_update" -eq 1 ]; then
+    fail "the systemd configuration is missing"
 elif [ "$autostart" -eq 1 ]; then
     if ! /usr/bin/python3 -I - "$listen_host" "$listen_port" <<"PY"
 import socket
@@ -224,7 +245,7 @@ start_attempted=0
 schema_may_have_changed=0
 
 run_deneg() {
-    sudo --preserve-env=DENEG_ADMIN_PASSWORD,DENEG_INIT_USERNAME,DENEG_INIT_PASSWORD -u deneg sh -eu -c '
+    as_deneg sh -eu -c '
         cd "$1"
         shift
         umask 077
@@ -235,24 +256,24 @@ run_deneg() {
 
 restore_installation() {
     if [ "$start_attempted" -eq 1 ]; then
-        sudo systemctl stop "$unit" || return 1
+        as_root systemctl stop "$unit" || return 1
     fi
 
-    if sudo test -e "$staged_dir/previous"; then
-        if sudo test -e "$runtime_dir"; then
-            sudo mv -T -- "$runtime_dir" "$staged_dir/deneg" || return 1
+    if as_root test -e "$staged_dir/previous"; then
+        if as_root test -e "$runtime_dir"; then
+            as_root mv -T -- "$runtime_dir" "$staged_dir/deneg" || return 1
         fi
-        sudo mv -T -- "$staged_dir/previous" "$runtime_dir" || return 1
+        as_root mv -T -- "$staged_dir/previous" "$runtime_dir" || return 1
     fi
 
     if [ "$unit_touched" -eq 1 ]; then
-        sudo cp -a --remove-destination -- "$staged_dir/previous.service" "$unit_file" || return 1
-        sudo systemctl daemon-reload || return 1
+        as_root cp -a --remove-destination -- "$staged_dir/previous.service" "$unit_file" || return 1
+        as_root systemctl daemon-reload || return 1
     fi
 
     if [ "$schema_may_have_changed" -eq 1 ]; then
         # A failed migration can leave changes even if Django did not record its completion.
-        sudo systemctl disable --now "$unit" || return 1
+        as_root systemctl disable --now "$unit" || return 1
         printf "%s\n" "install.sh: Database migrations may have run. The old service is stopped and disabled." \
             "Check the database before starting the previous version." >&2
         return 1
@@ -263,11 +284,11 @@ restore_installation() {
     fi
 
     if [ "$enablement_touched" -eq 1 ] && [ "$was_enabled" -eq 1 ]; then
-        sudo systemctl enable "$unit" || return 1
+        as_root systemctl enable "$unit" || return 1
     fi
 
     if [ "$restart_previous" -eq 1 ]; then
-        sudo systemctl start "$unit" || return 1
+        as_root systemctl start "$unit" || return 1
     fi
 }
 
@@ -276,7 +297,7 @@ cleanup() {
 
     if [ -n "$staged_dir" ]; then
         if [ "$committed" -eq 1 ] || [ "$updating" -eq 0 ] || restore_installation; then
-            sudo rm -rf -- "$staged_dir" || true
+            as_root rm -rf -- "$staged_dir" || true
         else
             printf "install.sh: Recovery files kept at %s\n" "$staged_dir" >&2
         fi
@@ -349,18 +370,19 @@ if [ "$web_update" -eq 0 ]; then
     done
 
     if ! getent group deneg >/dev/null; then
-        sudo groupadd --system deneg
+        as_root groupadd --system deneg
     fi
     if ! getent passwd deneg >/dev/null; then
-        sudo useradd --system --gid deneg --home-dir "$state_dir" --shell /usr/sbin/nologin deneg
+        as_root useradd --system --gid deneg --home-dir "$state_dir" --shell /usr/sbin/nologin deneg
     fi
 
-    sudo install -d -o root -g deneg -m 0750 "$config_dir"
-    sudo install -d -o deneg -g deneg -m 0700 "$state_dir"
+    as_root install -d -o root -g deneg -m 0750 "$config_dir"
+    as_root install -d -o deneg -g deneg -m 0700 "$state_dir"
 fi
 
 first_url=
-if ! sudo test -e "$config_file"; then
+if ! as_root test -e "$config_file"; then
+    [ "$web_update" -eq 0 ] || fail "the systemd configuration is missing"
     secret=$(/usr/bin/python3 -I -c "import secrets; print(secrets.token_urlsafe(48))")
     {
         printf "DENEG_SECRET_KEY=%s\nDENEG_STORAGE_DIR=%s\n" "$secret" "$state_dir"
@@ -375,39 +397,39 @@ if ! sudo test -e "$config_file"; then
     } > "$bundle/config"
 
     if [ "$lan" -eq 1 ]; then
-        sudo install -o root -g deneg -m 0640 "$certificate" "$config_dir/tls-cert.pem"
-        sudo install -o root -g deneg -m 0640 "$private_key" "$config_dir/tls-key.pem"
+        as_root install -o root -g deneg -m 0640 "$certificate" "$config_dir/tls-cert.pem"
+        as_root install -o root -g deneg -m 0640 "$private_key" "$config_dir/tls-key.pem"
         if [ "$generated_tls" -eq 1 ]; then
-            sudo install -o root -g root -m 0600 "$bundle/tls-ca.key" "$config_dir/tls-ca.key"
-            sudo install -o root -g root -m 0644 "$bundle/tls-ca.crt" "$config_dir/tls-ca.crt"
+            as_root install -o root -g root -m 0600 "$bundle/tls-ca.key" "$config_dir/tls-ca.key"
+            as_root install -o root -g root -m 0644 "$bundle/tls-ca.crt" "$config_dir/tls-ca.crt"
         fi
     else
         first_url=http://localhost:$listen_port/
     fi
 
-    sudo install -o root -g deneg -m 0640 "$bundle/config" "$config_file"
+    as_root install -o root -g deneg -m 0640 "$bundle/config" "$config_file"
 fi
 
-staged_dir=$(sudo mktemp -d "$bundle_dir/.install.XXXXXXXX")
+staged_dir=$(as_root mktemp -d "$bundle_dir/.install.XXXXXXXX")
 candidate_bin=$staged_dir/deneg/bin
-sudo chmod 0755 "$staged_dir"
-sudo cp -a --no-preserve=ownership -- "$bundle/venv" "$staged_dir/deneg"
+as_root chmod 0755 "$staged_dir"
+as_root cp -a --no-preserve=ownership -- "$bundle/venv" "$staged_dir/deneg"
 
 start_service=$autostart
-if sudo test -e "$unit_file" && sudo test -x "$runtime_dir/bin/deneg"; then
+if as_root test -e "$unit_file" && as_root test -x "$runtime_dir/bin/deneg"; then
     updating=1
-    sudo cp -a -- "$unit_file" "$staged_dir/previous.service"
+    as_root cp -a -- "$unit_file" "$staged_dir/previous.service"
     run_deneg "$candidate_bin/deneg" check
     migration_plan=$(run_deneg "$candidate_bin/deneg" showmigrations --plan --no-color) ||
         fail "could not read the migration plan; the service was not changed"
 
-    if sudo systemctl is-enabled --quiet "$unit"; then
+    if as_root systemctl is-enabled --quiet "$unit"; then
         was_enabled=1
     fi
 
-    if sudo systemctl is-active --quiet "$unit"; then
+    if as_root systemctl is-active --quiet "$unit"; then
         restart_previous=1
-        sudo systemctl stop "$unit"
+        as_root systemctl stop "$unit"
     elif [ "$was_enabled" -eq 0 ]; then
         start_service=0
     fi
@@ -419,6 +441,7 @@ if sudo test -e "$unit_file" && sudo test -x "$runtime_dir/bin/deneg"; then
             ;;
     esac
 else
+    [ "$web_update" -eq 0 ] || fail "the systemd installation is incomplete"
     # When piped to sh, stdin carries the installer, not the setup prompts.
     prompt_input=/dev/null
     if [ -t 0 ]; then
@@ -433,39 +456,39 @@ fi
 static_touched=1
 run_deneg "$candidate_bin/deneg" collectstatic --clear --noinput --verbosity 0
 
-if sudo test -e "$runtime_dir"; then
-    sudo mv -T -- "$runtime_dir" "$staged_dir/previous"
+if as_root test -e "$runtime_dir"; then
+    as_root mv -T -- "$runtime_dir" "$staged_dir/previous"
 fi
-sudo mv -T -- "$staged_dir/deneg" "$runtime_dir"
+as_root mv -T -- "$staged_dir/deneg" "$runtime_dir"
 
 if [ "$web_update" -eq 0 ]; then
     for entrypoint in deneg deneg-bootstrap; do
-        sudo ln -sfnT -- "../bundle/deneg/bin/$entrypoint" "$bin_dir/$entrypoint"
+        as_root ln -sfnT -- "../bundle/deneg/bin/$entrypoint" "$bin_dir/$entrypoint"
     done
     if [ "$uv_tool" != "$bin_dir/uv" ]; then
-        sudo install -o root -g root -m 0755 "$uv_tool" "$bin_dir/uv"
+        as_root install -o root -g root -m 0755 "$uv_tool" "$bin_dir/uv"
     fi
-    sudo install -o root -g root -m 0755 "$bundle/install.sh" "$bin_dir/deneg-install"
-    sudo install -o root -g root -m 0644 "$bundle/deneg-update.service" "$bundle/deneg-update.path" /etc/systemd/system/
+    as_root install -o root -g root -m 0755 "$bundle/install.sh" "$bin_dir/deneg-install"
+    as_root install -o root -g root -m 0644 "$bundle/deneg-update.service" "$bundle/deneg-update.path" /etc/systemd/system/
     unit_touched=1
-    sudo install -o root -g root -m 0644 "$bundle/$unit" "$unit_file"
-    sudo systemctl daemon-reload
+    as_root install -o root -g root -m 0644 "$bundle/$unit" "$unit_file"
+    as_root systemctl daemon-reload
 fi
 
 if [ "$autostart" -eq 0 ]; then
     enablement_touched=1
-    sudo systemctl disable --now "$unit"
+    as_root systemctl disable --now "$unit"
 elif [ "$start_service" -eq 1 ]; then
     start_attempted=1
-    if ! sudo systemctl start "$unit"; then
+    if ! as_root systemctl start "$unit"; then
         if [ "$updating" -eq 0 ]; then
-            sudo systemctl stop "$unit" || true
+            as_root systemctl stop "$unit" || true
         fi
         fail "deneg did not start; see sudo journalctl -u deneg.service"
     fi
 
     if [ "$updating" -eq 0 ]; then
-        sudo systemctl enable "$unit"
+        as_root systemctl enable "$unit"
     fi
 fi
 committed=1

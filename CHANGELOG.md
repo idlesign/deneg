@@ -3,6 +3,7 @@
 ### Unreleased
 * ++ Enable description suggestions when editing operations.
 * ++ Show current balances in operation account pickers.
+* ** Fix web updates with NoNewPrivileges enabled.
 * ** Keep the selected category after adding an operation.
 * ** Search suggestion history across currencies and increase the typing delay.
 * ** Show categories below operation descriptions in the journal.
