@@ -76,6 +76,10 @@
   background-color: var(--color-accent);
 }
 
+[data-operation-form]:not(:has(select[name="category"] option[value="transfer"]:checked)) [data-operation-target] {
+  display: none;
+}
+
 #category-results,
 .operation-row {
   scroll-margin-block-start: calc(var(--operation-dock-height, 0px) + 1.5rem);

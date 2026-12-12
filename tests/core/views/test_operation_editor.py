@@ -180,12 +180,12 @@ def test_suggests_latest_amount_without_refunds(
     button, = Markup.iter_elements(parse_html(response.content.decode()), "button")
     assert dict(button.attributes)["data-amount"] == "16.75"
 
-def test_operation_places_category_after_amount_and_uses_searchable_choices(ledger_client: Client, url_categories: str) -> None:
+def test_operation_places_description_after_amount_in_tab_order(ledger_client: Client, url_categories: str) -> None:
     response = ledger_client.get(url_categories)
 
     panel = Markup.get_by_id(parse_html(response.content.decode()), "section", "operation-panel")
     assert [dict(label.attributes)["for"] for label in Markup.iter_elements(panel, "label")] == [
-        "id_posted_on", "id_amount", "id_category", "id_description", "id_account", "id_target_account",
+        "id_posted_on", "id_amount", "id_description", "id_category", "id_account", "id_target_account",
     ]
     searchable = {
         dict(select.attributes)["name"] for select in Markup.iter_elements(panel, "select")

@@ -4,6 +4,7 @@
 * ++ Add empty category deletion and preserve category list position.
 * ++ Allow accounts without linked users.
 * -- Remove the Django admin interface.
+* ** Fix operation tab order and destination account flicker.
 * ** List linked accounts first in journal filters.
 
 ### v0.4.0 [2026-12-11]

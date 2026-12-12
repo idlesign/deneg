@@ -23,11 +23,11 @@ class OperationComposer(LedgerComposer):
         **LedgerComposer.wrappers,
         "amount": """<div class="fieldset min-w-0 col-span-2 @xl:col-span-1">{field}</div>""",
         "posted_on": """<div class="fieldset min-w-0 col-span-2 @xl:col-span-1">{field}</div>""",
-        "account": """<div class="fieldset min-w-0 col-span-2">{field}</div>""",
+        "account": """<div class="fieldset min-w-0 col-span-2 order-last">{field}</div>""",
         "category": """<div class="fieldset min-w-0 col-span-full @xl:col-span-2">{field}</div>""",
-        "target_account": """<div class="fieldset min-w-0 col-span-2" data-operation-target>{field}</div>""",
+        "target_account": """<div class="fieldset min-w-0 col-span-2 order-last" data-operation-target>{field}</div>""",
         "description": (
-            """<div class="fieldset relative min-w-0 col-span-full" data-operation-description>{field}"""
+            """<div class="fieldset relative min-w-0 col-span-full order-last" data-operation-description>{field}"""
             """<div data-operation-suggestions class="absolute inset-x-0 top-full z-20 max-h-56 overflow-y-auto """
             """rounded-box border border-base-content/30 bg-base-100 shadow-sm" aria-live="polite" hidden></div></div>"""
         ),
@@ -37,7 +37,7 @@ class OperationForm(LedgerForm):
     """Validate a quick operation or edit without writing any ledger rows."""
 
     Composer = OperationComposer
-    field_order = ["posted_on", "amount", "category", "description", "account", "target_account"]
+    field_order = ["posted_on", "amount", "description", "category", "account", "target_account"]
 
     amount = forms.CharField(label=_("Amount"), max_length=256, strip=False, widget=forms.TextInput(attrs={
         "autocomplete": "off", "placeholder": "0", "spellcheck": "false", "title": _AMOUNT_HINT,

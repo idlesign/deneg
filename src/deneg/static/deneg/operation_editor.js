@@ -50,7 +50,7 @@
 
             const transfer = this.category.value === "transfer";
             const currency = this.account.selectedOptions[0]?.dataset.currency;
-            this.target.closest("[data-operation-target]").hidden = this.target.disabled = !transfer;
+            this.target.disabled = !transfer;
 
             for (const option of this.target.options) {
                 const excluded = Boolean(option.value && (
