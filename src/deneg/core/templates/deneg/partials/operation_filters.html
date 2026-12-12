@@ -1,5 +1,5 @@
 {% load i18n %}
-<details id="operation-filters" class="rounded-box border border-base-300 bg-base-100"{% if query %} open{% endif %}
+<details id="operation-filters" class="rounded-box border border-base-content/15 bg-base-100"{% if query %} open{% endif %}
          {% if oob %}hx-swap-oob="true"{% endif %}>
     <summary class="cursor-pointer px-3 py-2 text-sm font-medium">{% translate "Filters" %}</summary>
     <form method="get" action="{{ page_url }}" class="px-3 pb-3"

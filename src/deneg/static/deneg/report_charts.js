@@ -5,7 +5,15 @@
     if (!Chart) return;
 
     const charts = new WeakMap();
-    const axisLabelSelector = ".x.axis text";
+    const axisSelector = ".x.axis";
+    const axisLabelSelector = `${axisSelector} text`;
+    const axisLabelGap = 4;
+    const barSelector = ".dataset-units .bar[data-point-index]";
+
+    function getInitials(name) {
+        const letters = Array.from(name.matchAll(/([\p{L}\p{N}]\p{M}*)[\p{L}\p{M}\p{N}]*/gu), ([, letter]) => letter);
+        return letters.length ? letters : [name.match(/\S/u)?.[0] ?? ""];
+    }
 
     class CategoryChart {
         constructor(card) {
@@ -43,9 +51,15 @@
             this.plot.addEventListener("pointerover", ({ target }) => {
                 target.classList.toggle("report-chart-link", this.hasChildren(this.getPoint(target)));
             });
+            this.plot.addEventListener("mousemove", ({ target }) => {
+                if (!target.closest(barSelector)) this.chart.hideTooltip();
+            });
 
             this.labelObserver = new MutationObserver((changes) => {
-                if (changes.some(({ addedNodes }) => Array.from(addedNodes).some((node) => node instanceof SVGElement))) {
+                if (changes.some(({ target, addedNodes }) => Array.from(addedNodes).some((node) =>
+                    node instanceof SVGElement &&
+                    (target.matches(axisSelector) || node.matches(axisSelector) || node.querySelector(axisSelector))
+                ))) {
                     this.fitLabels();
                 }
             });
@@ -55,11 +69,46 @@
         }
 
         fitLabels() {
-            for (const label of this.plot.querySelectorAll(".dataset-bars .data-point-value")) {
-                const bar = label.previousElementSibling;
-                if (bar && label.getComputedTextLength() + 2 > bar.getBBox().width) {
-                    label.setAttribute("visibility", "hidden");
-                }
+            const labels = Array.from(this.plot.querySelectorAll(axisLabelSelector));
+            const { unitWidth, xAxis: { positions } } = this.chart.state;
+            const language = document.documentElement.lang;
+
+            // Frappe shortens ticks by character count; use the rendered text width instead.
+            for (const [index, label] of labels.entries()) {
+                label.textContent = this.labels[index];
+            }
+
+            const abbreviated = labels.flatMap((label, index) => {
+                if (label.getComputedTextLength() + axisLabelGap <= unitWidth) return [];
+
+                return [{ label, initials: getInitials(this.points[index].name) }];
+            });
+
+            for (const { label, initials } of abbreviated) {
+                label.textContent = initials.join("").toLocaleUpperCase(language);
+            }
+
+            const dense = abbreviated.filter(({ label, initials }) =>
+                initials.length > 1 && label.getComputedTextLength() + axisLabelGap > unitWidth
+            );
+
+            for (const { label, initials } of dense) {
+                label.textContent = initials[0].toLocaleUpperCase(language);
+            }
+
+            // Space out the remaining ticks if there is less room than a single initial needs.
+            let rightEdge = -Infinity;
+            const visible = labels.map((label, index) => {
+                const halfWidth = label.getComputedTextLength() / 2;
+                const center = positions[index];
+                if (center - halfWidth < rightEdge + axisLabelGap) return false;
+
+                rightEdge = center + halfWidth;
+                return true;
+            });
+
+            for (const [index, label] of labels.entries()) {
+                label.setAttribute("visibility", visible[index] ? "visible" : "hidden");
             }
         }
 
@@ -69,7 +118,7 @@
         }
 
         getPoint(target) {
-            const bar = target.closest(".dataset-units [data-point-index]");
+            const bar = target.closest(barSelector);
             if (bar) return this.points[Number(bar.dataset.pointIndex)];
 
             if (target.matches(axisLabelSelector)) {
@@ -99,8 +148,9 @@
                 this.points.push({ name: this.ownLabel, amount: branch.own, previous: branch.previous_own });
             }
 
+            this.labels = this.points.map((point) => this.hasChildren(point) ? `${point.name} ›` : point.name);
             const data = {
-                labels: this.points.map((point) => this.hasChildren(point) ? `${point.name} ›` : point.name),
+                labels: this.labels,
                 datasets: this.periods.map(({ name, field }) => ({
                     name,
                     values: this.points.map((point) => point[field] / this.divisor),
@@ -108,6 +158,7 @@
             };
 
             if (this.chart) {
+                this.chart.hideTooltip();
                 this.chart.update(data);
             } else {
                 this.chart = new Chart(this.plot, {
@@ -121,7 +172,7 @@
                         formatTooltipX: (label, index) => this.points[index]?.name ?? label,
                         formatTooltipY: this.formatAmount,
                     },
-                    valuesOverPoints: true,
+                    valuesOverPoints: false,
                     showLegend: false,
                     animate: false,
                     disableEntryAnimation: true,

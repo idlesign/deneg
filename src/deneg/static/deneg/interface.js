@@ -366,10 +366,51 @@
         }
     }
 
+    class DisclosurePreference {
+        constructor(key) {
+            this.key = key;
+        }
+
+        load() {
+            if (this.unsavedOpen !== undefined) return this.unsavedOpen;
+
+            try {
+                const saved = localStorage.getItem(this.key);
+                if (saved === "true" || saved === "false") return saved === "true";
+            } catch {
+                // Keep the HTML default when browser storage is unavailable.
+            }
+
+            return undefined;
+        }
+
+        save(open) {
+            try {
+                localStorage.setItem(this.key, `${open}`);
+                this.unsavedOpen = undefined;
+            } catch {
+                // Keep the choice across fragment updates even without storage.
+                this.unsavedOpen = open;
+            }
+        }
+    }
+
     class ReportTree {
+        static preference = new DisclosurePreference("deneg.reportTreeOpen");
+
         static enhance(root) {
             for (const controls of root.querySelectorAll("[data-report-disclosure]")) {
-                controls.hidden = !controls.closest("[data-report-tree]").querySelector("details");
+                const branches = controls.closest("[data-report-tree]").querySelectorAll("details");
+                controls.hidden = !branches.length;
+                const open = this.preference.load();
+
+                if (open !== undefined) this.setOpen(branches, open);
+            }
+        }
+
+        static setOpen(branches, open) {
+            for (const branch of branches) {
+                branch.open = open;
             }
         }
 
@@ -378,18 +419,50 @@
             if (!button) return;
 
             const open = button.dataset.reportOpen === "true";
-            for (const branch of button.closest("[data-report-tree]").querySelectorAll("details")) {
-                branch.open = open;
+            this.setOpen(button.closest("[data-report-tree]").querySelectorAll("details"), open);
+            this.preference.save(open);
+        }
+    }
+
+    class OperationFilters {
+        static selector = "#operation-filters";
+        static preference = new DisclosurePreference("deneg.operationFiltersOpen");
+
+        static restore(root) {
+            const panel = root.matches?.(this.selector) ? root : root.querySelector(this.selector);
+            if (!panel) return;
+
+            const open = this.preference.load();
+            if (open !== undefined) panel.open = open;
+        }
+
+        static rememberToggle(event) {
+            const summary = event.target.closest(`${this.selector} > summary`);
+
+            if (summary && !event.defaultPrevented) {
+                // The native details toggle runs after the summary click.
+                this.preference.save(!summary.parentElement.open);
             }
         }
+    }
+
+    function enhanceDisclosures(root) {
+        ReportTree.enhance(root);
+        OperationFilters.restore(root);
     }
 
     const dialog = new ActionDialog(document.querySelector("#action-dialog"));
     const tree = document.querySelector("#category-tree");
     const categoryTree = tree ? new CategoryTree(tree) : null;
     FilteredSelect.enhance(document);
-    ReportTree.enhance(document);
-    document.addEventListener("click", ReportTree.toggle);
+    enhanceDisclosures(document);
+    document.addEventListener("click", (event) => {
+        ReportTree.toggle(event);
+        OperationFilters.rememberToggle(event);
+    });
+    window.addEventListener("pageshow", ({ persisted }) => {
+        if (persisted) enhanceDisclosures(document);
+    });
 
     const importButton = document.querySelector("[data-import-submit]");
     if (importButton) {
@@ -419,7 +492,7 @@
 
     document.addEventListener("htmx:afterSettle", ({ target }) => {
         FilteredSelect.enhance(target);
-        ReportTree.enhance(target);
+        enhanceDisclosures(target);
 
         if (target === dialog.content) {
             dialog.show();

@@ -1,5 +1,8 @@
 # deneg changelog
 
+### Unreleased
+* ++ Use initials for crowded chart labels and show full names and amounts on hover. Remember Summary and operation filter disclosure states.
+
 ### v0.6.1 [2026-12-12]
 * ** Clarify the label for the journal total across all pages.
 * ** Exclude transfers from journal totals unless an account is selected.
