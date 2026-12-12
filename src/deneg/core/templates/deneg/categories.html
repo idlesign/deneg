@@ -1,5 +1,5 @@
 {% extends "deneg/base.html" %}
-{% load deneg_tags i18n %}
+{% load i18n %}
 {% load staticv from etc_misc %}
 
 {% block title %}{% translate "Operations" %}{% endblock %}
@@ -13,25 +13,7 @@
                 {% include "deneg/partials/operation_panel.html" %}
             </div>
             <section id="branch-operations" class="min-w-0 space-y-3" aria-labelledby="branch-heading">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 id="branch-heading" class="min-w-0 break-words text-base font-semibold">
-                        {% if selected %}{% category_label selected.category user.pk selected.path %}{% elif transfers %}{% translate "Transfers" %}{% else %}{% translate "All operations" %}{% endif %}
-                    </h2>
-                    {% if selected %}
-                        <div class="flex gap-1">
-                            {% translate "Add subcategory" as add_label %}
-                            {% translate "Edit category" as edit_label %}
-                            {% url "deneg:category_create" as category_create %}
-                            {% url "deneg:category_edit" selected.category.pk as category_edit %}
-                            {% with parent=selected.category.pk|urlencode %}
-                                {% include "deneg/partials/dialog_action.html" with href=category_create|add:"?parent="|add:parent label=add_label icon="add" %}
-                            {% endwith %}
-                            {% include "deneg/partials/dialog_action.html" with href=category_edit label=edit_label icon="edit" %}
-                        </div>
-                    {% endif %}
-                </div>
-                {% include "deneg/partials/operation_filters.html" %}
-                {% include "deneg/partials/category_results.html" %}
+                {% include "deneg/partials/category_journal.html" %}
             </section>
         </div>
         {% include "deneg/partials/category_tree.html" %}

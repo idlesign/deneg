@@ -36,9 +36,8 @@
             this.toggle = tree.querySelector("[data-toggle-category-tree]");
             this.heading = tree.querySelector("[data-category-heading]");
             this.content = tree.querySelector("#category-tree-content");
+            this.list = tree.querySelector("#category-tree-items");
             this.search = tree.querySelector("[data-category-search] input");
-            this.items = Array.from(tree.querySelectorAll("[data-tree-item]"));
-            this.byKey = new Map(this.items.map((item) => [item.dataset.treeItem, item]));
             this.branches = {};
             this.collapsed = false;
 
@@ -54,6 +53,7 @@
             this.toggle.addEventListener("click", () => {
                 this.collapsed = !this.collapsed;
                 this.refresh();
+                this.revealCurrent();
                 this.save();
             });
             tree.addEventListener("click", (event) => {
@@ -66,11 +66,49 @@
                     this.save();
                 }
             });
-            if (this.search) {
-                this.search.parentElement.hidden = false;
-                this.search.addEventListener("input", () => this.refresh());
+            this.search.addEventListener("input", () => this.refresh());
+            this.list.addEventListener("htmx:oobBeforeSwap", () => {
+                this.scrollBeforeSwap = this.list.scrollTop;
+            });
+            this.refreshItems();
+        }
+
+        refreshItems(reveal = true) {
+            this.items = Array.from(this.list.querySelectorAll("[data-tree-item]"));
+            this.byKey = new Map(this.items.map((item) => [item.dataset.treeItem, item]));
+            this.search.parentElement.hidden = !this.items.length;
+
+            for (const item of this.list.querySelectorAll("[data-tree-initial-open='ancestor']")) {
+                this.branches[item.dataset.treeItem] = true;
             }
+
             this.refresh();
+            const current = this.list.querySelector("[data-tree-item] [aria-current='page']");
+
+            if (this.search.value && current?.closest("[data-tree-item]").hidden) {
+                this.search.value = "";
+                this.refresh();
+            }
+
+            if (this.scrollBeforeSwap !== undefined) {
+                this.list.scrollTop = this.scrollBeforeSwap;
+                this.scrollBeforeSwap = undefined;
+            }
+
+            if (reveal) this.revealCurrent();
+        }
+
+        revealCurrent() {
+            const current = this.list.querySelector("[aria-current='page']");
+            if (!current || current.closest("[hidden]")) return;
+
+            const row = current.getBoundingClientRect();
+            const list = this.list.getBoundingClientRect();
+            if (row.top < list.top) {
+                this.list.scrollTop += row.top - list.top;
+            } else if (row.bottom > list.bottom) {
+                this.list.scrollTop += row.bottom - list.bottom;
+            }
         }
 
         findBranches(words) {
@@ -107,7 +145,7 @@
             this.toggle.title = label;
             this.toggle.setAttribute("aria-label", label);
 
-            const query = normalizeSearch(this.search?.value ?? "");
+            const query = normalizeSearch(this.search.value);
             const matches = query ? this.findBranches(query.split(/\s+/)) : null;
             const hiddenChildren = new Set();
 
@@ -367,6 +405,16 @@
             if (event.persisted) importButton.disabled = false;
         });
     }
+
+    document.addEventListener("htmx:configRequest", ({ detail }) => {
+        if (detail.elt.matches("[data-tree-link]")) {
+            detail.path = detail.elt.getAttribute("href");
+        }
+    });
+
+    document.addEventListener("htmx:afterSwap", ({ detail, target }) => {
+        if (target.id === "branch-operations") categoryTree?.refreshItems(!detail.boosted);
+    });
 
     document.addEventListener("htmx:afterSettle", ({ target }) => {
         FilteredSelect.enhance(target);

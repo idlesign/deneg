@@ -52,6 +52,11 @@ class CategoryTreeView(OperationEditorView):
         return selected
 
     @cached_property
+    def category_parents(self) -> set[int]:
+        """Reuse the category tree to identify branches with children."""
+        return {node.category.parent_id for node in self.category_tree.nodes.values() if node.depth}
+
+    @cached_property
     def filter_query(self) -> QueryDict:
         """Keep list filters separate from pagination and the operation date."""
         query = self.request.GET.copy()
@@ -78,7 +83,7 @@ class CategoryTreeView(OperationEditorView):
         partial = self.is_partial()
         ajax_target = request.ajax.target if partial else None
 
-        if partial and ajax_target not in {"operation-dock", "operation-panel"}:
+        if partial and ajax_target not in {"operation-dock", "operation-panel", "branch-operations"}:
             response = render(request, "deneg/partials/category_results.html", self._get_list_context())
             response.headers["HX-Replace-Url"] = request.get_full_path()
             return response
@@ -94,7 +99,7 @@ class CategoryTreeView(OperationEditorView):
         if ajax_target == "operation-dock":
             return self._render_journal_update(form, refresh_filters=True)
 
-        if partial:
+        if ajax_target == "operation-panel":
             return render(request, "deneg/partials/operation_panel.html", self._get_operation_context(form))
 
         return self._render_workspace(form)
@@ -218,6 +223,9 @@ class CategoryTreeView(OperationEditorView):
         return {
             "filter_form": selection.form,
             "selected": selected,
+            "can_delete_category": (
+                selected is not None and selected.category.pk not in self.category_parents and selected.category.is_empty()
+            ),
             "transfers": transfers,
             "show_category": selected is None and not transfers,
             "rows": rows,
@@ -239,7 +247,6 @@ class CategoryTreeView(OperationEditorView):
             for kind, heading in ((Category.Kind.EXPENSE, _("Expenses")), (Category.Kind.INCOME, _("Income")))
             if (branch := [node for node in nodes if node.category.kind == kind])
         ]
-        expanded = {node.category.pk for node in nodes if node.depth == 0}
         ancestors = set()
         current = self.selected
 
@@ -250,10 +257,11 @@ class CategoryTreeView(OperationEditorView):
         context.update(
             **self._get_operation_context(form),
             category_groups=groups,
-            expanded_categories=expanded | ancestors,
-            category_parents={node.category.parent_id for node in nodes if node.depth},
+            category_ancestors=ancestors,
+            category_parents=self.category_parents,
         )
-        return render(self.request, "deneg/categories.html", context)
+        template = "deneg/partials/category_update.html" if self.is_partial() else "deneg/categories.html"
+        return render(self.request, template, context)
 
     def _get_operation_form(self, **kwargs: Any) -> OperationForm:
         return OperationForm(book=self.book, actor=self.request.user, category_tree=self.category_tree, **kwargs)
@@ -421,6 +429,13 @@ class CategoryDetailView(LedgerView):
             else:
                 target = reverse("deneg:category_branch", args=[saved.pk])
 
+                if self.is_dialog():
+                    location = {
+                        "path": target, "target": "#branch-operations", "swap": "innerHTML show:none",
+                        "push": "false" if self.request.ajax.url == self.request.build_absolute_uri(target) else "true",
+                    }
+                    return HttpResponse(headers={"HX-Location": dumps(location), "HX-Trigger": "deneg:close-action-dialog"})
+
                 if self.is_partial():
                     return HttpResponse(headers={"HX-Redirect": target})
 
@@ -432,3 +447,46 @@ class CategoryDetailView(LedgerView):
             return render(self.request, "deneg/partials/category_form.html", context)
 
         return render(self.request, "deneg/category_form.html", context)
+
+class CategoryDeleteView(LedgerView):
+    """Confirm and delete an empty category in the active book."""
+
+    http_method_names = ["get", "head", "post"]
+    varies_on_htmx = True
+
+    def get(self, request: HttpRequest, category_id: int) -> HttpResponse:
+        """Show the confirmation without deleting anything."""
+        return self._show_delete(category_id)
+
+    def post(self, request: HttpRequest, category_id: int) -> HttpResponse:
+        """Delete the category only after confirmation."""
+        return self._show_delete(category_id, confirmed=request.POST.get("confirm") == "yes")
+
+    def _show_delete(self, category_id: int, *, confirmed: bool = False) -> HttpResponse:
+        category = get_object_or_404(self.book.categories.select_related("parent"), pk=category_id)
+        notice = ""
+
+        if confirmed:
+
+            try:
+                ChartOfAccounts.delete_category(book=self.book, category=category)
+
+            except ValidationError as error:
+                notice = error.messages[0]
+
+            else:
+                messages.success(self.request, _("Category deleted."))
+                parent = category.parent
+                target = (
+                    reverse("deneg:category_branch", args=[parent.pk])
+                    if parent is not None and parent.book_id == self.book.pk else reverse("deneg:categories")
+                )
+                return HttpResponse(headers={"HX-Redirect": target}) if self.is_dialog() else redirect(target)
+
+        dialog = self.is_dialog()
+        context = {
+            "category": category, "dialog": dialog, "confirm_delete": True,
+            "can_delete": not notice and category.is_empty(), "notice": notice,
+        }
+        template = "deneg/partials/category_delete.html" if dialog else "deneg/category_form.html"
+        return render(self.request, template, context)

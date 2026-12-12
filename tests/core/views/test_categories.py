@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
+from json import loads
 from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
@@ -13,7 +14,7 @@ from django.urls import reverse
 from deneg.core.models import Category, Operation
 from deneg.core.services.ledger import ChartOfAccounts, Journal
 
-from .support import Markup, follow_hx_location
+from .support import Markup, follow_hx_location, get_csrf_fields
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -37,6 +38,10 @@ def url_category_edit() -> Callable[[Category], str]:
 @pytest.fixture
 def url_category_create() -> str:
     return reverse("deneg:category_create")
+
+@pytest.fixture
+def url_category_delete() -> Callable[[Category], str]:
+    return lambda category: reverse("deneg:category_delete", args=[category.pk])
 
 @pytest.fixture
 def lunch(book: Book, expense_category: Category) -> Category:
@@ -103,6 +108,29 @@ def test_branch_includes_descendants_and_can_be_filtered_in_place(
     filtered_row, = _operation_rows(filtered)
     assert "Home meal" in filtered_row
 
+def test_tree_links_switch_categories_in_place(
+    ledger_client: Client, url_category_branch: Callable[..., str], expense_category: Category, lunch: Category,
+    expense_recorder: Callable[[Category, str], Operation],
+) -> None:
+    expense_recorder(lunch, "Lunch receipt")
+    expense_recorder(lunch, "Other expense")
+    current = ledger_client.get(url_category_branch(expense_category, description="receipt"))
+    target = url_category_branch(lunch, description="receipt")
+    items = Markup.get_by_id(parse_html(current.content.decode()), "div", "category-tree-items")
+    navigation = dict(items.attributes)
+    link = next(dict(node.attributes) for node in Markup.iter_elements(items, "a") if "Lunch" in node)
+
+    selected = ledger_client.get(link["href"], headers={
+        "HX-Request": "true", "HX-Boosted": "true", "HX-Target": navigation["hx-target"].removeprefix("#"),
+    })
+
+    assert link["href"] == target
+    assert navigation["hx-boost"] == "true" and navigation["hx-swap"] == "innerHTML show:none"
+    assert selected.status_code == 200 and b"<main " not in selected.content
+    assert b"Food / Lunch" in selected.content
+    row, = _operation_rows(selected)
+    assert "Lunch receipt" in row
+
 def test_tree_marks_only_categories_linked_to_the_current_user(
     ledger_client: Client, url_category_branch: Callable[..., str], book: Book, expense_category: Category, lunch: Category,
     user: User, user_create: Callable[..., User],
@@ -161,7 +189,122 @@ def test_subcategory_form_opens_and_saves_in_a_dialog(
     assert created.parent == expense_category
     assert created.user_id == partner.pk
     assert created.accepts_operations
-    assert saved.headers["HX-Redirect"] == url_category_branch(created)
+    location = loads(saved.headers["HX-Location"])
+    assert location["path"] == url_category_branch(created) and location["target"] == "#branch-operations"
+    assert saved.headers["HX-Trigger"] == "deneg:close-action-dialog"
+    assert "HX-Redirect" not in saved.headers
+
+    updated = follow_hx_location(ledger_client, saved)
+
+    assert updated.status_code == 200 and b"<main " not in updated.content
+    updated_page = parse_html(updated.content.decode())
+    heading = Markup.get_by_id(updated_page, "h2", "branch-heading")
+    assert Markup.get_text(heading).strip() == "Food / New branch"
+    items = Markup.get_by_id(updated_page, "div", "category-tree-items")
+    assert dict(items.attributes)["hx-swap-oob"] == "innerHTML"
+    current, = [dict(link.attributes) for link in Markup.iter_elements(items, "a") if "aria-current" in dict(link.attributes)]
+    assert current["href"] == url_category_branch(created)
+    assert b'data-tree-initial-open="ancestor"' in updated.content
+    panel = Markup.get_by_id(updated_page, "section", "operation-panel")
+    assert dict(panel.attributes)["hx-swap-oob"] == "true"
+
+def test_category_edit_refreshes_the_current_branch_without_navigation(
+    ledger_client: Client, url_category_branch: Callable[..., str], url_category_edit: Callable[[Category], str],
+    expense_category: Category, lunch: Category,
+) -> None:
+    branch = url_category_branch(lunch)
+    response = ledger_client.post(url_category_edit(lunch), {
+        **get_csrf_fields(ledger_client), "name": "Renamed", "parent": expense_category.pk, "accepts_operations": "on",
+    }, headers={"HX-Request": "true", "HX-Target": "action-dialog-content", "HX-Current-URL": f"http://testserver{branch}"})
+    refreshed = follow_hx_location(ledger_client, response)
+
+    assert "HX-Redirect" not in response.headers
+    location = loads(response.headers["HX-Location"])
+    assert location["path"] == branch and location["push"] == "false"
+    assert refreshed.status_code == 200 and b"Food / Renamed" in refreshed.content
+    lunch.refresh_from_db()
+    assert lunch.name == "Renamed"
+
+def test_empty_category_is_deleted_only_after_confirmation(
+    ledger_client: Client, url_category_branch: Callable[..., str], url_category_delete: Callable[[Category], str],
+    expense_category: Category, lunch: Category,
+) -> None:
+    target = url_category_delete(lunch)
+    parent_url = url_category_branch(expense_category)
+    headers = {"HX-Request": "true", "HX-Target": "action-dialog-content"}
+    branch = ledger_client.get(url_category_branch(lunch))
+    actions = Markup.get_by_id(parse_html(branch.content.decode()), "div", "category-actions")
+    link, = [node for node in Markup.iter_elements(actions, "a") if dict(node.attributes).get("href") == target]
+
+    ordinary = ledger_client.get(target)
+    dialog = ledger_client.get(target, headers=headers)
+    missing_token = ledger_client.post(target, {"confirm": "yes"})
+    unconfirmed = ledger_client.post(target, get_csrf_fields(ledger_client), headers=headers)
+
+    attrs = dict(link.attributes)
+    assert attrs["aria-label"] == "Delete category" and "btn-error" in attrs["class"].split()
+    assert list(Markup.iter_elements(link, "svg"))
+    assert ordinary.status_code == dialog.status_code == unconfirmed.status_code == 200
+    assert b"Delete category" in ordinary.content
+    assert "Delete “Lunch”? This cannot be undone." in dialog.content.decode()
+    assert b'name="confirm" value="yes"' in dialog.content
+    assert missing_token.status_code == 403
+    assert expense_category.children.get() == lunch
+
+    deleted = ledger_client.post(target, {**get_csrf_fields(ledger_client), "confirm": "yes"}, headers=headers)
+    refreshed = ledger_client.get(parent_url)
+
+    assert deleted.headers["HX-Redirect"] == parent_url
+    assert not expense_category.children.exists()
+    assert b"Category deleted." in refreshed.content
+    assert url_category_delete(expense_category).encode() in refreshed.content
+
+@pytest.mark.parametrize("dependency", ["operation", "subcategory"])
+def test_category_delete_rechecks_dependencies_after_opening_confirmation(
+    ledger_client: Client, url_category_branch: Callable[..., str], url_category_delete: Callable[[Category], str],
+    expense_category: Category, book: Book, expense_recorder: Callable[[Category, str], Operation], dependency: str,
+) -> None:
+    target = url_category_delete(expense_category)
+    confirmation = ledger_client.get(target)
+
+    if dependency == "operation":
+        related = expense_recorder(expense_category, "Recorded expense")
+
+    else:
+        related = ChartOfAccounts.save_category(book=book, name="Child", kind=expense_category.kind, parent=expense_category)
+
+    branch = ledger_client.get(url_category_branch(expense_category, description="Other description"))
+    attempted = ledger_client.post(target, {**get_csrf_fields(ledger_client), "confirm": "yes"})
+
+    assert b'name="confirm" value="yes"' in confirmation.content
+    assert target.encode() not in branch.content
+    assert b"Only categories without operations or subcategories can be deleted." in attempted.content
+    assert b'name="confirm" value="yes"' not in attempted.content
+    expense_category.refresh_from_db()
+    related.refresh_from_db()
+
+def test_category_delete_action_updates_when_the_last_operation_changes(
+    ledger_client: Client, url_category_branch: Callable[..., str], url_category_delete: Callable[[Category], str],
+    url_operation_delete: Callable[[Operation], str], expense_category: Category, bank: Account,
+) -> None:
+    target = url_category_branch(expense_category)
+    delete_url = url_category_delete(expense_category).encode()
+    headers = {"HX-Request": "true", "HX-Current-URL": f"http://testserver{target}"}
+
+    added = ledger_client.post(target, {
+        **get_csrf_fields(ledger_client), "category": expense_category.pk, "account": bank.pk,
+        "posted_on": _DAY.isoformat(), "amount": "12", "description": "Example",
+    }, headers={**headers, "HX-Target": "operation-panel"})
+    operation = expense_category.operations.get()
+    deleted = ledger_client.post(url_operation_delete(operation), {
+        **get_csrf_fields(ledger_client), "confirm": "yes", "return_to": target,
+    }, headers={**headers, "HX-Target": "action-dialog-content"})
+    refreshed = follow_hx_location(ledger_client, deleted)
+
+    assert added.status_code == refreshed.status_code == 200
+    assert b'id="category-actions" class="flex gap-1" hx-swap-oob="true"' in added.content
+    assert b'id="category-tree-items"' not in added.content
+    assert delete_url not in added.content and delete_url in refreshed.content
 
 def test_category_changes_keep_the_amount_and_assignments(
     ledger_client: Client, expense_category: Category, lunch: Category, expense_recorder: Callable[[Category, str], Operation],

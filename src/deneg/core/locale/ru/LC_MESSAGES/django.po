@@ -242,6 +242,7 @@ msgid "Kind"
 msgstr "Тип"
 
 #: src/deneg/core/models/category.py:23 src/deneg/core/templates/deneg/partials/operation_suggestion.html
+#: src/deneg/core/templates/deneg/partials/category_tree.html:2
 msgid "Categories"
 msgstr "Категории"
 
@@ -481,31 +482,27 @@ msgstr "Часть названия"
 msgid "No matching operations."
 msgstr "По заданным условиям операций нет."
 
-#: src/deneg/core/templates/deneg/partials/category_tree.html:2
-msgid "Category tree"
-msgstr "Дерево категорий"
-
-#: src/deneg/core/templates/deneg/partials/category_tree.html:4
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html:2
 msgid "Expand or collapse branch"
 msgstr "Развернуть или свернуть ветку"
 
+#: src/deneg/core/templates/deneg/partials/category_tree.html:4
+msgid "Collapse categories"
+msgstr "Свернуть категории"
+
 #: src/deneg/core/templates/deneg/partials/category_tree.html:5
-msgid "Collapse category tree"
-msgstr "Свернуть дерево категорий"
+msgid "Expand categories"
+msgstr "Развернуть категории"
 
 #: src/deneg/core/templates/deneg/partials/category_tree.html:6
-msgid "Expand category tree"
-msgstr "Развернуть дерево категорий"
-
-#: src/deneg/core/templates/deneg/partials/category_tree.html:7
 msgid "Find category"
 msgstr "Найти категорию"
 
-#: src/deneg/core/templates/deneg/partials/category_tree.html:63
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html:49
 msgid "No categories yet."
 msgstr "Категорий пока нет."
 
-#: src/deneg/core/templates/deneg/partials/category_tree.html:65
+#: src/deneg/core/templates/deneg/partials/category_tree_items.html:51
 msgid "No matching categories."
 msgstr "Ничего не найдено"
 
@@ -518,6 +515,30 @@ msgstr "Закрыть"
 #: src/deneg/core/templates/deneg/partials/operation_rows.html:4
 msgid "Delete operation"
 msgstr "Удалить операцию"
+
+#: src/deneg/core/templates/deneg/category_form.html
+#: src/deneg/core/templates/deneg/partials/category_actions.html
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+msgid "Delete category"
+msgstr "Удалить категорию"
+
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+msgid "Delete"
+msgstr "Удалить"
+
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+#, python-format
+msgid "Delete “%(name)s”? This cannot be undone."
+msgstr "Удалить «%(name)s»? Это действие нельзя отменить."
+
+#: src/deneg/core/services/ledger.py
+#: src/deneg/core/templates/deneg/partials/category_delete.html
+msgid "Only categories without operations or subcategories can be deleted."
+msgstr "Удалить можно только категорию без операций и подкатегорий."
+
+#: src/deneg/core/views/categories.py
+msgid "Category deleted."
+msgstr "Категория удалена."
 
 #: src/deneg/core/templates/deneg/partials/operation_panel.html:12
 msgid "Edit operation"

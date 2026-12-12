@@ -3,6 +3,7 @@ from datetime import date
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.utils.translation import gettext_lazy as _
 
 from ..models import Account, Book, Category, Currency, Operation, User
@@ -81,6 +82,19 @@ class ChartOfAccounts:
         stored.full_clean()
         stored.save()
         return stored
+
+    @classmethod
+    @transaction.atomic
+    def delete_category(cls, *, book: Book, category: Category) -> None:
+        """Delete a category only if no operation or child keeps it in use."""
+        book.require_exists(for_update=True)
+        stored = cls.get_category(book, category)
+
+        try:
+            stored.delete()
+
+        except ProtectedError as error:
+            raise ValidationError(_("Only categories without operations or subcategories can be deleted.")) from error
 
     @staticmethod
     def get_account(book: Book, account: Account | None) -> Account:

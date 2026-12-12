@@ -1,4 +1,4 @@
-<a class="btn{% if icon or not danger %} btn-outline btn-sm{% endif %}{% if icon %} btn-square{% endif %} {% if danger %}btn-error{% if icon %} mr-auto{% endif %}{% else %}border-base-content/30{% endif %}"
+<a class="btn{% if icon or not danger %}{% if not solid %} btn-outline{% endif %} btn-sm{% endif %}{% if icon %} btn-square{% endif %} {% if danger %}btn-error{% if icon %} mr-auto{% endif %}{% else %}border-base-content/30{% endif %}"
    href="{{ href }}" hx-get="{{ href }}" hx-target="#action-dialog-content" hx-swap="innerHTML"
    hx-sync="#action-dialog:replace"{% if icon %} aria-label="{{ label }}"{% if not hide_title %} title="{{ label }}"{% endif %}{% endif %}>
     {% if icon %}{% include "deneg/partials/icon.html" %}{% else %}{{ label }}{% endif %}

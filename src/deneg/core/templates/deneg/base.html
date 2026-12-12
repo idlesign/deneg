@@ -12,6 +12,7 @@
     {% block ledger_styles %}{% endblock %}
     <script src="{% staticv 'deneg/toasts.js' %}" defer></script>
     {% if user.is_authenticated %}
+        <meta name="htmx-config" content='{"refreshOnHistoryMiss": true}'>
         <script src="{% staticv 'deneg/htmx.min.js' %}" defer></script>
         <script src="{% staticv 'deneg/interface.js' %}" defer></script>
         <script src="{% staticv 'deneg/operation_editor.js' %}" defer></script>

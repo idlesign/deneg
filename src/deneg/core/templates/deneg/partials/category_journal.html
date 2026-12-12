@@ -1,0 +1,9 @@
+{% load deneg_tags i18n %}
+<div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 id="branch-heading" class="min-w-0 break-words text-base font-semibold">
+        {% if selected %}{% category_label selected.category user.pk selected.path %}{% elif transfers %}{% translate "Transfers" %}{% else %}{% translate "All operations" %}{% endif %}
+    </h2>
+    {% if selected %}{% include "deneg/partials/category_actions.html" %}{% endif %}
+</div>
+{% include "deneg/partials/operation_filters.html" %}
+{% include "deneg/partials/category_results.html" %}

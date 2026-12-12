@@ -41,7 +41,9 @@ def test_workspace_uses_localized_navigation_and_operation_form(
 
     assert english.status_code == russian.status_code == 200
     assert "aria-current=\"page\">Operations</a>" in english.content.decode()
+    assert b"aria-label=\"Categories\"" in english.content
     content = russian.content.decode()
     assert "aria-current=\"page\">Операции</a>" in content
+    assert "aria-label=\"Категории\"" in content
     assert "value=\"transfer\">Перевод</option>" in content
     assert "Новая операция" in content

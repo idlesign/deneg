@@ -1,0 +1,16 @@
+{% load i18n %}
+<div id="category-actions" class="flex gap-1"{% if oob %} hx-swap-oob="true"{% endif %}>
+    {% translate "Add subcategory" as add_label %}
+    {% translate "Edit category" as edit_label %}
+    {% url "deneg:category_create" as category_create %}
+    {% url "deneg:category_edit" selected.category.pk as category_edit %}
+    {% with parent=selected.category.pk|urlencode %}
+        {% include "deneg/partials/dialog_action.html" with href=category_create|add:"?parent="|add:parent label=add_label icon="add" %}
+    {% endwith %}
+    {% include "deneg/partials/dialog_action.html" with href=category_edit label=edit_label icon="edit" %}
+    {% if can_delete_category %}
+        {% translate "Delete category" as delete_label %}
+        {% url "deneg:category_delete" selected.category.pk as category_delete %}
+        {% include "deneg/partials/dialog_action.html" with href=category_delete label=delete_label icon="delete" danger=True solid=True %}
+    {% endif %}
+</div>

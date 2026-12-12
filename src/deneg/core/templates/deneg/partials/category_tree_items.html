@@ -1,0 +1,54 @@
+{% load deneg_tags i18n l10n %}
+{% translate "Expand or collapse branch" as branch_label %}
+{% url "deneg:categories" as all_operations %}
+{% url "deneg:transfers" as transfers_url %}
+{% querystring query as filters %}
+<div id="category-tree-items" class="max-h-72 overflow-y-auto p-2 lg:max-h-none lg:min-h-0"
+     hx-boost="true" hx-target="#branch-operations" hx-swap="innerHTML show:none" hx-sync="this:replace"
+     {% if oob %}hx-swap-oob="innerHTML"{% endif %}>
+    <a href="{{ all_operations }}{{ filters }}" data-tree-link
+       class="flex items-center gap-2 rounded-field px-2 py-1.5 text-sm font-medium hover:bg-base-200{% if not selected and not transfers %} bg-accent text-accent-content{% endif %}"
+       {% if not selected and not transfers %}aria-current="page"{% endif %}>
+        {% include "deneg/partials/icon.html" with icon="list" %}
+        {% translate "All operations" %}
+    </a>
+    <a href="{{ transfers_url }}{{ filters }}" data-tree-link
+       class="flex items-center gap-2 rounded-field px-2 py-1.5 text-sm font-medium hover:bg-base-200{% if transfers %} bg-accent text-accent-content{% endif %}"
+       {% if transfers %}aria-current="page"{% endif %}>
+        {% include "deneg/partials/icon.html" with icon="transfer" %}
+        {% translate "Transfers" %}
+    </a>
+    {% for heading, nodes in category_groups %}
+        <section class="mt-3" data-category-group>
+            <h3 class="rounded-field bg-base-200 px-2 py-1 text-[0.6875rem] font-semibold tracking-wide uppercase">{{ heading }}</h3>
+            <ul class="mt-1">
+                {% for node in nodes %}
+                    <li data-tree-item="{{ node.category.pk|unlocalize }}"
+                        data-tree-parent="{{ node.category.parent_id|default_if_none:''|unlocalize }}"
+                        {% if node.category.pk in category_ancestors %}data-tree-initial-open="ancestor"{% elif not node.depth %}data-tree-initial-open{% endif %}
+                        style="padding-inline-start: min(3rem, {{ node.depth|unlocalize }} * 0.75rem)">
+                        <div class="flex items-start">
+                            {% if node.category.pk in category_parents %}
+                                <button type="button" class="grid h-6 w-6 shrink-0 cursor-pointer place-items-center aria-expanded:rotate-90"
+                                        data-tree-branch title="{{ branch_label }}" aria-label="{{ branch_label }}: {{ node.category.name }}"
+                                        aria-expanded="true" hidden>
+                                    {% include "deneg/partials/icon.html" with icon="expand" %}
+                                </button>
+                            {% else %}
+                                <span class="w-6 shrink-0"></span>
+                            {% endif %}
+                            {% category_label node.category user.pk node.path as path_label %}
+                            <a href="{% url 'deneg:category_branch' node.category.pk %}{{ filters }}" data-tree-link
+                               aria-label="{{ path_label }}" title="{{ path_label }}"
+                               class="min-w-0 flex-1 break-words rounded-field px-1.5 py-1 text-xs hover:bg-base-200{% if node.category.pk == selected.category.pk %} bg-accent font-medium text-accent-content{% endif %}"
+                               {% if node.category.pk == selected.category.pk %}aria-current="page"{% endif %}>{% category_label node.category user.pk %}</a>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% empty %}
+        <p class="px-2 py-3 text-xs">{% translate "No categories yet." %}</p>
+    {% endfor %}
+    <p class="px-2 py-3 text-xs" data-category-empty role="status" hidden>{% translate "No matching categories." %}</p>
+</div>

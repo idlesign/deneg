@@ -1,6 +1,7 @@
 {% load deneg_tags i18n l10n %}
 <section id="{% if dialog %}dialog-operation-panel{% else %}operation-panel{% endif %}"
          {% if not dialog %}class="scroll-mt-3 rounded-box border border-base-300 bg-base-100 p-3 sm:p-4"{% endif %}
+         {% if oob %}hx-swap-oob="true"{% endif %}
          data-operation-mode="{% if confirmation %}delete{% elif row %}edit{% else %}add{% endif %}"
          {% if row and not confirmation %}data-edit-operation="{{ row.operation.pk|unlocalize }}"{% endif %}
          {% if form.errors %}data-operation-invalid{% endif %}

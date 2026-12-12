@@ -37,6 +37,10 @@ class Category(TimestampedModel):
     def __str__(self) -> str:
         return self.name
 
+    def is_empty(self) -> bool:
+        """Return whether the category has no operations or subcategories."""
+        return not (self.operations.exists() or self.children.exists())
+
     def get_display_name(self, user_id: int | None, *, path: str | None = None) -> str:
         """Mark the category name or path when it is linked to the given user."""
         label = self.name if path is None else path

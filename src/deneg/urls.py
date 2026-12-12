@@ -3,7 +3,7 @@ from django.views.generic import RedirectView
 
 from .core.views.accounts import AccountDetailView, AccountListView
 from .core.views.auth import AuthViews
-from .core.views.categories import CategoryDetailView, CategoryTreeView
+from .core.views.categories import CategoryDeleteView, CategoryDetailView, CategoryTreeView
 from .core.views.operations import (
     AccountOpeningView, OperationSuggestionsView, OperationDeleteView, OperationDescriptionView, OperationEditView,
 )
@@ -33,6 +33,7 @@ urlpatterns = [
             path("<int:category_id>/", include([
                 path("", CategoryTreeView.as_view(), name="category_branch"),
                 path("edit/", CategoryDetailView.as_view(), name="category_edit"),
+                path("delete/", CategoryDeleteView.as_view(), name="category_delete"),
             ])),
         ])),
         path("accounts/", include([

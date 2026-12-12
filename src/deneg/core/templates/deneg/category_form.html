@@ -2,11 +2,15 @@
 {% load i18n %}
 
 {% block title %}
-    {% if category %}{% translate "Edit category" %}{% else %}{% translate "Add category" %}{% endif %}
+    {% if confirm_delete %}{% translate "Delete category" %}{% elif category %}{% translate "Edit category" %}{% else %}{% translate "Add category" %}{% endif %}
 {% endblock %}
 
 {% block content %}
     <section class="mx-auto max-w-lg rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
-        {% include "deneg/partials/category_form.html" %}
+        {% if confirm_delete %}
+            {% include "deneg/partials/category_delete.html" %}
+        {% else %}
+            {% include "deneg/partials/category_form.html" %}
+        {% endif %}
     </section>
 {% endblock %}

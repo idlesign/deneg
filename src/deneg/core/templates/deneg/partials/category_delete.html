@@ -1,0 +1,27 @@
+{% load i18n %}
+{% url "deneg:category_delete" category.pk as delete_url %}
+<div class="mb-3 flex items-center justify-between gap-2">
+    <h1 class="text-lg font-semibold"{% if dialog %} id="dialog-heading"{% endif %}>{% translate "Delete category" %}</h1>
+    {% if dialog %}{% include "deneg/partials/dialog_close.html" %}{% endif %}
+</div>
+{% if can_delete %}
+    <p class="text-sm">{% blocktranslate with name=category.name %}Delete “{{ name }}”? This cannot be undone.{% endblocktranslate %}</p>
+{% else %}
+    <p class="text-sm text-error" role="alert">
+        {% if notice %}{{ notice }}{% else %}{% translate "Only categories without operations or subcategories can be deleted." %}{% endif %}
+    </p>
+{% endif %}
+<form method="post" action="{{ delete_url }}" class="mt-4 flex flex-wrap justify-end gap-2"
+      {% if dialog %}hx-post="{{ delete_url }}" hx-target="#action-dialog-content" hx-sync="this:drop"
+      hx-disabled-elt="find button[type='submit']"{% endif %}>
+    {% if dialog %}
+        <button class="btn btn-ghost btn-sm" type="button" data-close-dialog>{% translate "Cancel" %}</button>
+    {% else %}
+        <a class="btn btn-ghost btn-sm" href="{% url 'deneg:category_branch' category.pk %}">{% translate "Cancel" %}</a>
+    {% endif %}
+    {% if can_delete %}
+        {% csrf_token %}
+        <input type="hidden" name="confirm" value="yes">
+        <button class="btn btn-error btn-sm" type="submit">{% translate "Delete" %}</button>
+    {% endif %}
+</form>
