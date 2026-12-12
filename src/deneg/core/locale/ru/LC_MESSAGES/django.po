@@ -292,6 +292,10 @@ msgstr "Нельзя менять валюту счёта, по которому
 msgid "The account currency has changed. Check the amount and try again."
 msgstr "Валюта счёта изменилась. Проверьте сумму и попробуйте снова."
 
+#: src/deneg/core/services/ledger.py
+msgid "The currency precision has changed. Check the amount and try again."
+msgstr "Точность валюты изменилась. Проверьте сумму и попробуйте снова."
+
 #: src/deneg/core/services/ledger.py:62 src/deneg/core/services/ledger.py:96
 msgid "Choose an income or expense category."
 msgstr "Выберите категорию доходов или расходов."
@@ -840,6 +844,50 @@ msgstr "Книги"
 #: src/deneg/core/templates/deneg/settings.html
 msgid "No books yet."
 msgstr "Книг пока нет."
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "Currencies"
+msgstr "Валюты"
+
+#: src/deneg/core/forms/settings.py src/deneg/core/templates/deneg/settings.html
+msgid "Currency code"
+msgstr "Код валюты"
+
+#: src/deneg/core/forms/settings.py src/deneg/core/templates/deneg/settings.html
+msgid "Decimal places"
+msgstr "Знаков после запятой"
+
+#: src/deneg/core/forms/settings.py
+msgid "Use a three-letter currency code."
+msgstr "Введите трёхбуквенный код валюты."
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "No currencies yet."
+msgstr "Валют пока нет."
+
+#: src/deneg/core/templates/deneg/settings.html
+msgid "Add currency"
+msgstr "Добавить валюту"
+
+#: src/deneg/core/views/settings.py
+msgid "Currency added."
+msgstr "Валюта добавлена."
+
+#: src/deneg/core/views/settings.py
+msgid "Currency saved."
+msgstr "Валюта сохранена."
+
+#: src/deneg/core/views/settings.py
+msgid "This currency already exists."
+msgstr "Такая валюта уже есть."
+
+#: src/deneg/core/models/currency.py
+msgid "Some amounts are too large for this precision."
+msgstr "Некоторые суммы слишком велики для такой точности."
+
+#: src/deneg/core/models/currency.py
+msgid "Existing amounts cannot be represented without rounding."
+msgstr "Существующие суммы нельзя сохранить с такой точностью без округления."
 
 #: src/deneg/core/templates/deneg/book_settings.html
 #: src/deneg/core/templates/deneg/partials/book_clear.html

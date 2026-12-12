@@ -1,6 +1,7 @@
 # deneg changelog
 
 ### Unreleased
+* ++ Add currency creation and precision editing to Settings.
 * ++ Add empty category deletion and preserve category list position.
 * ++ Allow accounts without linked users.
 * -- Remove the Django admin interface.

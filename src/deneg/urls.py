@@ -8,7 +8,7 @@ from .core.views.operations import (
     AccountOpeningView, OperationSuggestionsView, OperationDeleteView, OperationDescriptionView, OperationEditView,
 )
 from .core.views.report import ReportView
-from .core.views.settings import BookSettingsView, SettingsView
+from .core.views.settings import BookSettingsView, CurrencyDetailView, SettingsView
 from .core.views.users import UserDetailView, UserListView
 
 app_name = "deneg"
@@ -48,6 +48,10 @@ urlpatterns = [
         path("settings/", include([
             path("", SettingsView.as_view(), name="settings"),
             path("books/<int:book_id>/", BookSettingsView.as_view(), name="book_settings"),
+            path("currencies/", include([
+                path("new/", CurrencyDetailView.as_view(), name="currency_create"),
+                path("<str:code>/", CurrencyDetailView.as_view(), name="currency_edit"),
+            ])),
         ])),
         path("users/", include([
             path("", UserListView.as_view(), name="users"),

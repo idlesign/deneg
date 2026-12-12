@@ -16,6 +16,36 @@
                 {% endfor %}
             </ul>
         </section>
+        <section id="settings-currencies" class="space-y-3 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-base font-semibold">{% translate "Currencies" %}</h2>
+                {% translate "Add currency" as add_currency_label %}
+                <a class="btn btn-outline btn-sm btn-square border-base-content/30" href="{% url 'deneg:currency_create' %}"
+                   aria-label="{{ add_currency_label }}" title="{{ add_currency_label }}">
+                    {% include "deneg/partials/icon.html" with icon="add" %}
+                </a>
+            </div>
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th scope="col">{% translate "Currency code" %}</th>
+                        <th scope="col" class="text-right">{% translate "Decimal places" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for currency in currencies %}
+                        <tr>
+                            <th scope="row">
+                                <a class="link link-hover" href="{% url 'deneg:currency_edit' currency.code %}">{{ currency.code }}</a>
+                            </th>
+                            <td class="text-right">{{ currency.minor_digits }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="2">{% translate "No currencies yet." %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
         {% include "deneg/partials/settings_update.html" %}
     </div>
 {% endblock %}

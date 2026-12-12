@@ -103,7 +103,7 @@ class ChartOfAccounts:
         if not isinstance(account, Account) or account.pk is None:
             raise ValidationError(_("Choose an account."))
 
-        if (stored := Account.objects.filter(book=book, pk=account.pk).first()) is None:
+        if (stored := Account.objects.filter(book=book, pk=account.pk).select_related("currency").first()) is None:
             raise ValidationError(_("The account is not in this book."))
 
         return stored
@@ -256,6 +256,9 @@ class Journal:
 
         if stored.currency_id != account.currency_id:
             raise ValidationError({"amount": _("The account currency has changed. Check the amount and try again.")})
+
+        if stored.currency.minor_digits != account.currency.minor_digits:
+            raise ValidationError({"amount": _("The currency precision has changed. Check the amount and try again.")})
 
         return stored
 

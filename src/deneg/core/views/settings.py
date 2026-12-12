@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import ProtectedError
-from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
+from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.functional import Promise, cached_property
@@ -12,14 +12,14 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
 from ... import VERSION
-from ..forms.settings import BookNameForm, GnuCashImportForm
+from ..forms.settings import BookNameForm, CurrencyForm, GnuCashImportForm
 from ..imports.ledger import GnuCashImporter
-from ..models import Book
+from ..models import Book, Currency
 from ..services.updates import SystemUpdate, find_pypi_update
 from .base import SuperuserView
 
 class SettingsView(SuperuserView):
-    """List books and offer updates on managed installations."""
+    """List books and currencies and offer updates on managed installations."""
 
     http_method_names = ["get", "head", "post"]
     varies_on_htmx = True
@@ -88,8 +88,54 @@ class SettingsView(SuperuserView):
 
             return render(self.request, "deneg/partials/settings_update.html", context)
 
-        context["books"] = Book.objects.order_by("name", "pk")
+        context.update(
+            books=Book.objects.order_by("name", "pk"),
+            currencies=Currency.objects.order_by("code"),
+        )
         return render(self.request, "deneg/settings.html", context)
+
+class CurrencyDetailView(SuperuserView):
+    """Add a currency or change its precision."""
+
+    http_method_names = ["get", "head", "post"]
+
+    def get(self, request: HttpRequest, code: str | None = None) -> HttpResponse:
+        return self._show_form(code)
+
+    def post(self, request: HttpRequest, code: str | None = None) -> HttpResponse:
+        return self._show_form(code, data=request.POST)
+
+    def _show_form(self, code: str | None, *, data: QueryDict | None = None) -> HttpResponse:
+        currency = get_object_or_404(Currency, pk=code) if code is not None else None
+        form = CurrencyForm(currency=currency, data=data)
+
+        if data is not None and form.is_valid():
+            digits = form.cleaned_data["minor_digits"]
+
+            if currency is None:
+                _currency, created = Currency.objects.get_or_create(
+                    code=form.cleaned_data["code"], defaults={"minor_digits": digits},
+                )
+
+                if created:
+                    messages.success(self.request, _("Currency added."))
+                    return redirect("deneg:settings")
+
+                form.add_error("code", _("This currency already exists."))
+
+            else:
+
+                try:
+                    currency.set_minor_digits(digits)
+
+                except ValidationError as error:
+                    form.add_error("minor_digits", error)
+
+                else:
+                    messages.success(self.request, _("Currency saved."))
+                    return redirect("deneg:settings")
+
+        return render(self.request, "deneg/currency_form.html", {"form": form, "currency": currency})
 
 class BookSettingsView(SuperuserView):
     """Rename, clear or import data into a book."""

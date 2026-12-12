@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from gzip import compress
 from io import BytesIO
 from json import dumps
@@ -13,7 +14,8 @@ from django.urls import reverse
 
 from deneg import VERSION
 from deneg.core.imports.ledger import GnuCashImporter
-from deneg.core.models import AccountUser, Book, Category, Currency
+from deneg.core.models import AccountUser, Book, Category, Currency, Operation
+from deneg.core.services.ledger import Journal
 
 from .support import Markup, get_csrf_fields
 
@@ -25,11 +27,19 @@ if TYPE_CHECKING:
     from pytest import MonkeyPatch
     from pytest_djangoapp.fixtures.settings import SettingsProxy
 
-    from deneg.core.models import User
+    from deneg.core.models import Account, User
 
 @pytest.fixture
 def url_settings() -> str:
     return reverse("deneg:settings")
+
+@pytest.fixture
+def url_currency_create() -> str:
+    return reverse("deneg:currency_create")
+
+@pytest.fixture
+def url_currency_edit() -> Callable[[Currency], str]:
+    return lambda currency: reverse("deneg:currency_edit", args=[currency.pk])
 
 @pytest.fixture
 def url_book_settings() -> Callable[[Book], str]:
@@ -71,6 +81,110 @@ def test_settings_lists_books_and_shows_gear_next_to_users(
     assert {url_book_settings(book), url_book_settings(other)} <= {
         dict(link.attributes)["href"] for link in Markup.iter_elements(page, "a")
     }
+
+def test_superuser_can_add_currency_from_settings(
+    settings_client: Client, url_settings: str, url_currency_create: str, url_currency_edit: Callable[[Currency], str],
+    rub: Currency,
+) -> None:
+    Currency.objects.create(code="USD")
+    data = {"code": " jpy ", "minor_digits": "0"}
+
+    page = settings_client.get(url_settings)
+    original = Markup.get_by_id(parse_html(page.content.decode()), "section", "settings-currencies")
+    add_link, = [link for link in Markup.iter_elements(original, "a") if dict(link.attributes)["href"] == url_currency_create]
+    assert dict(add_link.attributes)["aria-label"] == "Add currency"
+    assert list(Markup.iter_elements(add_link, "svg")) and not Markup.get_text(add_link).strip()
+    assert not list(Markup.iter_elements(original, "form"))
+
+    form = settings_client.get(url_currency_create)
+    rejected = settings_client.post(url_currency_create, data)
+    saved = settings_client.post(url_currency_create, {**data, **get_csrf_fields(settings_client)}, follow=True)
+
+    assert rejected.status_code == 403
+    assert saved.redirect_chain == [(url_settings, 302)] and b"Currency added." in saved.content
+    precision = Markup.get_by_id(parse_html(form.content.decode()), "input", "id_minor_digits")
+    assert dict(precision.attributes)["value"] == "2"
+    updated = parse_html(saved.content.decode())
+    assert [Markup.get_text(heading) for heading in Markup.iter_elements(updated, "h2")] == [
+        "Books", "Currencies", "Update",
+    ]
+    section = Markup.get_by_id(updated, "section", "settings-currencies")
+    list_body, = Markup.iter_elements(section, "tbody")
+    assert [
+        (Markup.get_text(next(Markup.iter_elements(row, "th"))), Markup.get_text(next(Markup.iter_elements(row, "td"))))
+        for row in Markup.iter_elements(list_body, "tr")
+    ] == [("JPY", "0"), ("RUB", "2"), ("USD", "2")]
+    yen = Currency.objects.get(code="JPY")
+    assert yen.minor_digits == 0
+    assert url_currency_edit(yen) in {dict(link.attributes)["href"] for link in Markup.iter_elements(section, "a")}
+
+@pytest.mark.parametrize(("code", "precision", "error"), [
+    pytest.param("rub", "6", "This currency already exists.", id="duplicate"),
+    pytest.param("E1R", "2", "Use a three-letter currency code.", id="invalid-code"),
+    pytest.param("EUR", "-1", "Ensure this value is greater than or equal to 0.", id="negative-precision"),
+    pytest.param("EUR", "7", "Ensure this value is less than or equal to 6.", id="excessive-precision"),
+])
+def test_settings_reject_invalid_currencies(
+    settings_client: Client, url_currency_create: str, rub: Currency, code: str, precision: str, error: str,
+) -> None:
+    settings_client.get(url_currency_create)
+
+    response = settings_client.post(url_currency_create, {
+        **get_csrf_fields(settings_client), "code": code, "minor_digits": precision,
+    })
+
+    assert response.status_code == 200 and error.encode() in response.content
+    assert list(Currency.objects.values_list("code", "minor_digits")) == [(rub.code, 2)]
+
+@pytest.mark.parametrize(("digits", "amount", "scaled"), [
+    pytest.param(3, 215, 2150, id="increase"),
+    pytest.param(1, 230, 23, id="decrease"),
+])
+def test_superuser_can_edit_currency_precision_without_changing_amounts(
+    settings_client: Client, url_settings: str, url_currency_edit: Callable[[Currency], str], rub: Currency,
+    book: Book, bank: Account, user: User, digits: int, amount: int, scaled: int,
+) -> None:
+    operation = Journal.create_operation(
+        book=book, actor=user, kind=Operation.Kind.OPENING, account=bank, amount_minor=amount,
+        posted_on=date(2026, 12, 12), description="Opening amount",
+    )
+    target = url_currency_edit(rub)
+    form = settings_client.get(target)
+
+    saved = settings_client.post(target, {
+        **get_csrf_fields(settings_client), "minor_digits": digits, "code": "EUR",
+    })
+
+    assert saved.status_code == 302 and saved.headers["Location"] == url_settings
+    assert b'name="code"' not in form.content
+    precision = Markup.get_by_id(parse_html(form.content.decode()), "input", "id_minor_digits")
+    assert dict(precision.attributes)["value"] == "2"
+    rub.refresh_from_db()
+    operation.refresh_from_db()
+    assert rub.minor_digits == digits and operation.amount_minor == scaled
+    assert operation.currency_id == rub.code and not Currency.objects.filter(pk="EUR").exists()
+
+@pytest.mark.parametrize(("digits", "amount", "error"), [
+    pytest.param(1, 215, "Existing amounts cannot be represented without rounding.", id="would-round"),
+    pytest.param(3, 10**18, "Some amounts are too large for this precision.", id="would-overflow"),
+])
+def test_currency_edit_rejects_changes_that_would_corrupt_amounts(
+    settings_client: Client, url_currency_edit: Callable[[Currency], str], rub: Currency,
+    book: Book, bank: Account, user: User, digits: int, amount: int, error: str,
+) -> None:
+    operation = Journal.create_operation(
+        book=book, actor=user, kind=Operation.Kind.OPENING, account=bank, amount_minor=amount,
+        posted_on=date(2026, 12, 12), description="Opening amount",
+    )
+    target = url_currency_edit(rub)
+    settings_client.get(target)
+
+    rejected = settings_client.post(target, {**get_csrf_fields(settings_client), "minor_digits": digits})
+
+    assert rejected.status_code == 200 and error.encode() in rejected.content
+    rub.refresh_from_db()
+    operation.refresh_from_db()
+    assert rub.minor_digits == 2 and operation.amount_minor == amount
 
 def test_settings_checks_for_the_newest_compatible_pypi_release(
     settings_client: Client, url_settings: str, update_root: Path, monkeypatch: MonkeyPatch,
@@ -170,9 +284,10 @@ def test_settings_disables_a_queued_update_until_its_result(
     assert "disabled" not in dict(button.attributes)
     assert b'hx-trigger="every 3s"' not in completed.content
 
-def test_staff_without_superuser_privileges_cannot_manage_books(
+def test_staff_without_superuser_privileges_cannot_manage_settings(
     request_client: Callable[..., Client], user: User, book: Book, url_categories: str,
     url_settings: str, url_book_settings: Callable[[Book], str],
+    url_currency_create: str, url_currency_edit: Callable[[Currency], str], rub: Currency,
 ) -> None:
     user.is_staff = True
     user.save(update_fields=["is_staff"])
@@ -182,6 +297,10 @@ def test_staff_without_superuser_privileges_cannot_manage_books(
     assert url_settings.encode() not in client.get(url_categories).content
     assert client.get(url_settings).status_code == 403
     assert client.post(url_settings, {"action": "update"}).status_code == 403
+    assert client.get(url_currency_create).status_code == 403
+    assert client.post(url_currency_create, {"code": "EUR", "minor_digits": "2"}).status_code == 403
+    assert client.get(url_currency_edit(rub)).status_code == 403
+    assert client.post(url_currency_edit(rub), {"minor_digits": "3"}).status_code == 403
     assert client.get(target).status_code == 403
     assert client.post(target, {"action": "rename", "name": "Changed"}).status_code == 403
     assert client.post(target, {"action": "import"}).status_code == 403
@@ -189,6 +308,9 @@ def test_staff_without_superuser_privileges_cannot_manage_books(
     assert client.post(target, {"action": "clear", "confirm": "yes"}).status_code == 403
     book.refresh_from_db()
     assert book.name != "Changed"
+    assert not Currency.objects.filter(code="EUR").exists()
+    rub.refresh_from_db()
+    assert rub.minor_digits == 2
 
 def test_superuser_can_rename_the_selected_book(
     settings_client: Client, book: Book, url_book_settings: Callable[[Book], str],

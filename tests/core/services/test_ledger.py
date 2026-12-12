@@ -108,6 +108,19 @@ def test_operation_rejects_amount_in_previous_currency(
     assert current.currency == yen
     assert not book.operations.exists()
 
+def test_operation_rejects_amount_in_previous_currency_precision(
+    book: Book, account: Account, user: User, rub: Currency, expense: Category,
+) -> None:
+    Currency.objects.get(pk=rub.pk).set_minor_digits(3)
+
+    with pytest.raises(ValidationError, match="The currency precision has changed"):
+        Journal.create_operation(
+            book=book, actor=user, account=account, kind=Operation.Kind.EXPENSE, category=expense, posted_on=POSTED_ON,
+            description="Lunch", amount_minor=215,
+        )
+
+    assert not book.operations.exists()
+
 def test_category_cannot_be_its_own_ancestor(book: Book, expense: Category) -> None:
     child = ChartOfAccounts.save_category(book=book, name="Fruit", kind=expense.kind, parent=expense)
 

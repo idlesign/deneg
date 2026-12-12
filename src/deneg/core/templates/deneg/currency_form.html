@@ -1,0 +1,18 @@
+{% extends "deneg/base.html" %}
+{% load i18n %}
+
+{% block title %}{% if currency %}{{ currency.code }}{% else %}{% translate "Add currency" %}{% endif %}{% endblock %}
+
+{% block content %}
+    <section class="mx-auto max-w-xl space-y-4 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+        <h1 class="text-xl font-semibold">{% if currency %}{{ currency.code }}{% else %}{% translate "Add currency" %}{% endif %}</h1>
+        <form method="post" class="space-y-3">
+            {% csrf_token %}
+            {{ form }}
+            <div class="flex flex-wrap gap-2">
+                <button class="btn btn-primary" type="submit">{% translate "Save" %}</button>
+                <a class="btn btn-ghost" href="{% url 'deneg:settings' %}">{% translate "Cancel" %}</a>
+            </div>
+        </form>
+    </section>
+{% endblock %}
