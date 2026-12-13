@@ -89,12 +89,17 @@ class ChartOfAccounts:
         """Delete a category only if no operation or child keeps it in use."""
         book.require_exists(for_update=True)
         stored = cls.get_category(book, category)
+        error_message = _("Only categories without operations or subcategories can be deleted.")
+
+        # Reject dependencies without loading the protected rows into Django's deletion collector.
+        if not stored.is_empty():
+            raise ValidationError(error_message)
 
         try:
             stored.delete()
 
         except ProtectedError as error:
-            raise ValidationError(_("Only categories without operations or subcategories can be deleted.")) from error
+            raise ValidationError(error_message) from error
 
     @staticmethod
     def get_account(book: Book, account: Account | None) -> Account:
@@ -264,8 +269,12 @@ class Journal:
 
     @staticmethod
     def _get_operation(book: Book, operation: Operation, *, require_editable: bool = False) -> Operation:
+        operations = book.operations.all()
 
-        if operation.pk is None or (stored := Operation.objects.filter(book=book, pk=operation.pk).first()) is None:
+        if require_editable:
+            operations = operations.select_related("account", "target_account", "category")
+
+        if operation.pk is None or (stored := operations.filter(pk=operation.pk).first()) is None:
             raise ValidationError(_("The operation is not in this book."))
 
         if require_editable and not stored.is_editable:

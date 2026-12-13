@@ -8,7 +8,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Q, QuerySet
+from django.db.models import QuerySet, Subquery
 from django.http import Http404, HttpRequest, HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -29,6 +29,15 @@ from .operations import OperationEditorView
 
 _OPERATION_COOKIE = "deneg_operation_defaults"
 _OPERATION_COOKIE_SALT = "deneg.operation-defaults"
+
+# Keep the fields used by the row template and its helpers to avoid deferred reads.
+_JOURNAL_ROW_FIELDS = (
+    "pk", "book_id", "kind", "created_at", "updated_at", "posted_on", "description", "amount_minor", "is_reversed",
+    "created_by__username", "currency__minor_digits",
+    "account__name", "account__book_id", "account__status",
+    "target_account__name", "target_account__book_id", "target_account__status",
+    "category__name", "category__book_id", "category__user_id", "category__accepts_operations",
+)
 
 @dataclass(frozen=True, slots=True)
 class _JournalSelection:
@@ -216,11 +225,31 @@ class CategoryTreeView(OperationEditorView):
         transfers = self.kwargs.get("transfers", False)
         operations = selection.operations
         account = selection.account
-        page_size = selection.page_size
         request = self.request
-        paginator = Paginator(operations, page_size)
+        paginator = Paginator(operations, selection.page_size)
+
+        if not transfers or account is not None:
+            summary = LedgerQueries.summarize_operations(operations, account=account)
+            # Django caches this count; reuse the one collected with the totals.
+            paginator.count = summary.count
+            journal_totals = summary.totals
+
+        else:
+            journal_totals = ()
+
         page = paginator.get_page(page_number or self._get_requested_page())
-        rows = LedgerQueries.describe_operations(page.object_list, account=account, category_tree=self.category_tree)
+        page_operations = page.object_list
+
+        if page.number > 1:
+            # Join related rows only after the paginated subquery skips earlier operations.
+            page_ids = Subquery(page_operations.values("pk"))
+            page_operations = Operation.objects.using(operations.db).filter(pk__in=page_ids).order_by(
+                f"-{selection.order.value}", "-pk",
+            )
+
+        rows = LedgerQueries.describe_operations(
+            page_operations.only(*_JOURNAL_ROW_FIELDS), account=account, category_tree=self.category_tree,
+        )
         page_totals: dict[str, int] = defaultdict(int)
 
         for row in rows:
@@ -229,10 +258,7 @@ class CategoryTreeView(OperationEditorView):
             if account is not None or not operation.is_transfer:
                 page_totals[operation.currency_id] += row.signed_amount_minor
 
-        totals = [
-            (currency, page_totals[currency.code], total)
-            for currency, total in LedgerQueries.get_operation_totals(operations, account=account)
-        ]
+        totals = [(currency, page_totals[currency.code], total) for currency, total in journal_totals]
         links = request.user.account_links.filter(account__book=self.book)
         return {
             "filter_form": selection.form,
@@ -348,7 +374,8 @@ class CategoryTreeView(OperationEditorView):
         if sort_value is None:
             return None
 
-        before = operations.filter(Q(**{f"{field}__gt": sort_value}) | Q(pk__gt=operation_id, **{field: sort_value}))
+        # Keep a range bound on the indexed date, removing earlier IDs only at its boundary.
+        before = operations.filter(**{f"{field}__gte": sort_value}).exclude(pk__lte=operation_id, **{field: sort_value})
         return before.count() // selection.page_size + 1
 
     def _get_operation_date(self) -> date | None:

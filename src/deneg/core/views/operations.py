@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest, QueryDict
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBadRequest, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -31,8 +31,13 @@ class OperationEditorView(LedgerView):
         return LedgerQueries.get_category_tree(book=self.book)
 
     def _get_operation_details(self, operation_id: int) -> OperationDetails:
-        operation = get_object_or_404(self.book.operations.select_related("currency"), pk=operation_id)
-        return LedgerQueries.describe_operations([operation], category_tree=self.category_tree)[0]
+        operations = self.book.operations.filter(pk=operation_id)
+        rows = LedgerQueries.describe_operations(operations, category_tree=self.category_tree)
+
+        if not rows:
+            raise Http404
+
+        return rows[0]
 
     def _create_operation(self, form: OperationForm) -> Operation | None:
 

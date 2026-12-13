@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from django.test import Client
+    from pytest_djangoapp.fixtures.db import Queries
     from time_machine import TimeMachineFixture
 
     from deneg.core.models import Book, User
@@ -184,7 +185,7 @@ def test_edit_operation_suggests_description_prefixes_from_other_currencies(
 
 def test_suggests_each_category_with_its_reusable_descriptions(
     ledger_client: Client, url_operation_suggestions: str, book: Book, user: User, bank: Account, reserve: Account,
-    expense_category: Category, income_category: Category, recorded_expense: Operation,
+    expense_category: Category, income_category: Category, recorded_expense: Operation, db_queries: Queries,
 ) -> None:
     expense_category.user = user
     expense_category.save(update_fields=["user"])
@@ -201,10 +202,11 @@ def test_suggests_each_category_with_its_reusable_descriptions(
             posted_on=_POSTED_ON, description=description, amount_minor=100,
         )
 
-    response = ledger_client.post(url_operation_suggestions, {
-        **get_csrf_fields(ledger_client), "description": recorded_expense.description,
-        "account": f"{bank.pk}", "manual_account": "yes",
-    }, headers=_HTMX)
+    with db_queries.scope(expect=9):
+        response = ledger_client.post(url_operation_suggestions, {
+            **get_csrf_fields(ledger_client), "description": recorded_expense.description,
+            "account": f"{bank.pk}", "manual_account": "yes",
+        }, headers=_HTMX)
 
     result = parse_html(response.content.decode())
     buttons = [dict(button.attributes) for button in Markup.iter_elements(result, "button")]
@@ -361,16 +363,16 @@ def test_historical_operations_with_unavailable_choices_are_read_only(
     assert (operation.description, operation.amount_minor) == ("Historical operation", 1000)
 
 @pytest.mark.parametrize(
-    "headers,redirect_count,oob,expression,amount_minor,formatted",
+    "headers,post_status,oob,expression,amount_minor,formatted,post_queries",
     [
-        pytest.param({}, 1, None, "610 + 3 × 2,50", 61750, "617.50", id="ordinary"),
-        pytest.param(_HTMX, 0, "true", "1000 − 1999,65 ÷ 2", 18, "0.18", id="htmx"),
+        pytest.param({}, 302, None, "610 + 3 × 2,50", 61750, "617.50", 13, id="ordinary"),
+        pytest.param(_HTMX, 200, "true", "1000 − 1999,65 ÷ 2", 18, "0.18", 19, id="htmx"),
     ],
 )
 def test_saves_calculated_amount_and_keeps_operation_form_ready(
     ledger_client: Client, url_categories: str, book: Book, user: User, bank: Account, reserve: Account,
-    income_category: Category, time_machine: TimeMachineFixture, headers: dict[str, str], redirect_count: int,
-    oob: str | None, expression: str, amount_minor: int, formatted: str,
+    income_category: Category, time_machine: TimeMachineFixture, db_queries: Queries, headers: dict[str, str],
+    post_status: int, oob: str | None, expression: str, amount_minor: int, formatted: str, post_queries: int,
 ) -> None:
     time_machine.move_to(_NOW, tick=False)
     original = ledger_client.get(url_categories)
@@ -389,10 +391,17 @@ def test_saves_calculated_amount_and_keeps_operation_form_ready(
         "posted_on": _POSTED_ON.isoformat(),
     }
 
-    response = ledger_client.post(url_categories, payload, headers=headers, follow=True)
+    with db_queries.scope(expect=post_queries):
+        response = ledger_client.post(url_categories, payload, headers=headers)
+
+    assert response.status_code == post_status
+
+    if post_status == 302:
+
+        with db_queries.scope(expect=12):
+            response = ledger_client.get(response.headers["Location"])
 
     assert response.status_code == 200
-    assert len(response.redirect_chain) == redirect_count
     operation = book.operations.get()
     assert operation.kind == Operation.Kind.INCOME
     assert (operation.amount_minor, operation.posted_on, operation.created_by_id) == (amount_minor, _POSTED_ON, user.pk)
@@ -734,7 +743,7 @@ def test_correcting_an_expense_to_zero_keeps_its_kind_and_sides(
 
 def test_delete_requires_confirmation_and_reverses_the_balance_change(
     ledger_client: Client, recorded_expense: Operation, url_operation_delete: Callable[[Operation], str],
-    url_operation_edit: Callable[[Operation], str], url_categories: str,
+    url_operation_edit: Callable[[Operation], str], url_categories: str, db_queries: Queries,
 ) -> None:
     endpoint = url_operation_delete(recorded_expense)
     journal_url = f"{url_categories}?account={recorded_expense.account_id}&sort={OperationOrder.POSTED}"
@@ -747,7 +756,9 @@ def test_delete_requires_confirmation_and_reverses_the_balance_change(
     )
     trigger = dict(trigger_link.attributes)
 
-    confirmation = ledger_client.get(trigger["hx-get"], headers=headers)
+    with db_queries.scope(expect=5):
+        confirmation = ledger_client.get(trigger["hx-get"], headers=headers)
+
     unconfirmed = ledger_client.post(endpoint, payload, headers=headers)
 
     assert urlsplit(trigger["href"]).path == endpoint
@@ -764,13 +775,17 @@ def test_delete_requires_confirmation_and_reverses_the_balance_change(
     assert "-25.30\u00a0RUB" in amount
     assert Operation.objects.filter(pk=recorded_expense.pk).exists()
 
-    confirmed = ledger_client.post(endpoint, {**payload, "confirm": "yes"}, headers=headers)
+    with db_queries.scope(expect=10):
+        confirmed = ledger_client.post(endpoint, {**payload, "confirm": "yes"}, headers=headers)
 
     assert confirmed.status_code == 200
     assert "HX-Redirect" not in confirmed.headers
     assert loads(confirmed.headers["HX-Trigger"]) == {"deneg:close-action-dialog": {}}
     assert not Operation.objects.filter(pk=recorded_expense.pk).exists()
-    refreshed = follow_hx_location(ledger_client, confirmed)
+
+    with db_queries.scope(expect=10):
+        refreshed = follow_hx_location(ledger_client, confirmed)
+
     assert refreshed.headers["HX-Replace-Url"] == journal_url
     page = parse_html(refreshed.content.decode())
     recent = Markup.get_by_id(page, "div", "category-results")

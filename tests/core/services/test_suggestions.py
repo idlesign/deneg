@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 
 import pytest
@@ -11,6 +11,9 @@ from deneg.core.services.suggestions import OperationSuggestions
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from pytest_djangoapp.fixtures.db import Queries
+    from time_machine import TimeMachineFixture
 
     from deneg.core.models import Currency, User
 
@@ -80,15 +83,18 @@ def test_fuzzy_suggestion_uses_word_overlap_not_substrings(
 
 def test_repeated_history_offers_several_distinct_categories_without_an_isolated_match(
     book: Book, user: User, accounts: tuple[Account, Account], categories: tuple[Category, Category],
-    expense_recorder: Callable[[Account, Category, str], Operation],
+    expense_recorder: Callable[[Account, Category, str], Operation], time_machine: TimeMachineFixture,
 ) -> None:
+    time_machine.move_to(datetime(2026, 12, 9, 12, tzinfo=UTC), tick=False)
     linked, _ = accounts
     transport, home = categories
     another_home = ChartOfAccounts.save_category(book=book, name="Другая квартира", kind=Category.Kind.EXPENSE)
     expense_recorder(linked, transport, "Холодная сварка")
+    expense_recorder(linked, home, "Коммунальные платежи холодная вода декабрь")
     expense_recorder(linked, home, "Коммунальные платежи холодная вода январь")
     expense_recorder(linked, home, "Коммунальные платежи холодная вода февраль")
     expense_recorder(linked, home, "Коммунальные платежи холодная вода март")
+    expense_recorder(linked, home, "Коммунальные  платежи холодная вода МАРТ")
     expense_recorder(linked, another_home, "Новая квартира холодная вода январь")
     expense_recorder(linked, another_home, "Новая квартира холодная вода февраль")
 
@@ -98,7 +104,7 @@ def test_repeated_history_offers_several_distinct_categories_without_an_isolated
 
     assert [(item.account, item.category, tuple(op.description for op in item.examples)) for item in suggestion] == [
         (linked, home, (
-            "Коммунальные платежи холодная вода март",
+            "Коммунальные  платежи холодная вода МАРТ",
             "Коммунальные платежи холодная вода февраль",
             "Коммунальные платежи холодная вода январь",
         )),
@@ -125,7 +131,7 @@ def test_ambiguous_partial_description_offers_both_categories(
 
 def test_suggestions_use_archived_history_but_skip_categories_that_do_not_accept_operations(
     book: Book, user: User, accounts: tuple[Account, Account], categories: tuple[Category, Category],
-    expense_recorder: Callable[[Account, Category, str], Operation],
+    expense_recorder: Callable[[Account, Category, str], Operation], db_queries: Queries,
 ) -> None:
     available, archived = accounts
     transport, closed = categories
@@ -141,6 +147,14 @@ def test_suggestions_use_archived_history_but_skip_categories_that_do_not_accept
 
     chosen, = suggestions
     assert (chosen.account, chosen.category, chosen.examples) == (available, transport, (historical, reusable))
+
+    with db_queries.scope(expect=0):
+        details = [
+            (example.account.is_active, example.currency_id, example.currency.minor_digits, example.amount_minor)
+            for example in chosen.examples
+        ]
+
+    assert details == [(False, "RUB", 2, 375), (True, "RUB", 2, 375)]
     assert list(OperationSuggestions.get_operation_accounts(book=book, user=user)) == [available]
 
 def test_linked_account_wins_ties_unless_user_selected_another(
@@ -185,6 +199,28 @@ def test_frequent_category_wins_before_recency_and_latest_breaks_ties(
 
     assert frequent[0].category == transport
     assert latest[0].category == food
+
+def test_transfer_suggestions_keep_both_source_accounts(
+    book: Book, user: User, accounts: tuple[Account, Account],
+) -> None:
+    linked, unlinked = accounts
+    description = "Перевод между счетами"
+    outgoing = Journal.create_operation(
+        book=book, actor=user, account=linked, target_account=unlinked, amount_minor=100,
+        description=description, posted_on=_DAY, kind=Operation.Kind.TRANSFER,
+    )
+    incoming = Journal.create_operation(
+        book=book, actor=user, account=unlinked, target_account=linked, amount_minor=200,
+        description=description, posted_on=_DAY, kind=Operation.Kind.TRANSFER,
+    )
+
+    suggestions = OperationSuggestions.get_operation_suggestions(
+        book=book, user=user, description=description, kind=Operation.Kind.TRANSFER,
+    )
+
+    assert [(item.account, item.category, item.examples) for item in suggestions] == [
+        (linked, None, (outgoing,)), (unlinked, None, (incoming,)),
+    ]
 
 def test_no_category_suggestion_from_other_kind_or_book(
     book: Book, rub: Currency, user: User, accounts: tuple[Account, Account],

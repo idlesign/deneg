@@ -1,6 +1,7 @@
 # deneg changelog
 
 ### Unreleased
+* ** Speed up the operations journal and editor in large books.
 * ** Switch to django-sitejax 1.1.
 
 ### v0.7.0 [2026-12-12]

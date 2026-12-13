@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 from itertools import chain
 
-from django.db.models import BigIntegerField, Case, Exists, F, OuterRef, Q, QuerySet, Sum, When, prefetch_related_objects
+from django.db.models import BigIntegerField, Case, Count, Exists, F, OuterRef, Q, QuerySet, Sum, When, prefetch_related_objects
 
 from ..models import Account, AccountUser, Book, Category, Currency, Operation, User
 from .amounts import MoneyAmounts
@@ -93,6 +93,13 @@ class OperationDetails:
     target_account: Account | None
     category_path: str
     signed_amount_minor: int
+
+@dataclass(frozen=True, slots=True)
+class OperationSummary:
+    """Count the journal rows and keep their signed totals by currency."""
+
+    count: int
+    totals: tuple[tuple[Currency, int], ...]
 
 class LedgerQueries:
     """Read journal operations and their chart of accounts."""
@@ -196,14 +203,15 @@ class LedgerQueries:
         return operations
 
     @staticmethod
-    def get_operation_totals(
+    def summarize_operations(
         operations: QuerySet[Operation], *, account: Account | None = None,
-    ) -> tuple[tuple[Currency, int], ...]:
-        """Sum journal amounts by currency, excluding transfers unless an account is selected."""
+    ) -> OperationSummary:
+        """Count every matching row, but sum transfers only for a selected account."""
         amount = Operation.get_amount_expression(account_side=True)
+        total_filter = None
 
         if account is None:
-            operations = operations.exclude(kind=Operation.Kind.TRANSFER)
+            total_filter = ~Q(kind=Operation.Kind.TRANSFER)
 
         else:
             amount = Case(
@@ -211,13 +219,22 @@ class LedgerQueries:
                 default=amount, output_field=BigIntegerField(),
             )
 
-        totals = dict(
+        groups = (
             operations.order_by().values("currency_id")
-            .annotate(total=Sum(amount))
-            .values_list("currency_id", "total")
+            .annotate(size=Count("*"), total=Sum(amount, filter=total_filter))
+            .values_list("currency_id", "size", "total")
         )
+        count = 0
+        totals: dict[str, int] = {}
+
+        for code, size, total in groups:
+            count += size
+
+            if total is not None:
+                totals[code] = total
+
         currencies = Currency.objects.in_bulk(totals)
-        return tuple((currencies[code], totals[code]) for code in sorted(totals))
+        return OperationSummary(count, tuple((currencies[code], totals[code]) for code in sorted(totals)))
 
     @staticmethod
     def _describe_operation(

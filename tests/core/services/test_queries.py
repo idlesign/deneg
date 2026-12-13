@@ -8,14 +8,14 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from deneg.core.models import Account, Book, Category, Operation
+from deneg.core.models import Account, Book, Category, Currency, Operation
 from deneg.core.services.ledger import ChartOfAccounts, Journal
 from deneg.core.services.queries import LedgerQueries
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from deneg.core.models import Currency, User
+    from deneg.core.models import User
 
 _DAY = date(2026, 12, 9)
 
@@ -132,6 +132,31 @@ def test_described_transfer_keeps_source_destination_and_signed_amount(
     assert row.operation == transfer
     assert (row.account, row.target_account, row.signed_amount_minor) == (account, target, -400)
     assert (row.category, row.category_path) == (None, "")
+
+def test_operation_summary_counts_transfers_but_only_totals_them_by_account(
+    book: Book, account: Account, rub: Currency, user: User, expense_recorder: Callable[..., Operation],
+) -> None:
+    income = ChartOfAccounts.save_category(book=book, name="Income", kind=Category.Kind.INCOME)
+    expense_recorder(1200)
+    Journal.create_operation(
+        book=book, actor=user, account=account, category=income, kind=Operation.Kind.INCOME,
+        posted_on=_DAY, description="Settlement", amount_minor=1200,
+    )
+    yen = Currency.objects.create(code="JPY", minor_digits=0)
+    source = ChartOfAccounts.save_account(book=book, name="Source", currency=yen, users=[])
+    destination = ChartOfAccounts.save_account(book=book, name="Destination", currency=yen, users=[])
+    Journal.create_operation(
+        book=book, actor=user, account=source, target_account=destination, kind=Operation.Kind.TRANSFER,
+        posted_on=_DAY, description="Savings", amount_minor=400,
+    )
+
+    summary = LedgerQueries.summarize_operations(LedgerQueries.find_operations(book=book))
+    incoming = LedgerQueries.summarize_operations(
+        LedgerQueries.find_operations(book=book, account=destination), account=destination,
+    )
+
+    assert (summary.count, summary.totals) == (3, ((rub, 0),))
+    assert (incoming.count, incoming.totals) == (1, ((yen, 400),))
 
 def test_finds_zero_refund_under_its_category(
     book: Book, account: Account, category: Category, rub: Currency, user: User,

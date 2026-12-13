@@ -114,11 +114,8 @@ class LedgerReports:
         return (None, False), _("Unassigned")
 
     @staticmethod
-    def _sum_account_side(book: Book, *, incoming: bool = False) -> Coalesce:
+    def _sum_account_side(operations: QuerySet[Operation], *, incoming: bool = False) -> QuerySet:
         field = "target_account" if incoming else "account"
-        operations = Operation.objects.filter(
-            book=book, currency_id=OuterRef("currency_id"), **{f"{field}_id": OuterRef("pk")},
-        )
 
         if incoming:
             operations = operations.filter(kind=Operation.Kind.TRANSFER)
@@ -127,13 +124,39 @@ class LedgerReports:
         else:
             amount = Operation.get_amount_expression(account_side=True)
 
-        total = operations.order_by().values(field).annotate(total=Sum(amount)).values("total")
-        return Coalesce(Subquery(total), 0, output_field=BigIntegerField())
+        return operations.order_by().values(field).annotate(total=Sum(amount))
 
     @classmethod
     def annotate_account_balances(cls, accounts: QuerySet[Account], *, book: Book) -> QuerySet[Account]:
         """Add signed balances to the chosen accounts in this book."""
-        return accounts.annotate(balance=cls._sum_account_side(book) + cls._sum_account_side(book, incoming=True))
+        operations = book.operations.filter(currency_id=OuterRef("currency_id"))
+        outgoing = cls._sum_account_side(operations.filter(account_id=OuterRef("pk"))).values("total")
+        incoming = cls._sum_account_side(operations.filter(target_account_id=OuterRef("pk")), incoming=True).values("total")
+        return accounts.annotate(
+            balance=Coalesce(Subquery(outgoing), 0, output_field=BigIntegerField())
+            + Coalesce(Subquery(incoming), 0, output_field=BigIntegerField()),
+        )
+
+    @classmethod
+    def get_account_balances(cls, *, book: Book, account_ids: Iterable[int]) -> dict[int, int]:
+        """Sum both sides for this book's accounts in their respective currencies."""
+        balances = dict.fromkeys(account_ids, 0)
+
+        if not balances:
+            return balances
+
+        operations = book.operations.all()
+        outgoing = operations.filter(account_id__in=balances, account__book=book, currency_id=F("account__currency_id"))
+        incoming = operations.filter(
+            target_account_id__in=balances, target_account__book=book, currency_id=F("target_account__currency_id"),
+        )
+        totals = cls._sum_account_side(outgoing).values_list("account_id", "total")
+        transfers = cls._sum_account_side(incoming, incoming=True).values_list("target_account_id", "total")
+
+        for account_id, total in totals.union(transfers, all=True):
+            balances[account_id] += int(total)
+
+        return balances
 
     @classmethod
     def get_accounts_with_balances(cls, *, book: Book) -> QuerySet[Account]:

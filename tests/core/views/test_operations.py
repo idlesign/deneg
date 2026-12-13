@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
     from django.http import HttpResponse
     from django.test import Client
+    from pytest_djangoapp.fixtures.db import Queries
     from time_machine import TimeMachineFixture
 
     from deneg.core.models import Account, Book, Category, User
@@ -61,7 +62,7 @@ def expense_factory(book: Book, user: User, bank: Account, expense_category: Cat
 )
 def test_categories_filter_description_amount_and_period(
     ledger_client: Client, url_categories: str, expense_factory: Callable[..., Operation],
-    tolerance: str | None, matched: set[str], total: str,
+    db_queries: Queries, tolerance: str | None, matched: set[str], total: str,
 ) -> None:
     start = _POSTED_ON - timedelta(days=1)
     end = _POSTED_ON + timedelta(days=1)
@@ -80,8 +81,11 @@ def test_categories_filter_description_amount_and_period(
     if tolerance is not None:
         query["tolerance"] = tolerance
 
-    complete = ledger_client.get(url_categories, query)
-    fragment = ledger_client.get(url_categories, query, headers=_HTMX)
+    with db_queries.scope(expect=13):
+        complete = ledger_client.get(url_categories, query)
+
+    with db_queries.scope(expect=9):
+        fragment = ledger_client.get(url_categories, query, headers=_HTMX)
 
     assert complete.status_code == fragment.status_code == 200
     descriptions = {" ".join(candidates[key].description.split()) for key in matched}
@@ -175,23 +179,27 @@ def test_journal_sorts_by_operation_date_with_an_id_tie_breaker(
 
 def test_category_anchor_finds_the_page_in_operation_date_order(
     ledger_client: Client, url_category_branch: Callable[..., str], expense_category: Category,
-    expense_factory: Callable[..., Operation],
+    expense_factory: Callable[..., Operation], db_queries: Queries,
 ) -> None:
+    earlier_date = _POSTED_ON - timedelta(days=1)
     expense_factory("Later operation date")
-    backdated = expense_factory("Newly added with an earlier date", posted_on=_POSTED_ON - timedelta(days=1))
+    expense_factory("Smaller ID on the same operation date", posted_on=earlier_date)
+    backdated = expense_factory("Newly added with an earlier date", posted_on=earlier_date)
+    expense_factory("Larger ID on the same operation date", posted_on=earlier_date)
 
-    response = ledger_client.get(url_category_branch(expense_category), {
-        "sort": OperationOrder.POSTED, "page_size": 1, "operation": backdated.pk,
-    })
+    with db_queries.scope(expect=15):
+        response = ledger_client.get(url_category_branch(expense_category), {
+            "sort": OperationOrder.POSTED, "page_size": 1, "operation": backdated.pk,
+        })
 
     assert response.status_code == 200
     assert _descriptions(response) == {backdated.description}
     jump = Markup.get_by_id(parse_html(response.content.decode()), "input", "jump-page")
-    assert dict(jump.attributes)["value"] == "2"
+    assert dict(jump.attributes)["value"] == "3"
 
 def test_date_link_opens_the_editor_and_keeps_the_filters(
     ledger_client: Client, url_categories: str, url_operation_edit: Callable[[Operation], str],
-    expense_factory: Callable[..., Operation], bank: Account, expense_category: Category,
+    expense_factory: Callable[..., Operation], bank: Account, expense_category: Category, db_queries: Queries,
 ) -> None:
     selected = expense_factory("Train ticket")
     unselected = expense_factory("Grocery bill")
@@ -216,12 +224,15 @@ def test_date_link_opens_the_editor_and_keeps_the_filters(
     assert urlsplit(editor_url).path == url_operation_edit(selected)
     assert parse_qs(urlsplit(editor_url).query) == {"return_to": [filtered_url]}
 
-    editor = ledger_client.get(editor_url, headers=_EDITOR)
-    edited = ledger_client.post(url_operation_edit(selected), {
-        **get_csrf_fields(ledger_client), "account": bank.pk,
-        "category": expense_category.pk, "amount": "12.50", "posted_on": selected.posted_on.isoformat(),
-        "description": "Corrected train ticket", "return_to": _input_values(editor)["return_to"],
-    }, headers={**_EDITOR, "HX-Current-URL": f"http://testserver{url_categories}?description=grocery"})
+    with db_queries.scope(expect=7):
+        editor = ledger_client.get(editor_url, headers=_EDITOR)
+
+    with db_queries.scope(expect=13):
+        edited = ledger_client.post(url_operation_edit(selected), {
+            **get_csrf_fields(ledger_client), "account": bank.pk,
+            "category": expense_category.pk, "amount": "12.50", "posted_on": selected.posted_on.isoformat(),
+            "description": "Corrected train ticket", "return_to": _input_values(editor)["return_to"],
+        }, headers={**_EDITOR, "HX-Current-URL": f"http://testserver{url_categories}?description=grocery"})
 
     assert b"id=\"operation-panel\"" in editor.content and b"<main " not in editor.content
     assert b"hx-target=\"#operation-panel\"" in editor.content and b"Delete operation" in editor.content
@@ -231,7 +242,8 @@ def test_date_link_opens_the_editor_and_keeps_the_filters(
         "path": filtered_url, "target": "#operation-dock", "swap": "innerHTML", "push": "false",
     }
 
-    returned = follow_hx_location(ledger_client, edited)
+    with db_queries.scope(expect=13):
+        returned = follow_hx_location(ledger_client, edited)
 
     assert returned.headers["HX-Replace-Url"] == filtered_url
     assert b"<main " not in returned.content
@@ -255,13 +267,15 @@ def test_date_link_opens_the_editor_and_keeps_the_filters(
 
 def test_transfer_list_accepts_transfers_and_filters_by_either_account(
     ledger_client: Client, url_transfers: str, bank: Account, reserve: Account,
-    expense_factory: Callable[..., Operation],
+    expense_factory: Callable[..., Operation], db_queries: Queries,
 ) -> None:
     expense_factory("Ordinary expense")
-    response = ledger_client.post(url_transfers, {
-        **get_csrf_fields(ledger_client), "category": TRANSFER_CHOICE, "account": bank.pk, "target_account": reserve.pk,
-        "amount": "50", "posted_on": _POSTED_ON.isoformat(), "description": "Between accounts",
-    }, headers=_HTMX)
+
+    with db_queries.scope(expect=19):
+        response = ledger_client.post(url_transfers, {
+            **get_csrf_fields(ledger_client), "category": TRANSFER_CHOICE, "account": bank.pk, "target_account": reserve.pk,
+            "amount": "50", "posted_on": _POSTED_ON.isoformat(), "description": "Between accounts",
+        }, headers=_HTMX)
 
     assert response.status_code == 200 and _descriptions(response) == {"Between accounts"}
     page = parse_html(response.content.decode())
@@ -326,14 +340,17 @@ def test_journal_shows_account_names_below_descriptions_and_marks_linked_account
 
 def test_inline_edit_changes_only_the_description_and_updates_the_search(
     ledger_client: Client, url_categories: str, expense_factory: Callable[..., Operation],
-    url_operation_description: Callable[[Operation], str],
+    url_operation_description: Callable[[Operation], str], db_queries: Queries,
 ) -> None:
     operation = expense_factory("Original label")
     endpoint = url_operation_description(operation)
     previous = (operation.account_id, operation.category_id, operation.amount_minor, operation.posted_on, operation.created_at)
 
     blocked = ledger_client.post(endpoint, {"description": "Missing CSRF"})
-    saved = ledger_client.post(endpoint, {**get_csrf_fields(ledger_client), "description": "Revised label"})
+
+    with db_queries.scope(expect=9):
+        saved = ledger_client.post(endpoint, {**get_csrf_fields(ledger_client), "description": "Revised label"})
+
     operation.refresh_from_db()
 
     assert blocked.status_code == 403 and saved.status_code == 204

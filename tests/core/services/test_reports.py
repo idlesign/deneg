@@ -82,6 +82,38 @@ def test_balance_totals_count_each_account_once_and_keep_currencies_separate(
         (partner.pk, False, 90),
     ]
 
+def test_account_picker_balances_include_both_transfer_sides_and_exclude_unrelated_operations(
+    book: Book, rub: Currency, user: User, operation_recorder: Callable[..., Operation],
+) -> None:
+    wallet = Account.objects.create(book=book, name="Wallet", currency=rub)
+    reserve = Account.objects.create(book=book, name="Reserve", currency=rub)
+    empty = Account.objects.create(book=book, name="Empty", currency=rub)
+    food = Category.objects.create(book=book, name="Food", kind=Category.Kind.EXPENSE)
+    other_book = Book.objects.create(name="Another book")
+    other_account = Account.objects.create(book=other_book, name="Other account", currency=rub)
+    euros = Currency.objects.create(code="EUR", minor_digits=2)
+    operation_recorder(kind=Operation.Kind.OPENING, account=wallet, amount_minor=400)
+    operation_recorder(kind=Operation.Kind.OPENING, account=reserve, amount_minor=100)
+    operation_recorder(kind=Operation.Kind.EXPENSE, account=wallet, category=food, amount_minor=120)
+    _record_reversal(book=book, user=user, account=wallet, category=food, amount_minor=20)
+    operation_recorder(kind=Operation.Kind.TRANSFER, account=wallet, target_account=reserve, amount_minor=100)
+    Operation.objects.create(
+        book=other_book, account=wallet, kind=Operation.Kind.OPENING,
+        currency=rub, posted_on=POSTED_ON, created_by=user, amount_minor=900,
+    )
+    Operation.objects.create(
+        book=book, account=wallet, target_account=reserve, kind=Operation.Kind.TRANSFER,
+        currency=euros, posted_on=POSTED_ON, created_by=user, amount_minor=700,
+    )
+    Operation.objects.create(
+        book=book, account=other_account, kind=Operation.Kind.OPENING,
+        currency=rub, posted_on=POSTED_ON, created_by=user, amount_minor=800,
+    )
+
+    balances = LedgerReports.get_account_balances(book=book, account_ids=[wallet.pk, reserve.pk, empty.pk, other_account.pk])
+
+    assert balances == {wallet.pk: 200, reserve.pk: 200, empty.pk: 0, other_account.pk: 0}
+
 def test_balance_totals_hide_administrators_without_losing_account_balances(
     book: Book, rub: Currency, user: User, user_create: Callable[..., User], operation_recorder: Callable[..., Operation],
 ) -> None:

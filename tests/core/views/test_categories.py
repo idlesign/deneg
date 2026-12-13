@@ -8,7 +8,6 @@ from urllib.parse import urlencode
 import pytest
 from django.db import connection
 from django.test.html import Element, parse_html
-from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from deneg.core.models import Category, Operation
@@ -21,6 +20,7 @@ if TYPE_CHECKING:
 
     from django.http import HttpResponse
     from django.test import Client
+    from pytest_djangoapp.fixtures.db import Queries
     from time_machine import TimeMachineFixture
 
     from deneg.core.models import Account, Book, User
@@ -61,7 +61,7 @@ def expense_recorder(book: Book, user: User, bank: Account) -> Callable[[Categor
 def test_branch_includes_descendants_and_can_be_filtered_in_place(
     ledger_client: Client, url_categories: str, url_category_branch: Callable[..., str],
     book: Book, expense_category: Category, lunch: Category,
-    expense_recorder: Callable[[Category, str], Operation],
+    expense_recorder: Callable[[Category, str], Operation], db_queries: Queries,
 ) -> None:
     delivery = ChartOfAccounts.save_category(book=book, name="Delivery", kind=lunch.kind, parent=lunch)
     transport = ChartOfAccounts.save_category(book=book, name="Transport", kind=lunch.kind)
@@ -75,13 +75,16 @@ def test_branch_includes_descendants_and_can_be_filtered_in_place(
     expense_recorder(delivery, "Home meal")
     expense_recorder(transport, "Taxi fare")
     branch_url = url_category_branch(expense_category)
-    index = ledger_client.get(url_categories)
 
-    with CaptureQueriesContext(connection) as queries:
-        branch = ledger_client.get(branch_url)
+    with db_queries.scope(expect=12):
+        index = ledger_client.get(url_categories)
 
     category_source = f"FROM {connection.ops.quote_name(Category._meta.db_table)}"
-    category_reads = sum(category_source in query["sql"] for query in queries)
+
+    with db_queries.scope(expect=12) as queries:
+        branch = ledger_client.get(branch_url)
+        category_reads = sum(category_source in sql for sql in queries.sql())
+
     filtered = ledger_client.get(branch_url, {"description": "meal"})
 
     assert index.status_code == branch.status_code == 200
@@ -277,10 +280,14 @@ def test_empty_category_is_deleted_only_after_confirmation(
     assert b"Category deleted." in refreshed.content
     assert url_category_delete(expense_category).encode() in refreshed.content
 
-@pytest.mark.parametrize("dependency", ["operation", "subcategory"])
+@pytest.mark.parametrize(("dependency", "query_count"), [
+    pytest.param("operation", 9, id="operation"),
+    pytest.param("subcategory", 10, id="subcategory"),
+])
 def test_category_delete_rechecks_dependencies_after_opening_confirmation(
     ledger_client: Client, url_category_branch: Callable[..., str], url_category_delete: Callable[[Category], str],
     expense_category: Category, book: Book, expense_recorder: Callable[[Category, str], Operation], dependency: str,
+    query_count: int, db_queries: Queries,
 ) -> None:
     target = url_category_delete(expense_category)
     confirmation = ledger_client.get(target)
@@ -292,12 +299,17 @@ def test_category_delete_rechecks_dependencies_after_opening_confirmation(
         related = ChartOfAccounts.save_category(book=book, name="Child", kind=expense_category.kind, parent=expense_category)
 
     branch = ledger_client.get(url_category_branch(expense_category, description="Other description"))
-    attempted = ledger_client.post(target, {**get_csrf_fields(ledger_client), "confirm": "yes"})
+    operation_source = f"FROM {connection.ops.quote_name(Operation._meta.db_table)}"
+
+    with db_queries.scope(expect=query_count) as queries:
+        attempted = ledger_client.post(target, {**get_csrf_fields(ledger_client), "confirm": "yes"})
+        operation_read, = (sql for sql in queries.sql() if operation_source in sql)
 
     assert b'name="confirm" value="yes"' in confirmation.content
     assert target.encode() not in branch.content
     assert b"Only categories without operations or subcategories can be deleted." in attempted.content
     assert b'name="confirm" value="yes"' not in attempted.content
+    assert operation_read.startswith("SELECT 1 ") and operation_read.endswith("LIMIT 1")
     expense_category.refresh_from_db()
     related.refresh_from_db()
 

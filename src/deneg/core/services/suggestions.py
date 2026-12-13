@@ -3,6 +3,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
 from itertools import chain
+from typing import NamedTuple
 
 from django.db.models import Q, QuerySet
 
@@ -10,6 +11,17 @@ from ..models import Account, Book, Category, Operation, User
 from .queries import LedgerQueries
 
 _WORD = re.compile(r"[^\W_]+")
+
+class _OperationMatch(NamedTuple):
+    """Keep only the history fields needed for ranking."""
+
+    pk: int
+    account_id: int
+    category_id: int | None
+    currency_id: str
+    description_key: str
+    posted_on: date
+    created_at: datetime
 
 @dataclass(frozen=True, slots=True)
 class OperationSuggestion:
@@ -78,7 +90,7 @@ class OperationSuggestions:
 
     @staticmethod
     def _rank_suggestion(
-        group: list[Operation], account: Account, selected: Account | None,
+        group: list[_OperationMatch], account: Account, selected: Account | None,
     ) -> tuple[bool, bool, int, date, datetime, int]:
         latest = max(group, key=OperationSuggestions._get_recency)
         return (
@@ -89,13 +101,13 @@ class OperationSuggestions:
         )
 
     @staticmethod
-    def _get_recency(operation: Operation) -> tuple[date, datetime, int]:
-        return operation.posted_on, operation.created_at, operation.pk
+    def _get_recency(match: _OperationMatch) -> tuple[date, datetime, int]:
+        return match.posted_on, match.created_at, match.pk
 
     @classmethod
     def _get_description_choices(
-        cls, operations: list[Operation], description_key: str, *, currency_id: str | None,
-    ) -> tuple[Operation, ...]:
+        cls, operations: list[_OperationMatch], description_key: str, *, currency_id: str | None,
+    ) -> tuple[_OperationMatch, ...]:
         ranked = sorted(
             operations, key=lambda operation: (
                 operation.description_key == description_key, operation.currency_id == currency_id, *cls._get_recency(operation),
@@ -149,10 +161,11 @@ class OperationSuggestions:
 
         tokens = _WORD.findall(description_key)
         matches = cls._get_matching_operations(history, description_key, tokens)
-        groups: dict[tuple[int, int | None], list[Operation]] = defaultdict(list)
+        groups: dict[tuple[int, int | None], list[_OperationMatch]] = defaultdict(list)
 
-        for operation in matches.select_related("account", "category", "currency"):
-            groups[(operation.account_id, operation.category_id)].append(operation)
+        for values in matches.values_list(*_OperationMatch._fields).iterator():
+            match = _OperationMatch(*values)
+            groups[(match.account_id, match.category_id)].append(match)
 
         choices: dict[tuple[int | None, int | None], list[tuple[int, int | None]]] = defaultdict(list)
 
@@ -173,17 +186,39 @@ class OperationSuggestions:
             count = len(operations)
             strength = (int(linked), count) if exact else (count, int(linked))
             rank = (exact is not None, exact or date.min, matching, *strength, *recency)
-            ranked.append((rank, operations, selected or accounts[best[0]], groups[best][0].category))
+            ranked.append((rank, operations, selected or accounts[best[0]]))
 
         if len(set(tokens)) == 1:
             supported = [item for item in ranked if item[0][0] or len(item[1]) > 1]
             ranked = supported or ranked
 
         currency_id = selected.currency_id if selected is not None else None
-        return tuple(
-            OperationSuggestion(
-                account=account, category=category,
-                examples=cls._get_description_choices(operations, description_key, currency_id=currency_id),
-            )
-            for _, operations, account, category in sorted(ranked, key=lambda item: item[0], reverse=True)[:5]
-        )
+        examples = [
+            (account, cls._get_description_choices(operations, description_key, currency_id=currency_id))
+            for _, operations, account in sorted(ranked, key=lambda item: item[0], reverse=True)[:5]
+        ]
+        example_ids = [match.pk for _, group in examples for match in group]
+        by_id = history.select_related("category", "currency").in_bulk(example_ids)
+        suggestions = []
+
+        for account, group in examples:
+            operations = []
+
+            for match in group:
+                operation = by_id.get(match.pk)
+
+                # Do not reuse a row that was deleted or moved to another suggestion while ranking.
+                if operation is None or (
+                    operation.account_id, operation.category_id, operation.currency_id, operation.description_key,
+                ) != (match.account_id, match.category_id, match.currency_id, match.description_key):
+                    continue
+
+                operation.account = accounts[operation.account_id]
+                operations.append(operation)
+
+            if operations:
+                suggestions.append(OperationSuggestion(
+                    account=account, category=operations[0].category, examples=tuple(operations),
+                ))
+
+        return tuple(suggestions)

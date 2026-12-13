@@ -1,8 +1,10 @@
 from enum import StrEnum
 from fractions import Fraction
+from functools import cache
 from typing import Any
 
 from django import forms
+from django.forms.models import ModelChoiceIteratorValue
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
@@ -67,13 +69,9 @@ class OperationForm(LedgerForm):
             del self.fields["account"]
 
         else:
-            accounts = LedgerReports.annotate_account_balances(
-                OperationSuggestions.get_operation_accounts(book=book, user=actor), book=book,
-            )
-            self.fields["account"].queryset = accounts
+            self._set_account_fields(book=book, actor=actor)
 
             if not self._is_opening:
-                self.fields["target_account"].queryset = accounts
                 tree = category_tree if category_tree is not None else LedgerQueries.get_category_tree(book=book)
                 nodes = [node for node in tree.nodes.values() if node.category.accepts_operations]
                 self._categories = {f"{node.category.pk}": node.category for node in nodes}
@@ -84,6 +82,32 @@ class OperationForm(LedgerForm):
 
         if not self._is_opening:
             self.fields["description"].widget.attrs["data-operation-suggestions-url"] = reverse("deneg:operation_suggestions")
+
+    def _set_account_fields(self, *, book: Book, actor: User) -> None:
+        accounts = OperationSuggestions.get_operation_accounts(book=book, user=actor)
+        account_field = self.fields["account"]
+        account_field.queryset = accounts
+
+        # Django validates against the queryset, but both selects need the same balances only when rendered.
+        @cache
+        def get_choices() -> list[tuple[str | ModelChoiceIteratorValue, str]]:
+            available = list(accounts)
+            balances = LedgerReports.get_account_balances(book=book, account_ids=(account.pk for account in available))
+            iterator = account_field.iterator(account_field)
+            choices = [("", account_field.empty_label)] if account_field.empty_label is not None else []
+
+            for account in available:
+                account.balance = balances[account.pk]
+                choices.append(iterator.choice(account))
+
+            return choices
+
+        account_field.choices = get_choices
+
+        if not self._is_opening:
+            target_field = self.fields["target_account"]
+            target_field.queryset = accounts
+            target_field.choices = get_choices
 
     def clean_amount(self) -> Fraction:
         """Evaluate the form expression before rounding to the chosen currency."""
