@@ -209,7 +209,7 @@ def test_subcategory_form_opens_and_saves_in_a_dialog(
     assert created.accepts_operations
     location = loads(saved.headers["HX-Location"])
     assert location["path"] == url_category_branch(created) and location["target"] == "#branch-operations"
-    assert saved.headers["HX-Trigger"] == "deneg:close-action-dialog"
+    assert loads(saved.headers["HX-Trigger"]) == {"deneg:close-action-dialog": {}}
     assert "HX-Redirect" not in saved.headers
 
     updated = follow_hx_location(ledger_client, saved)

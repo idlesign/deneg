@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
+from json import loads
 from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlsplit
 
@@ -767,7 +768,7 @@ def test_delete_requires_confirmation_and_reverses_the_balance_change(
 
     assert confirmed.status_code == 200
     assert "HX-Redirect" not in confirmed.headers
-    assert confirmed.headers["HX-Trigger"] == "deneg:close-action-dialog"
+    assert loads(confirmed.headers["HX-Trigger"]) == {"deneg:close-action-dialog": {}}
     assert not Operation.objects.filter(pk=recorded_expense.pk).exists()
     refreshed = follow_hx_location(ledger_client, confirmed)
     assert refreshed.headers["HX-Replace-Url"] == journal_url

@@ -26,6 +26,8 @@ class LedgerView(LoginRequiredMixin, View):
     def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         """Apply cache headers only to requests handled by the ledger view."""
         response = super().dispatch(request, *args, **kwargs)
+        # Headers must land on the response the siteajax middleware returns, not on its wrapper.
+        response = getattr(response, "wrapped_response", response)
 
         if request.user.is_authenticated and request.method.lower() in self.http_method_names:
             add_never_cache_headers(response)
@@ -37,8 +39,7 @@ class LedgerView(LoginRequiredMixin, View):
 
     def is_partial(self) -> bool:
         """Distinguish htmx updates from navigation or history restoration."""
-        ajax = self.request.ajax
-        return bool(ajax) and not ajax.restore_history
+        return self.request.ajax.for_fragment
 
     def is_dialog(self) -> bool:
         """Return whether the request is updating the shared action dialog."""

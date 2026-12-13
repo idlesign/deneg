@@ -219,7 +219,7 @@ requires-dist = [
     { name = "defusedxml", specifier = ">=0.7.1,<1" },
     { name = "django", specifier = ">=5.2,<5.3" },
     { name = "django-etc", specifier = ">=1.6,<2" },
-    { name = "django-siteajax", specifier = ">=1.0,<2" },
+    { name = "django-siteajax", specifier = ">=1.1,<2" },
     { name = "django-siteforms", specifier = ">=1.4,<2" },
     { name = "django-sitegate", specifier = ">=1.5,<2" },
     { name = "envbox", specifier = ">=2.1,<3" },
@@ -267,11 +267,11 @@ wheels = [
 
 [[package]]
 name = "django-siteajax"
-version = "1.0.0"
+version = "1.1.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/6b/c5/5c5592da441913e4b7d5cfa2042e96b907ebddb879dbb8308ef526c2e418/django-siteajax-1.0.0.tar.gz", hash = "sha256:d221e635c8c0cfd8508f7657b25a30f479eeb3a3a33daf646584815799d13ac9", size = 16024, upload-time = "2023-01-21T03:54:59.576Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/74/6a/ca5c1c0984360dbd365252be2bd2d875fc961ebcbf50064e05bbda044d41/django_siteajax-1.1.0.tar.gz", hash = "sha256:4300018d7cfb1b466a6ea231ff644e91d0079c37e4a4fafeeb43cf19763c8e1b", size = 8822, upload-time = "2026-12-13T12:12:12.265Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c7/99/297938a0cc60b1d24f1c75196d440ac923774824c42eab97dc7cd28155d8/django_siteajax-1.0.0-py3-none-any.whl", hash = "sha256:828d9f5680d274c818768c43f3f90908499942c866e3a3887b301739afbc573c", size = 13500, upload-time = "2023-01-21T03:54:57.237Z" },
+    { url = "https://files.pythonhosted.org/packages/90/73/6158d9dc146cd5eaea8294e1000a4ff7e6c18334ba10a26142e00bf54984/django_siteajax-1.1.0-py3-none-any.whl", hash = "sha256:421f29cdb9207a94c587048a1d1bdbb674d852b765b4a479e44de4dbcf84c674", size = 10757, upload-time = "2026-12-13T12:12:11.136Z" },
 ]
 
 [[package]]

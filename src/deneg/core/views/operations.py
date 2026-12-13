@@ -1,4 +1,3 @@
-from json import dumps
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -10,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import Promise, cached_property
 from django.utils.translation import gettext_lazy as _
+from siteajax.toolbox import AjaxResponse
 
 from ..forms.operations import TRANSFER_CHOICE, OperationForm
 from ..models import Account, Operation
@@ -72,17 +72,18 @@ class OperationEditorView(LedgerView):
         messages.success(self.request, notice)
 
         if self.is_partial():
+            response = AjaxResponse(HttpResponse())
 
             if refresh_journal and self._is_journal_request(target):
-                location = {"path": target, "target": "#operation-dock", "swap": "innerHTML", "push": "false"}
-                headers = {"HX-Location": dumps(location)}
+                response.set_location(target, target="#operation-dock", swap="innerHTML", push="false")
 
                 if self.is_dialog():
-                    headers["HX-Trigger"] = "deneg:close-action-dialog"
+                    response.trigger_event(name="deneg:close-action-dialog")
 
-                return HttpResponse(headers=headers)
+            else:
+                response.redirect = target
 
-            return HttpResponse(headers={"HX-Redirect": target})
+            return response
 
         return redirect(target)
 

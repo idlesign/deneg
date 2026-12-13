@@ -16,6 +16,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
+from siteajax.toolbox import AjaxResponse
 
 from ..forms.categories import CategoryForm
 from ..forms.operations import TRANSFER_CHOICE, OperationFilterForm, OperationForm, OperationOrder
@@ -85,8 +86,8 @@ class CategoryTreeView(OperationEditorView):
         ajax_target = request.ajax.target if partial else None
 
         if partial and ajax_target not in {"operation-dock", "operation-panel", "branch-operations"}:
-            response = render(request, "deneg/partials/category_results.html", self._get_list_context())
-            response.headers["HX-Replace-Url"] = request.get_full_path()
+            response = AjaxResponse(render(request, "deneg/partials/category_results.html", self._get_list_context()))
+            response.url = request.get_full_path()
             return response
 
         accounts = OperationSuggestions.get_operation_accounts(book=self.book, user=request.user)
@@ -155,8 +156,16 @@ class CategoryTreeView(OperationEditorView):
             query["posted_on"] = operation.posted_on.isoformat()
             query["operation_category"] = f"{category}"
             target = f"{request.path}?{query.urlencode()}"
-            response = HttpResponse(headers={"HX-Redirect": target}) if partial else redirect(target)
 
+            if partial:
+                response = AjaxResponse(HttpResponse())
+                response.redirect = target
+
+            else:
+                response = redirect(target)
+
+        # The defaults cookie must land on the response the siteajax middleware returns.
+        response = getattr(response, "wrapped_response", response)
         self._remember_operation(response, **defaults)
         return response
 
@@ -165,8 +174,8 @@ class CategoryTreeView(OperationEditorView):
     ) -> HttpResponse:
         context = self._get_list_context(page_number=page_number)
         context.update(self._get_operation_context(form), refresh_filters=refresh_filters)
-        response = render(self.request, "deneg/partials/operation_update.html", context)
-        response.headers["HX-Replace-Url"] = context["return_to"]
+        response = AjaxResponse(render(self.request, "deneg/partials/operation_update.html", context))
+        response.url = context["return_to"]
         return response
 
     @cached_property
@@ -449,14 +458,18 @@ class CategoryDetailView(LedgerView):
                 target = reverse("deneg:category_branch", args=[saved.pk])
 
                 if self.is_dialog():
-                    location = {
-                        "path": target, "target": "#branch-operations", "swap": "innerHTML show:none",
-                        "push": "false" if self.request.ajax.url == self.request.build_absolute_uri(target) else "true",
-                    }
-                    return HttpResponse(headers={"HX-Location": dumps(location), "HX-Trigger": "deneg:close-action-dialog"})
+                    response = AjaxResponse(HttpResponse())
+                    response.set_location(
+                        target, target="#branch-operations", swap="innerHTML show:none",
+                        push="false" if self.request.ajax.url == self.request.build_absolute_uri(target) else "true",
+                    )
+                    response.trigger_event(name="deneg:close-action-dialog")
+                    return response
 
                 if self.is_partial():
-                    return HttpResponse(headers={"HX-Redirect": target})
+                    response = AjaxResponse(HttpResponse())
+                    response.redirect = target
+                    return response
 
                 return redirect(target)
 
@@ -500,7 +513,13 @@ class CategoryDeleteView(LedgerView):
                     reverse("deneg:category_branch", args=[parent.pk])
                     if parent is not None and parent.book_id == self.book.pk else reverse("deneg:categories")
                 )
-                return HttpResponse(headers={"HX-Redirect": target}) if self.is_dialog() else redirect(target)
+
+                if self.is_dialog():
+                    response = AjaxResponse(HttpResponse())
+                    response.redirect = target
+                    return response
+
+                return redirect(target)
 
         dialog = self.is_dialog()
         context = {

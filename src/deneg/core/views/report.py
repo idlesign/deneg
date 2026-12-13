@@ -5,6 +5,7 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy as _
+from siteajax.toolbox import AjaxResponse
 
 from ..forms.report import ReportFilterForm
 from ..models import Category
@@ -89,8 +90,8 @@ class ReportView(LedgerView):
         }
 
         if self.is_partial():
-            response = render(request, "deneg/partials/report_panel.html", context)
-            response.headers["HX-Replace-Url"] = request.get_full_path()
+            response = AjaxResponse(render(request, "deneg/partials/report_panel.html", context))
+            response.url = request.get_full_path()
             return response
 
         return render(request, "deneg/report.html", context)

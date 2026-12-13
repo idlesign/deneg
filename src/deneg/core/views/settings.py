@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils.functional import Promise, cached_property
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
+from siteajax.toolbox import AjaxResponse
 
 from ... import VERSION
 from ..forms.settings import BookNameForm, CurrencyForm, GnuCashImportForm
@@ -86,7 +87,9 @@ class SettingsView(SuperuserView):
 
             if self.request.method == "GET" and context["update_result"] == "success" and not context["update_pending"]:
                 # The rest of the page and its assets still belong to the previous version.
-                return HttpResponse(headers={"HX-Refresh": "true"})
+                response = AjaxResponse(HttpResponse())
+                response.refresh = True
+                return response
 
             return render(self.request, "deneg/partials/settings_update.html", context)
 
@@ -194,7 +197,13 @@ class BookSettingsView(SuperuserView):
             messages.success(self.request, _("Book cleared."))
 
         target = reverse("deneg:book_settings", args=[self.book.pk])
-        return HttpResponse(headers={"HX-Redirect": target}) if self.is_dialog() else redirect(target)
+
+        if self.is_dialog():
+            response = AjaxResponse(HttpResponse())
+            response.redirect = target
+            return response
+
+        return redirect(target)
 
     def _import_book(self, request: HttpRequest) -> HttpResponse:
         form = GnuCashImportForm(data=request.POST, files=request.FILES)

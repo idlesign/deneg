@@ -1,5 +1,8 @@
 # deneg changelog
 
+### Unreleased
+* ** Switch to django-sitejax 1.1.
+
 ### v0.7.0 [2026-12-12]
 * ++ Add a browser-persisted filter for your categories in the operations tree.
 * ++ Add manual data backups for SQLite in Settings.
