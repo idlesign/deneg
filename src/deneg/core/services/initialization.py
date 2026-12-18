@@ -34,6 +34,18 @@ class LedgerInitialization:
         except OSError as error:
             raise ValidationError("Could not create the SQLite database directory.") from error
 
+    @staticmethod
+    def should_initialize() -> bool:
+        """Only provision accounts in a ledger without users."""
+
+        if User.objects.filter(is_superuser=True).exists():
+            return False
+
+        if User.objects.exists():
+            raise ValidationError("The database contains users but no superuser.")
+
+        return True
+
     @transaction.atomic
     def ensure_defaults(self) -> None:
         """Create the book and configured currency if they do not exist."""

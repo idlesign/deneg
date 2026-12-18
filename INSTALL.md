@@ -15,6 +15,21 @@ To update, run the same command again or use **Settings → Update** as an admin
 To disable updates from Settings, set `update: false` in `/opt/uma/apps/deneg/local.yml`.
 You can still run `uma up deneg`.
 
+### Restore on a new server
+
+Stop the old service and copy `state` and the settings file, preserving
+[ownership and permissions](https://upmyapp.readthedocs.io/en/latest/users_and_administrators/applications/#restore-a-backup-on-a-new-installation).
+Check the storage, database and TLS paths.
+On the new server, use UMA 0.1.1 or later:
+
+```bash
+uma up pypi:deneg \
+    --restore-state /var/backups/deneg/state \
+    --restore-env /var/backups/deneg/.env.local
+```
+
+Sign in with your existing account.
+
 ## Without systemd
 
 From a checkout, with Python 3.12+, uv and [makeapp](https://pypi.org/project/makeapp/):

@@ -9,14 +9,14 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser: ArgumentParser) -> None:
         """Enable first-use setup only for a new installation."""
-        parser.add_argument("--bootstrap", action="store_true", help="Create the initial ledger and users.")
+        parser.add_argument("--bootstrap", action="store_true", help="Set up the ledger if there are no users.")
 
     def handle(self, *args: Any, **options: Any) -> None:
         """Run migrations once, either as part of bootstrap or directly."""
         output = {"verbosity": options["verbosity"], "stdout": self.stdout, "stderr": self.stderr}
 
         if options["bootstrap"]:
-            call_command("bootstrap", **output)
+            call_command("bootstrap", if_empty=True, **output)
 
         else:
             call_command("migrate", interactive=False, **output)
