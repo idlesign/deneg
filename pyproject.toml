@@ -26,7 +26,7 @@ dependencies = [
     "django-siteforms>=1.4,<2",
     "django-siteajax>=1.1,<2",
     "defusedxml>=0.7.1,<1",
-    "packaging>=24,<27",
+    "upmyapp_client<1",
     "cheroot>=11.1,<12",
     "whitenoise>=6.12,<7",
 ]
@@ -48,6 +48,9 @@ tests = [
     "pytest-datafixtures>=1.1,<2",
     "time-machine>=3,<4",
 ]
+
+[tool.uv.sources]
+upmyapp_client = { git = "https://github.com/idlesign/upmyapp_client.git", rev = "4ec0bf8739a52160306691216ab260ee5c789e0b" }
 
 [build-system]
 requires = ["hatchling"]
@@ -83,9 +86,13 @@ artifacts = [
 [tool.hatch.build.targets.wheel]
 packages = ["src/deneg"]
 
+[tool.hatch.build.targets.wheel.extra-metadata]
+"uma" = "uma"
+
 [tool.hatch.build.targets.sdist]
 include = [
     "/src/",
+    "/uma/",
     "/tools/build_ui.py",
     "/tools/ui.css",
     "/tools/ui-assets.lock.json",

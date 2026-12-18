@@ -80,16 +80,15 @@
 
     <section class="section" id="install" aria-labelledby="install-heading">
       <h2 id="install-heading">Установка</h2>
-      <p>Для установки нужны Linux с systemd, Python 3.12+, <a href="https://docs.astral.sh/uv/">uv</a>, curl и sudo. По умолчанию используется SQLite, можно подключить PostgreSQL.</p>
+      <p>На Ubuntu x86-64 выполните команду от обычного пользователя с правом запуска sudo:</p>
       <div class="command-block">
-        <pre><code>curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh | sh -s --</code></pre>
+        <pre><code>curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh | sh</code></pre>
         <button class="copy-button" type="button" aria-label="Скопировать команду" title="Скопировать команду"
                 data-copy-success="Команда скопирована." data-copy-error="Не удалось скопировать команду." hidden>⧉</button>
         <span class="copy-status" role="status"></span>
       </div>
-      <p>Для установки из исходников добавьте <code>--from-github</code>. Для этой опции нужен gettext.</p>
-      <p>Запустите команду от обычного пользователя и следуйте её инструкциям.</p>
-      <p><strong>Обновление:</strong> повторите ту же команду. База данных, настройки и пароли сохранятся.</p>
+      <p>Если <a href="https://github.com/idlesign/upmyapp">UMA</a> ещё нет, скрипт установит её автоматически.</p>
+      <p><strong>Обновление:</strong> повторите команду или откройте «Настройки → Обновление» от имени администратора.</p>
       <p><a href="https://github.com/idlesign/deneg/blob/HEAD/INSTALL.md">Полная инструкция, в том числе запуск без systemd</a></p>
     </section>
 
