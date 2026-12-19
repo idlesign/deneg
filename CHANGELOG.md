@@ -1,7 +1,6 @@
 # deneg changelog
 
-### Unreleased
-
+### v0.8.0 [2026-12-19]
 * ** Install and update deneg with UMA. Only UMA-managed installations support updates from Settings.
 
 ### v0.7.1 [2026-12-13]
