@@ -37,7 +37,7 @@
     "Двойная запись связывает остатки на счетах с журналом. Переводы между счетами не учитываются в доходах и расходах.": "Double-entry accounting ties each balance to the journal. Transfers between accounts are not counted as income or expenses.",
     "Сводка за период": "Period summary",
     "Суммы по категориям можно сравнить с тем же периодом месяц или год назад.": "See totals by category and compare them with the same period a month or a year earlier.",
-    "На Ubuntu x86-64 выполните команду от обычного пользователя с правом запуска sudo:": "On Ubuntu x86-64, run this as a regular user with sudo access:",
+    "Выполните команду от имени обычного пользователя с правом запуска sudo:": "Run this as a regular user with sudo access:",
     "Скопировать команду": "Copy command",
     "Команда скопирована.": "Command copied.",
     "Не удалось скопировать команду.": "Could not copy the command.",

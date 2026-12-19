@@ -2,7 +2,7 @@
 
 ## With UMA
 
-On Ubuntu x86-64, run this as a regular user with sudo access:
+Run this as a regular user with sudo access:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh | sh
@@ -39,18 +39,17 @@ curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh | sh
 
 ### Restore on a new server
 
-Stop the old service and copy `state` and the settings file, preserving
+Stop the old service and copy `state/`, `generated/` and `.env.local` (if present)
+from `/opt/deneg/` to `/var/backups/deneg/` on the new server, preserving
 [ownership and permissions](https://upmyapp.readthedocs.io/en/latest/users_and_administrators/applications/#restore-a-backup-on-a-new-installation).
-Check the storage, database and TLS paths.
-On the new server, use UMA 0.1.1 or later:
+Check any storage, database and TLS paths in `.env.local`.
+Restore the backup during the first installation of Deneg:
 
 ```bash
-uma up pypi:deneg \
-    --restore-state /var/backups/deneg/state \
-    --restore-env /var/backups/deneg/.env.local
+uma up pypi:deneg --restore /var/backups/deneg
 ```
 
-Sign in with your existing account.
+Reapply any LAN settings for the new server and sign in with your existing account.
 
 ## Without systemd
 
