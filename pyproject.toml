@@ -26,7 +26,7 @@ dependencies = [
     "django-siteforms>=1.4,<2",
     "django-siteajax>=1.1,<2",
     "defusedxml>=0.7.1,<1",
-    "upmyapp_client<1",
+    "upmyapp_client>=0.1.0",
     "cheroot>=11.1,<12",
     "whitenoise>=6.12,<7",
 ]
@@ -48,9 +48,6 @@ tests = [
     "pytest-datafixtures>=1.1,<2",
     "time-machine>=3,<4",
 ]
-
-[tool.uv.sources]
-upmyapp_client = { git = "https://github.com/idlesign/upmyapp_client.git", rev = "4ec0bf8739a52160306691216ab260ee5c789e0b" }
 
 [build-system]
 requires = ["hatchling"]
