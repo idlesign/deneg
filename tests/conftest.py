@@ -11,7 +11,10 @@ if TYPE_CHECKING:
     from deneg.core.models import Book, Currency
 
 environ["PYTHON_ENV"] = "testing"
-pytest_plugins = configure_djangoapp_plugin(settings="deneg.settings")
+pytest_plugins = [
+    configure_djangoapp_plugin(settings="deneg.settings"),
+    "upmyapp_client.testing.fixtures",
+]
 
 @pytest.fixture
 def book() -> Book:

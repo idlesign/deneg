@@ -4,16 +4,17 @@ from contextlib import closing
 from datetime import date
 from gzip import compress
 from io import BytesIO
-from json import dumps
 from sqlite3 import connect
 from typing import TYPE_CHECKING
-from unittest.mock import Mock
+from uuid import uuid4
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.template.defaultfilters import filesizeformat
 from django.test.html import parse_html
 from django.urls import reverse
+from upmyapp_client.testing import FakeUma
+from upmyapp_client.toolbox import uma
 
 from deneg import VERSION
 from deneg.core.imports.ledger import GnuCashImporter
@@ -57,15 +58,6 @@ def settings_client(request_client: Callable[..., Client], user_create: Callable
 def imported_book(book: Book, user: User, gnucash_xml: bytes) -> Book:
     GnuCashImporter.import_gnucash_book(book=book, actor=user, stream=BytesIO(gnucash_xml))
     return book
-
-@pytest.fixture
-def update_root(settings: SettingsProxy, tmp_path: Path) -> Path:
-    settings.DENEG_UPDATE_ROOT = tmp_path
-    (tmp_path / "bin").mkdir()
-    (tmp_path / "state").mkdir()
-    (tmp_path / "config").mkdir()
-    (tmp_path / "bin" / "deneg-install").touch()
-    return tmp_path
 
 @pytest.fixture
 def sqlite_backups(tmp_path: Path, monkeypatch: MonkeyPatch) -> SQLiteBackups:
@@ -181,7 +173,7 @@ def test_superuser_can_add_currency_from_settings(
     assert dict(precision.attributes)["value"] == "2"
     updated = parse_html(saved.content.decode())
     assert [Markup.get_text(heading) for heading in Markup.iter_elements(updated, "h2")] == [
-        "Books", "Currencies", "Update",
+        "Books", "Currencies",
     ]
     section = Markup.get_by_id(updated, "section", "settings-currencies")
     list_body, = Markup.iter_elements(section, "tbody")
@@ -261,103 +253,177 @@ def test_currency_edit_rejects_changes_that_would_corrupt_amounts(
     operation.refresh_from_db()
     assert rub.minor_digits == 2 and operation.amount_minor == amount
 
-def test_settings_checks_for_the_newest_compatible_pypi_release(
-    settings_client: Client, url_settings: str, update_root: Path, monkeypatch: MonkeyPatch,
+def test_admin_checks_and_installs_an_update(
+    settings_client: Client, url_settings: str, fake_uma: FakeUma,
 ) -> None:
-    wheel = "deneg-{}-py3-none-any.whl"
-    files = [
-        {"filename": wheel.format("1.2.0")},
-        {"filename": wheel.format("1.10.0"), "requires-python": ">=3.12"},
-        {"filename": wheel.format("2.0.0"), "requires-python": ">=4"},
-        {"filename": wheel.format("2.1.0rc1")},
-        {"filename": wheel.format("2.2.0"), "yanked": True},
-        {"filename": "deneg-2.3.0.tar.gz"},
-        {"filename": "deneg-2.4.0-cp311-cp311-win_amd64.whl"},
-    ]
-    fetch = Mock(return_value=BytesIO(dumps({"files": files}).encode()))
-    monkeypatch.setattr("deneg.core.services.updates.urlopen", fetch)
+    fake_uma.name = "deneg"
+    fake_uma.version = VERSION
+    fake_uma.available_version = "1.2.3"
+    headers = {"HX-Request": "true", "HX-Target": "settings-update"}
+    page = settings_client.get(url_settings)
+    fields = get_csrf_fields(settings_client)
+    assert f"Installed version: {VERSION}".encode() in page.content
+    assert b"Check for updates" in page.content
+    assert not fake_uma.operations
+
+    check = settings_client.post(url_settings, {**fields, "action": "check-update"}, headers=headers)
+    check_id = fake_uma.operations[0]["id"]
+    check_url = reverse("deneg:settings", query={"operation": check_id})
+
+    assert f'hx-get="{check_url}"'.encode() in check.content
+    assert "Checking for updates…" in check.content.decode()
+    assert b"Install update" not in check.content
+    assert fake_uma.requests[-1] == {"action": "update", "params": {"check_only": True}}
+
+    fake_uma.complete()
+    available = settings_client.get(check_url, headers=headers)
+
+    assert "HX-Refresh" not in available.headers
+    assert b"Available version: 1.2.3" in available.content
+    assert b"Install update" in available.content
+    assert b"hx-trigger" not in available.content
+
+    form = {"action": "update", "index": "https://example.invalid", "version": "4.0"}
+    assert settings_client.post(url_settings, form).status_code == 403
+    pending = settings_client.post(url_settings, {**fields, **form}, headers=headers)
+    update_id = fake_uma.operations[0]["id"]
+    update_url = reverse("deneg:settings", query={"operation": update_id})
+
+    assert fake_uma.requests[-1] == {"action": "update", "params": {"check_only": False}}
+    assert update_id != check_id
+    assert f'hx-get="{update_url}"'.encode() in pending.content
+    assert b'hx-trigger="every 3s"' in pending.content
+    assert "Updating…" in pending.content.decode()
+
+    duplicate = settings_client.post(url_settings, {**fields, **form}, headers=headers)
+    assert duplicate.content == pending.content
+    assert len(fake_uma.operations) == 2
+
+    fake_uma.complete()
+    poll = settings_client.get(update_url, headers=headers)
+    page = settings_client.get(url_settings)
+
+    assert poll.headers["HX-Refresh"] == "true"
+    assert b"Installed version: 1.2.3" in page.content
+    assert b"Update complete." in page.content
+    assert b"Check for updates" in page.content
+
+def test_check_redirect_keeps_the_requested_operation(
+    settings_client: Client, url_settings: str, fake_uma: FakeUma,
+) -> None:
+    settings_client.get(url_settings)
+    fields = get_csrf_fields(settings_client)
+    submitted = settings_client.post(url_settings, {**fields, "action": "check-update"})
+    operation = fake_uma.operations[0]["id"]
+    fake_uma.complete()
+    fake_uma.available_version = "3.0"
+    settings_client.post(url_settings, {**fields, "action": "check-update"})
+    fake_uma.complete()
+
+    assert submitted.status_code == 302
+    assert submitted.url == reverse("deneg:settings", query={"operation": operation})
+    page = settings_client.get(submitted.url)
+    assert b"No updates available." in page.content
+    assert b"Install update" not in page.content
+
+    missing = settings_client.get(url_settings, {"operation": uuid4()})
+    assert b"Could not check for updates." in missing.content
+
+@pytest.mark.parametrize(("action", "label"), [
+    ("check-update", "Could not check for updates."),
+    ("update", "Update failed."),
+])
+def test_failed_operation_stops_polling(
+    settings_client: Client, url_settings: str, fake_uma: FakeUma, action: str, label: str,
+) -> None:
+    settings_client.get(url_settings)
+    settings_client.post(url_settings, {**get_csrf_fields(settings_client), "action": action})
+    fake_uma.fail("source_unavailable", "Index unavailable")
+
+    response = settings_client.get(url_settings, headers={"HX-Request": "true", "HX-Target": "settings-update"})
+
+    assert label.encode() in response.content
+    assert b"Index unavailable" in response.content
+    assert b"Check for updates" in response.content
+    assert b"hx-trigger" not in response.content
+    assert "HX-Refresh" not in response.headers
+
+def test_cancelled_update_is_not_a_failure(
+    settings_client: Client, url_settings: str, fake_uma: FakeUma,
+) -> None:
+    uma.request_update()
+    fake_uma.cancel()
 
     page = settings_client.get(url_settings)
-    fetch.assert_not_called()
-    response = settings_client.post(url_settings, {**get_csrf_fields(settings_client), "action": "check-update"})
 
-    assert page.status_code == response.status_code == 200
-    assert f"Installed version: {VERSION}".encode() in page.content
-    assert b"Available version: 1.10.0" in response.content
-    assert b'class="badge badge-soft badge-info"' in response.content
-    assert b"Install update" in response.content and b"PyPI" not in response.content
-    fetch.assert_called_once()
-    assert fetch.call_args.args[0].full_url == "https://pypi.org/simple/deneg/"
-    assert not (update_root / "state" / "update.request").exists()
+    assert b"Update cancelled." in page.content
+    assert b"Update failed." not in page.content
+    assert b"Check for updates" in page.content
 
-def test_settings_reports_when_pypi_is_unavailable(
-    settings_client: Client, url_settings: str, update_root: Path, monkeypatch: MonkeyPatch,
-) -> None:
-    monkeypatch.setattr("deneg.core.services.updates.urlopen", Mock(side_effect=TimeoutError))
-    settings_client.get(url_settings)
-
-    response = settings_client.post(url_settings, {**get_csrf_fields(settings_client), "action": "check-update"})
-
-    assert response.status_code == 200
-    assert b"Could not check for updates." in response.content
-    assert b'class="badge badge-soft badge-error"' in response.content
-    assert b"Install update" not in response.content and b"PyPI" not in response.content
-    assert not (update_root / "state" / "update.request").exists()
-
-@pytest.mark.parametrize(("result", "label", "badge", "installed"), [
-    pytest.param("success", "Update complete.", "badge-success", "0.4.0", id="success"),
-    pytest.param("exit-code", "Update failed.", "badge-error", VERSION, id="failed"),
+@pytest.mark.parametrize(("available", "enabled"), [
+    pytest.param(False, True, id="without-uma"),
+    pytest.param(True, False, id="disabled"),
 ])
-def test_settings_disables_a_queued_update_until_its_result(
-    settings_client: Client, url_settings: str, update_root: Path, monkeypatch: MonkeyPatch,
-    result: str, label: str, badge: str, installed: str,
+def test_settings_blocks_updates_without_uma_or_permission(
+    settings_client: Client, url_settings: str, fake_uma: FakeUma, available: bool, enabled: bool,
 ) -> None:
-    settings_client.get(url_settings)
-    marker = update_root / "state" / "update.request"
-    data = {"action": "update", "version": "2.0.0", "index": "https://example.invalid"}
+    fake_uma.is_available = available
+    fake_uma.update_enabled = enabled
+    page = settings_client.get(url_settings)
+
+    assert b"settings-update" not in page.content
+    assert b"Installed version:" not in page.content
+
+    for action in ("check-update", "update"):
+        response = settings_client.post(url_settings, {**get_csrf_fields(settings_client), "action": action})
+        assert response.status_code == 400
+
+    assert not fake_uma.operations
+
+def test_update_polling_survives_temporary_uma_outage(
+    settings_client: Client, url_settings: str, fake_uma: FakeUma,
+) -> None:
+    operation = uma.request_update_check()
     headers = {"HX-Request": "true", "HX-Target": "settings-update"}
+    url = reverse("deneg:settings", query={"operation": operation})
+    assert b"settings-update" in settings_client.get(url, headers=headers).content
 
-    rejected = settings_client.post(url_settings, data)
-    assert rejected.status_code == 403
-    assert not marker.exists()
+    fake_uma.is_available = False
+    response = settings_client.get(url, headers=headers)
 
-    data.update(get_csrf_fields(settings_client))
-    queued = settings_client.post(url_settings, data, headers=headers)
-    initial = marker.stat()
-    duplicate = settings_client.post(url_settings, data, headers=headers)
+    assert response.status_code == 204
 
-    assert queued.status_code == duplicate.status_code == 200
+    fake_uma.is_available = True
+    fake_uma.complete()
+    assert b"No updates available." in settings_client.get(url, headers=headers).content
 
-    for pending in (queued, duplicate):
-        fragment = parse_html(pending.content.decode())
-        button, = Markup.iter_elements(fragment, "button")
-        assert Markup.get_text(button) == "Install update"
-        assert "disabled" in dict(button.attributes)
-        assert "Updating…" in fragment
-        assert b'hx-trigger="every 3s"' in pending.content
+@pytest.mark.parametrize(("restriction", "message"), [
+    ("operation_recovery_required", "Manual recovery required."),
+    ("update_invalid_policy", "Invalid UMA policy."),
+])
+def test_settings_reports_blocking_uma_errors(
+    settings_client: Client, url_settings: str, fake_uma: FakeUma, monkeypatch: MonkeyPatch,
+    restriction: str, message: str,
+) -> None:
+    uma.request_update()
+    fake_uma.fail("operation_hook_failed", "Migration failed")
+    diagnostics = uma.get_diagnostics()
+    diagnostics["restrictions"]["update"] = [restriction]
+    monkeypatch.setattr(uma, "get_diagnostics", lambda: diagnostics)
 
-    assert initial.st_mtime_ns == marker.stat().st_mtime_ns
-    assert marker.read_bytes() == b""
+    page = settings_client.get(url_settings)
 
-    (update_root / "config" / "update-result").write_text(f"{result}\n", encoding="utf-8")
-    marker.unlink()
-    monkeypatch.setattr("deneg.core.views.settings.VERSION", installed)
-    completed = settings_client.get(url_settings, headers=headers)
+    assert message.encode() in page.content
+    assert b"Check for updates" not in page.content
 
-    if result == "success":
-        assert completed.headers["HX-Refresh"] == "true"
-        completed = settings_client.get(url_settings)
+def test_settings_handles_rejected_diagnostics(settings_client: Client, url_settings: str, fake_uma: FakeUma) -> None:
+    fake_uma.reject("request_denied", "Access denied")
 
-    else:
-        assert "HX-Refresh" not in completed.headers
+    page = settings_client.get(url_settings)
 
-    assert label.encode() in completed.content and badge.encode() in completed.content
-    assert f"Installed version: {installed}".encode() in completed.content
-    fragment = Markup.get_by_id(parse_html(completed.content.decode()), "section", "settings-update")
-    button, = Markup.iter_elements(fragment, "button")
-    assert Markup.get_text(button) == "Check for updates"
-    assert "disabled" not in dict(button.attributes)
-    assert b'hx-trigger="every 3s"' not in completed.content
+    assert page.status_code == 200
+    assert b"Could not check for updates." in page.content
+    assert b"Check for updates" not in page.content
 
 def test_staff_without_superuser_privileges_cannot_manage_settings(
     request_client: Callable[..., Client], user: User, book: Book, url_categories: str,

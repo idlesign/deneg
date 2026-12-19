@@ -864,8 +864,20 @@ msgid "Check for updates"
 msgstr "Rechercher des mises à jour"
 
 #: src/deneg/core/templates/deneg/partials/settings_update.html
-msgid "Run install.sh to enable updates here."
-msgstr "Exécutez install.sh pour activer les mises à jour ici."
+msgid "Checking for updates…"
+msgstr "Recherche de mises à jour…"
+
+#: src/deneg/core/templates/deneg/partials/settings_update.html
+msgid "Update cancelled."
+msgstr "Mise à jour annulée."
+
+#: src/deneg/core/services/updates.py
+msgid "Invalid UMA policy."
+msgstr "Paramètres de mise à jour UMA incorrects."
+
+#: src/deneg/core/services/updates.py
+msgid "Manual recovery required."
+msgstr "Une restauration manuelle est nécessaire."
 
 #: src/deneg/core/templates/deneg/partials/signin_form.html src/deneg/core/templates/deneg/signin.html
 msgid "Sign in"

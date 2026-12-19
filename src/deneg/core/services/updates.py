@@ -1,77 +1,74 @@
-from json import load
-from pathlib import Path
-from platform import python_version
-from urllib.request import Request, urlopen
+from dataclasses import dataclass
 
-from packaging.specifiers import SpecifierSet
-from packaging.tags import sys_tags
-from packaging.utils import parse_wheel_filename
-from packaging.version import Version
+from django.utils.translation import gettext as _
+from upmyapp_client import RequestState, UmaError
+from upmyapp_client.toolbox import uma
 
 from ... import VERSION
 
-def find_pypi_update() -> str | None:
-    """Find a newer stable deneg wheel compatible with the running Python."""
-    request = Request("https://pypi.org/simple/deneg/", headers={"Accept": "application/vnd.pypi.simple.v1+json"})
+@dataclass(frozen=True)
+class UpdateStatus:
+    """The update panel follows one UMA request at a time."""
 
-    with urlopen(request, timeout=5) as response:
-        index = load(response)
+    version: str = VERSION
+    enabled: bool = False
+    pending_id: str = ""
+    checking: bool = False
+    result: str = ""
+    available: str | None = None
+    detail: str = ""
 
-    if not isinstance(index, dict) or not isinstance(files := index.get("files"), list):
-        raise ValueError("Invalid PyPI response.")
+def get_update_status(operation: str = "") -> UpdateStatus | None:
+    """Read the requested operation unless updates are explicitly disabled."""
+    diagnostics = uma.get_diagnostics()
+    restrictions = diagnostics["restrictions"]["update"]
 
-    installed = latest = Version(VERSION)
-    interpreter = python_version()
-    tags = set(sys_tags())
+    if "update_disabled" in restrictions:
+        return None
 
-    for file in files:
+    version = diagnostics["version_installed"] or VERSION
+    operations = diagnostics["operations"]
+    latest = next(iter(operations), None)
 
-        if not isinstance(file, dict) or file.get("yanked"):
-            continue
+    if "operation_recovery_required" in restrictions:
+        detail = _("Manual recovery required.")
 
-        filename = file.get("filename")
-        requires_python = file.get("requires-python") or ""
+        if latest and (message := latest["result"]["msg"]):
+            detail = f"{detail} {message}"
 
-        if not isinstance(filename, str) or not filename.endswith(".whl") or not isinstance(requires_python, str):
-            continue
+        return UpdateStatus(version=version, result="failed", detail=detail)
 
-        try:
-            name, version, _, wheel_tags = parse_wheel_filename(filename)
-            compatible = interpreter in SpecifierSet(requires_python)
+    if "update_invalid_policy" in restrictions:
+        return UpdateStatus(version=version, result="failed", detail=_("Invalid UMA policy."))
 
-        except ValueError:
-            continue
+    current = latest
 
-        if name == "deneg" and version > latest and not version.is_prerelease and compatible and tags & wheel_tags:
-            latest = version
+    if operation:
+        current = next((item for item in operations if item["id"] == operation), None)
 
-    return f"{latest}" if latest > installed else None
+        if current is None:
+            raise UmaError("Unknown operation")
 
-class SystemUpdate:
-    """Send only a fixed update signal to the systemd installer."""
+    enabled = not restrictions
 
-    def __init__(self, root: Path) -> None:
-        self.request_file = root / "state" / "update.request"
-        self.result_file = root / "config" / "update-result"
+    if not current or current["action"] not in {"update", "update_check"}:
+        return UpdateStatus(version=version, enabled=enabled)
 
-    def is_pending(self) -> bool:
-        """Check whether systemd is expected to process an update."""
-        return self.request_file.exists()
+    state = RequestState(current)
+    checking = current["action"] == "update_check"
 
-    def get_result(self) -> str:
-        """Read the result of the last update, if any."""
+    if state.is_running:
+        return UpdateStatus(version=version, pending_id=current["id"], checking=checking)
 
-        try:
-            return self.result_file.read_text(encoding="utf-8").strip()
+    if state.is_failed:
+        return UpdateStatus(
+            version=version, enabled=enabled, checking=checking, result="failed", detail=f"{state.stage}: {state.msg}",
+        )
 
-        except OSError:
-            return ""
+    if state.is_cancelled:
+        return UpdateStatus(version=version, enabled=enabled, result="cancelled")
 
-    def request_update(self) -> None:
-        """Queue one update even if more than one request arrives."""
+    if state.is_successful and (checking or not state.version_new):
+        return UpdateStatus(version=version, enabled=enabled, result="checked", available=state.version_new)
 
-        try:
-            self.request_file.touch(mode=0o600, exist_ok=False)
-
-        except FileExistsError:
-            pass
+    return UpdateStatus(version=version, enabled=enabled, result="success" if state.is_successful else "")

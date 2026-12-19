@@ -14,6 +14,7 @@ from ...services.initialization import LedgerInitialization
 
 class Command(BaseCommand):
     help = "Apply migrations and create the initial book, currency, administrator, and regular user."
+    stealth_options = ("if_empty",)
 
     def add_arguments(self, parser: ArgumentParser) -> None:
         """Choose the currency and initial regular user's username."""
@@ -32,6 +33,10 @@ class Command(BaseCommand):
             call_command(
                 "migrate", interactive=False, verbosity=options["verbosity"], stdout=self.stdout, stderr=self.stderr,
             )
+
+            if options.get("if_empty") and not initialization.should_initialize():
+                return
+
             initialization.ensure_defaults()
 
             admin_username = initialization.ADMIN_USERNAME

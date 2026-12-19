@@ -1,5 +1,9 @@
 # deneg changelog
 
+### Unreleased
+
+* ** Install and update deneg with UMA. Only UMA-managed installations support updates from Settings.
+
 ### v0.7.1 [2026-12-13]
 * ** Speed up the operations journal and editor in large books.
 * ** Switch to django-sitejax 1.1.

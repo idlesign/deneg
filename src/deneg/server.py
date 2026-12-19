@@ -2,7 +2,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from ipaddress import ip_address
 from signal import SIGTERM, default_int_handler, signal
-from socket import AF_UNIX, SOCK_DGRAM, socket
 from ssl import TLSVersion
 from wsgiref.types import WSGIApplication
 
@@ -54,8 +53,8 @@ class LedgerServer:
         self._key = key
 
     @contextmanager
-    def listen(self, application: WSGIApplication, *, notify_address: str | None = None) -> Iterator[tuple[Server, str]]:
-        """Bind the socket, notify systemd, and release the listener when done."""
+    def listen(self, application: WSGIApplication) -> Iterator[tuple[Server, str]]:
+        """Bind the socket and release the listener when done."""
         host = self._host
         server = Server((f"{host}", self._port), application)
         previous_handler = signal(SIGTERM, default_int_handler)
@@ -70,7 +69,6 @@ class LedgerServer:
                 server.ssl_adapter = adapter
 
             server.prepare()
-            self._notify_systemd(notify_address)
             scheme = "https" if certificate else "http"
             authority = f"[{host}]" if host.version == 6 else f"{host}"
             bound_port = server.socket.getsockname()[1]
@@ -79,14 +77,3 @@ class LedgerServer:
         finally:
             signal(SIGTERM, previous_handler)
             server.stop()
-
-    @staticmethod
-    def _notify_systemd(address: str | None) -> None:
-
-        if not address:
-            return
-
-        target = f"\0{address[1:]}" if address.startswith("@") else address
-
-        with socket(AF_UNIX, SOCK_DGRAM) as notifier:
-            notifier.sendto(b"READY=1", target)

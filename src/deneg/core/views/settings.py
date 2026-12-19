@@ -1,6 +1,3 @@
-from http.client import HTTPException
-
-from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import ProtectedError
@@ -11,13 +8,14 @@ from django.utils.functional import Promise, cached_property
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 from siteajax.toolbox import AjaxResponse
+from upmyapp_client import UmaConnectionError, UmaError, UmaRequestError
+from upmyapp_client.toolbox import uma
 
-from ... import VERSION
 from ..forms.settings import BookNameForm, CurrencyForm, GnuCashImportForm
 from ..imports.ledger import GnuCashImporter
 from ..models import Book, Currency
 from ..services.backups import SQLiteBackups
-from ..services.updates import SystemUpdate, find_pypi_update
+from ..services.updates import UpdateStatus, get_update_status
 from .backups import get_backup_context
 from .base import SuperuserView
 
@@ -27,65 +25,76 @@ class SettingsView(SuperuserView):
     http_method_names = ["get", "head", "post"]
     varies_on_htmx = True
 
-    @cached_property
-    def updater(self) -> SystemUpdate | None:
-        """Use the updater only when installed by install.sh."""
-        root = getattr(settings, "DENEG_UPDATE_ROOT", None)
-        return SystemUpdate(root) if root is not None and (root / "bin" / "deneg-install").is_file() else None
-
     def get(self, request: HttpRequest) -> HttpResponse:
         """Show the current version and update status."""
-        return self._render_page()
+
+        if not uma.is_available:
+            return self._uma_unavailable()
+
+        try:
+            status = get_update_status(request.GET.get("operation", ""))
+
+        except UmaConnectionError:
+            return self._uma_unavailable()
+
+        except UmaError:
+            return self._render_page(UpdateStatus(), error=_("Could not check for updates."))
+
+        return self._render_page(status)
+
+    def _uma_unavailable(self) -> HttpResponse:
+
+        if self.is_partial():
+            # Keep the current panel and its polling timer until UMA responds.
+            return HttpResponse(status=204)
+
+        return self._render_page(None)
 
     def post(self, request: HttpRequest) -> HttpResponse:
-        """Check PyPI or queue the fixed systemd update."""
-        updater = self.updater
-
-        if updater is None:
-            return HttpResponseBadRequest()
-
-        if updater.is_pending():
-            return self._render_page()
-
+        """Ask UMA to check or install without waiting for the result."""
         action = request.POST.get("action")
 
-        if action == "check-update":
+        if action not in {"check-update", "update"} or not uma.is_available:
+            return HttpResponseBadRequest()
 
-            try:
-                release = find_pypi_update()
+        checking = action == "check-update"
 
-            except (OSError, ValueError, HTTPException):
-                return self._render_page(error=_("Could not check for updates."))
+        try:
+            status = get_update_status()
 
-            return self._render_page(release=release, checked=True)
+            if status is None:
+                return self._render_page(None) if self.is_partial() else HttpResponseBadRequest()
 
-        if action == "update":
+            if status.pending_id:
+                return self._render_page(status)
 
-            try:
-                updater.request_update()
+            if not status.enabled:
+                return HttpResponseBadRequest()
 
-            except OSError:
-                return self._render_page(error=_("Could not request an update."))
+            operation = uma.request_update_check() if checking else uma.request_update()
 
-            return self._render_page() if self.is_partial() else redirect("deneg:settings")
+        except UmaError as exc:
 
-        return HttpResponseBadRequest()
+            if isinstance(exc, UmaRequestError) and exc.error == "update_disabled":
+                return self._render_page(None)
 
-    def _render_page(self, *, release: str | None = None, checked: bool = False, error: str | Promise = "") -> HttpResponse:
-        updater = self.updater
-        context = {
-            "version": VERSION,
-            "can_update": updater is not None,
-            "update_pending": updater is not None and updater.is_pending(),
-            "update_result": updater.get_result() if updater is not None else "",
-            "update_available": release,
-            "update_checked": checked,
-            "update_error": error,
-        }
+            message = _("Could not check for updates.") if checking else _("Could not request an update.")
+            return self._render_page(UpdateStatus(), error=message)
+
+        if not self.is_partial():
+            return redirect(reverse("deneg:settings", query={"operation": operation}))
+
+        return self._render_page(UpdateStatus(version=status.version, pending_id=f"{operation}", checking=checking))
+
+    def _render_page(self, status: UpdateStatus | None, *, error: str | Promise = "") -> HttpResponse:
+        context = {"update": status, "update_available": status.available if status else None, "update_error": error}
 
         if self.is_partial():
 
-            if self.request.method == "GET" and context["update_result"] == "success" and not context["update_pending"]:
+            if status is None:
+                return HttpResponse()
+
+            if self.request.method == "GET" and status.result == "success":
                 # The rest of the page and its assets still belong to the previous version.
                 response = AjaxResponse(HttpResponse())
                 response.refresh = True

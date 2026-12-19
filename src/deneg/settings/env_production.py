@@ -21,7 +21,9 @@ SECRET_KEY = _require_env("DENEG_SECRET_KEY")
 if len(SECRET_KEY) < 50:
     raise ImproperlyConfigured("DENEG_SECRET_KEY must have at least 50 characters.")
 
-ALLOWED_HOSTS = [host.strip() for host in _require_env("DENEG_ALLOWED_HOSTS").split(",") if host.strip()]
+# Django compares IPv6 literals including the brackets from the Host header.
+_hosts = (host.strip() for host in _require_env("DENEG_ALLOWED_HOSTS").split(","))
+ALLOWED_HOSTS = [f"[{host}]" if host.count(":") > 1 and not host.startswith("[") else host for host in _hosts if host]
 
 if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
     raise ImproperlyConfigured("DENEG_ALLOWED_HOSTS must name explicit hosts.")
@@ -36,8 +38,6 @@ _tls_configured = bool(_environment.get("DENEG_TLS_CERT") or _environment.get("D
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = _tls_configured or not _loopback
 
 DENEG_STORAGE_DIR = Path(_require_env("DENEG_STORAGE_DIR")).expanduser().resolve()
-_update_root = _environment.get("DENEG_UPDATE_ROOT", "")
-DENEG_UPDATE_ROOT = Path(_update_root) if _update_root else None
 TIME_ZONE = _environment.get("DENEG_TIME_ZONE", "UTC")
 STATIC_ROOT = DENEG_STORAGE_DIR / "staticfiles"
 DATABASES = get_databases(DENEG_STORAGE_DIR, postgres_defaults={"PORT": "5432"})

@@ -1,52 +1,55 @@
 # Installing deneg
 
-## Linux with systemd
+## With UMA
 
-Requires systemd, system Python 3.12+, [uv](https://docs.astral.sh/uv/), curl, sudo,
-and util-linux (`flock` and `setpriv`).
-To install from GitHub, also install gettext and run as a regular user:
+Run this as a regular user with sudo access:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh | sh -s -- --from-github
+curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh | sh
 ```
 
-To install a PyPI release, use the installer from the matching Git tag without `--from-github`.
-Set the password for `admin` (the Deneg administrator), then choose a username and password
-for everyday use. Open [localhost:8000](http://localhost:8000/) and sign in with the regular account.
+The script installs [UMA](https://upmyapp.readthedocs.io/) if needed.
+Set the password for `admin`, create your everyday account and open [localhost:8000](http://localhost:8000/).
+To update, run the same command again or use **Settings → Update** as an administrator.
 
-- `--port PORT` sets the port on first install.
-- `--no-autostart` leaves the service stopped and disabled. To start it and enable autostart, run
-  `sudo systemctl enable --now deneg.service`.
+To disable updates from Settings, set `update: false` in `/opt/uma/apps/deneg/local.yml`.
+You can still run `uma up deneg`.
 
-To update from the shell, rerun the installer. It keeps existing network settings even if
-`--port` or `--lan` is passed.
+### Access from your home network
 
-To update from the browser, sign in as a superuser and use **Settings → Update**. The installer adds
-the update service automatically, including when rerun on an existing installation. Deneg
-keeps serving while the new version is being prepared and briefly stops to switch versions.
-After the restart, the page shows the result and the installed version.
-If an update fails, see `sudo journalctl -u deneg-update.service`. Database changes are not
-rolled back after a failed migration.
-
-### Local network over HTTPS
-
-Install OpenSSL 3 and add `--lan` on first install:
+By default, Deneg listens only on this computer. To use HTTPS on a LAN,
+replace the example address with the server's IP:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh | sh -s -- --from-github --lan
+uma configure deneg --set network.bind=192.168.1.15 --set network.port=8443
 ```
 
-Deneg listens on all IPv4 interfaces. The installer uses the machine's non-loopback
-IPv4 addresses in the certificate and in Django's allowed hosts. Use `--lan HOST` to
-specify a different IPv4 address or a stable name that resolves via your local DNS.
+Open `https://192.168.1.15:8443`. To use `https://deneg.local:8443` instead,
+add `--set network.mdns=true` to the command. A separate name keeps Deneg's
+cookies apart from other applications on the same server. See
+[UMA network settings](https://upmyapp.readthedocs.io/en/latest/users_and_administrators/administration/#network-access)
+for Avahi and certificate trust.
 
-Open one of the printed HTTPS URLs (port 8443 by default) after adding the public CA certificate
-`/opt/deneg/config/tls-ca.crt` to the trusted roots on each client. Copy only the CA certificate,
-never either private key. Restrict incoming connections to your local network in the firewall.
-Updates preserve the TLS files. Renew the server certificate before it expires after one year.
+For a new installation, pass the same options to the installer:
 
-To supply a matching, already trusted certificate and key instead, use
-`--lan HOST CERTIFICATE PRIVATE_KEY`; this does not require OpenSSL.
+```bash
+curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh | sh -s -- \
+    --set network.bind=192.168.1.15 --set network.port=8443 --set network.mdns=true
+```
+
+### Restore on a new server
+
+Stop the old service and copy `state/`, `generated/` and `.env.local` (if present)
+from `/opt/deneg/` to `/var/backups/deneg/` on the new server, preserving
+[ownership and permissions](https://upmyapp.readthedocs.io/en/latest/users_and_administrators/applications/#restore-a-backup-on-a-new-installation).
+Check any storage, database and TLS paths in `.env.local`.
+Restore the backup during the first installation of Deneg:
+
+```bash
+uma up pypi:deneg --restore /var/backups/deneg
+```
+
+Reapply any LAN settings for the new server and sign in with your existing account.
 
 ## Without systemd
 
@@ -65,7 +68,8 @@ Do not save these passwords in the runtime configuration.
 
 ## Configuration
 
-For the Linux service, edit `/opt/deneg/config/.env.production` and run `sudo systemctl restart deneg.service`.
+For application overrides, edit `/opt/deneg/.env.local` and run `uma restart deneg`.
+Remove any network overrides there before using `uma configure`: they take precedence.
 For a standalone installation, use `.env.development` in the directory where you run the commands.
 
 - `DENEG_HOST` is the bind IP and `DENEG_PORT` is the port. The defaults are `127.0.0.1` and `8000`.

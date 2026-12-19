@@ -1,10 +1,10 @@
-from os import environ
 from typing import Any
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.core.wsgi import get_wsgi_application
 from envbox import Environment
+from upmyapp_client.toolbox import uma
 
 from ....server import LedgerServer, ServerConfigurationError
 
@@ -31,8 +31,9 @@ class Command(BaseCommand):
 
         try:
 
-            with listener.listen(get_wsgi_application(), notify_address=environ.get("NOTIFY_SOCKET")) as (server, url):
+            with listener.listen(get_wsgi_application()) as (server, url):
                 self.stderr.write(f"Listening on {url}")
+                uma.systemd_notify_ready()
                 server.serve()
 
         except KeyboardInterrupt:

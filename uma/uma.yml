@@ -1,0 +1,13 @@
+name: deneg
+network:
+  port: 8000
+generate:
+  secret_key:
+    type: secret
+bootstrap: [deneg, prepare, --bootstrap]
+update:
+  check: true
+  after: prepare
+components:
+  deneg:
+    cmd: serve
