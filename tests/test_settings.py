@@ -77,7 +77,7 @@ def test_production_requires_secret_before_starting(tmp_path: Path) -> None:
 def test_production_loads_configuration_without_enabling_debug(tmp_path: Path) -> None:
     (tmp_path / ".env.production").write_text(
         "DENEG_SECRET_KEY=" + "x" * 50 + "\n"
-        "DENEG_ALLOWED_HOSTS=ledger.example.test,192.168.10.17\n"
+        "DENEG_ALLOWED_HOSTS=ledger.example.test,192.168.10.17,::1\n"
         "DENEG_TLS_CERT=cert.pem\nDENEG_TLS_KEY=key.pem\n"
         "DENEG_DB_NAME=fixture\nDENEG_DB_USER=fixture\nDENEG_DB_PASSWORD=fixture\n"
         "DENEG_DB_HOST=postgres.example.test\nDENEG_STORAGE_DIR=storage\n"
@@ -91,6 +91,8 @@ assert settings.CSRF_COOKIE_SECURE and settings.SESSION_COOKIE_SECURE
 request = HttpRequest()
 request.META["HTTP_HOST"] = "192.168.10.17:8443"
 assert request.get_host() == "192.168.10.17:8443"
+request.META["HTTP_HOST"] = "[::1]:8443"
+assert request.get_host() == "[::1]:8443"
 assert settings.DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql"
 assert settings.DATABASES["default"]["HOST"] == "postgres.example.test"
 """, PYTHON_ENV="production")

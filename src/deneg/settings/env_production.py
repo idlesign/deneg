@@ -21,7 +21,9 @@ SECRET_KEY = _require_env("DENEG_SECRET_KEY")
 if len(SECRET_KEY) < 50:
     raise ImproperlyConfigured("DENEG_SECRET_KEY must have at least 50 characters.")
 
-ALLOWED_HOSTS = [host.strip() for host in _require_env("DENEG_ALLOWED_HOSTS").split(",") if host.strip()]
+# Django compares IPv6 literals including the brackets from the Host header.
+_hosts = (host.strip() for host in _require_env("DENEG_ALLOWED_HOSTS").split(","))
+ALLOWED_HOSTS = [f"[{host}]" if host.count(":") > 1 and not host.startswith("[") else host for host in _hosts if host]
 
 if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
     raise ImproperlyConfigured("DENEG_ALLOWED_HOSTS must name explicit hosts.")

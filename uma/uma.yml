@@ -1,5 +1,6 @@
 name: deneg
-uma_required: "0.1.0"
+network:
+  port: 8000
 generate:
   secret_key:
     type: secret

@@ -15,6 +15,28 @@ To update, run the same command again or use **Settings → Update** as an admin
 To disable updates from Settings, set `update: false` in `/opt/uma/apps/deneg/local.yml`.
 You can still run `uma up deneg`.
 
+### Access from your home network
+
+By default, Deneg listens only on this computer. To use HTTPS on a LAN,
+replace the example address with the server's IP:
+
+```bash
+uma configure deneg --set network.bind=192.168.1.15 --set network.port=8443
+```
+
+Open `https://192.168.1.15:8443`. To use `https://deneg.local:8443` instead,
+add `--set network.mdns=true` to the command. A separate name keeps Deneg's
+cookies apart from other applications on the same server. See
+[UMA network settings](https://upmyapp.readthedocs.io/en/latest/users_and_administrators/administration/#network-access)
+for Avahi and certificate trust.
+
+For a new installation, pass the same options to the installer:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/idlesign/deneg/HEAD/install.sh | sh -s -- \
+    --set network.bind=192.168.1.15 --set network.port=8443 --set network.mdns=true
+```
+
 ### Restore on a new server
 
 Stop the old service and copy `state` and the settings file, preserving
@@ -47,7 +69,8 @@ Do not save these passwords in the runtime configuration.
 
 ## Configuration
 
-For UMA, edit `/opt/deneg/.env.local` and run `uma restart deneg`.
+For application overrides, edit `/opt/deneg/.env.local` and run `uma restart deneg`.
+Remove any network overrides there before using `uma configure`: they take precedence.
 For a standalone installation, use `.env.development` in the directory where you run the commands.
 
 - `DENEG_HOST` is the bind IP and `DENEG_PORT` is the port. The defaults are `127.0.0.1` and `8000`.

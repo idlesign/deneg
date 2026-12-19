@@ -12,17 +12,24 @@ install_uma() (
     sh "$installer"
 )
 
+check_settings() {
+    while [ "$#" -gt 0 ]; do
+        if [ "$1" != "--set" ] || [ "$#" -lt 2 ] || [ "${2#*=}" = "$2" ]; then
+            printf "Expected --set key=value\n" >&2
+            exit 1
+        fi
+        shift 2
+    done
+}
+
 install_app() {
     case "${1-}" in
         -h|--help)
-            printf "Usage: install.sh\nInstall UMA if needed, then install or update %s.\n" "$app"
+            printf "Usage: install.sh [--set key=value ...]\nInstall UMA if needed, then install or update %s.\n" "$app"
             exit 0
             ;;
     esac
-    if [ "$#" -ne 0 ]; then
-        printf "install.sh: unsupported arguments; run install.sh --help\n" >&2
-        exit 1
-    fi
+    check_settings "$@"
 
     target="pypi:$app"
     if [ -e "/opt/$app" ]; then
@@ -38,7 +45,7 @@ install_app() {
     if ! command -v uma >/dev/null; then
         install_uma
     fi
-    exec uma up "$target"
+    exec uma up "$target" "$@"
 }
 
 install_app "$@"
